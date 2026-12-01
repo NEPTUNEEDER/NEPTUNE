@@ -190,6 +190,10 @@ fn validate_imports(
             return Err(err("too many import modules"));
         }
         let lookup = read32(b, at)? as usize;
+        // Reject prebound/forwarder descriptor metadata in the unbound subset.
+        if read32(b, at + 4)? != 0 || read32(b, at + 8)? != 0 {
+            return Err(err("bound import descriptor unsupported"));
+        }
         let name = read32(b, at + 12)? as usize;
         let iat = read32(b, at + 16)? as usize;
         if name == 0 || iat == 0 {
@@ -294,7 +298,11 @@ fn validate_tls(
         let offset = view.va_rva(start_va)?;
         let length =
             usize::try_from(end_va - start_va).map_err(|_| err("TLS template length overflow"))?;
-        if length != 0 {
+        if length == 0 {
+            // A non-null empty template still needs a valid mapped address.
+            view.mapped_section(offset, 1)
+                .map_err(|_| err("TLS zero-length template pointer outside image"))?;
+        } else {
             view.backed(offset, length)?;
         }
         (offset, length)
