@@ -46,7 +46,7 @@ function Assert-NativeCi([string]$Workflow) {
         '(?m)^      - name: Strict Rust Clippy$'
         '(?m)^      - name: Native Rust regression tests$'
         '(?m)^      - name: Cross-format Git blob SHA-1 and SHA-256$'
-        '(?m)^          pwsh -NoProfile -NonInteractive -File \./tests/git-blob-pair-tests\.ps1 -SelfTestCleanup$'
+        '(?m)^          pwsh -NoProfile -NonInteractive -File \./tests/git-blob-pair-tests\.ps1$'
         '(?m)^      - name: Native executable build$'
         '(?m)^      - name: Native executable positive and negative$'
         '(?m)^      - name: Native executable dual SHA-1 SHA-256 evidence$'
@@ -103,7 +103,7 @@ if ($SelfTest) {
         '      - name: Strict Rust Clippy'
         '      - name: Native Rust regression tests'
         '      - name: Cross-format Git blob SHA-1 and SHA-256'
-        '          pwsh -NoProfile -NonInteractive -File ./tests/git-blob-pair-tests.ps1 -SelfTestCleanup'
+        '          pwsh -NoProfile -NonInteractive -File ./tests/git-blob-pair-tests.ps1'
         '      - name: Native executable build'
         '      - name: Native executable positive and negative'
         '      - name: Native executable dual SHA-1 SHA-256 evidence'
@@ -111,7 +111,7 @@ if ($SelfTest) {
         '          exit 0'
     ) -join [Environment]::NewLine
     Assert-NativeCi $nativeFixture
-    foreach ($drop in @('    needs: publication-policy', '      - name: Native Rust regression tests', '      - name: Cross-format Git blob SHA-1 and SHA-256', '          pwsh -NoProfile -NonInteractive -File ./tests/git-blob-pair-tests.ps1 -SelfTestCleanup', '      - name: Native executable positive and negative', '      - name: Native executable dual SHA-1 SHA-256 evidence')) {
+    foreach ($drop in @('    needs: publication-policy', '      - name: Native Rust regression tests', '      - name: Cross-format Git blob SHA-1 and SHA-256', '          pwsh -NoProfile -NonInteractive -File ./tests/git-blob-pair-tests.ps1', '      - name: Native executable positive and negative', '      - name: Native executable dual SHA-1 SHA-256 evidence')) {
         $mutant = $nativeFixture.Replace($drop, '')
         $caught = $false
         try { Assert-NativeCi $mutant } catch { $caught = $_.Exception.Message -like 'R211_NATIVE_CI_INCOMPLETE *' }
