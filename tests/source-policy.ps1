@@ -42,11 +42,11 @@ function Assert-NativeCi([string]$Workflow) {
         '(?m)^    needs: publication-policy$'
         '(?m)^    runs-on: windows-2022$'
         '(?m)^      - name: Exact native source identity$'
-        '(?m)^      - name: Rust format$'
-        '(?m)^      - name: Strict Rust Clippy$'
-        '(?m)^      - name: Native Rust regression tests$'
+        '(?m)^      - name: Rust format\n        run: cargo fmt --all -- --check$'
+        '(?m)^      - name: Strict Rust Clippy\n        run: cargo clippy --all-targets --locked -- -D warnings$'
+        '(?m)^      - name: Native Rust regression tests\n        run: cargo test --locked -- --test-threads=1$'
         '(?m)^      - name: Cross-format Git blob SHA-1 and SHA-256$'
-        '(?m)^      - name: Native executable build$'
+        '(?m)^      - name: Native executable build\n        run: cargo build --locked$'
         '(?m)^      - name: Native executable positive and negative$'
     )
     foreach ($pattern in $required) {
@@ -87,10 +87,14 @@ if ($SelfTest) {
         '    runs-on: windows-2022'
         '      - name: Exact native source identity'
         '      - name: Rust format'
+        '        run: cargo fmt --all -- --check'
         '      - name: Strict Rust Clippy'
+        '        run: cargo clippy --all-targets --locked -- -D warnings'
         '      - name: Native Rust regression tests'
+        '        run: cargo test --locked -- --test-threads=1'
         '      - name: Cross-format Git blob SHA-1 and SHA-256'
         '      - name: Native executable build'
+        '        run: cargo build --locked'
         '      - name: Native executable positive and negative'
     ) -join [Environment]::NewLine
     Assert-NativeCi $nativeFixture
