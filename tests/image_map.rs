@@ -166,6 +166,36 @@ fn rejects_duplicate_dir64_entries() {
     );
 }
 
+// A DIR64 entry writes 8 bytes. Different entry RVAs may still alias.
+// Test both ordering directions; validating only duplicate starts is insufficient.
+#[test]
+fn rejects_partially_overlapping_dir64_targets_in_both_orders() {
+    for (first, second) in [(0x40u16, 0x44u16), (0x44, 0x40), (0x40, 0x47), (0x47, 0x40)] {
+        let mut b = synthetic();
+        put16(&mut b, 0x408, (10 << 12) | first);
+        put16(&mut b, 0x40a, (10 << 12) | second);
+        let rejected = matches!(
+            map_synthetic(&b, ACTUAL),
+            Err(MapError::Invalid("overlapping DIR64 relocation"))
+        );
+        assert!(
+            rejected,
+            "two overlapping eight-byte fixups accepted: offsets 0x{first:03x}, 0x{second:03x}"
+        );
+    }
+}
+
+#[test]
+fn accepts_adjacent_nonoverlapping_dir64_targets() {
+    let mut b = synthetic();
+    put64(&mut b, 0x248, PREFERRED + 0x5678);
+    put16(&mut b, 0x40a, (10 << 12) | 0x48);
+    let image = mapped(&b, ACTUAL);
+    assert_eq!(image.dir64_fixups, 2);
+    assert_eq!(get64(&image.bytes, 0x1040), ACTUAL + 0x1234);
+    assert_eq!(get64(&image.bytes, 0x1048), ACTUAL + 0x5678);
+}
+
 #[test]
 fn rejects_target_spanning_section_boundary() {
     let mut b = synthetic();

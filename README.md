@@ -8,6 +8,8 @@ Gameplay and rendering: NOT TESTED on this repository
 Production release: BLOCKED
 Completion date: UNKNOWN
 
+R222 DIR64 relocation overlap investigation (2026-12-02): test-first Windows reproduction confirmed that R220 rejected identical DIR64 starts but accepted partially overlapping eight-byte fixups, corrupting the data-only mapping. Four overlapping variants now fail closed; legal adjacent and exact-duplicate regressions PASS. Owner-local Rust tests 44/44, Rustfmt, Clippy, build and publication policy PASS. This is a synthetic mapper correction only; R222 GitHub CI and independent review NOT TESTED at this source snapshot, and no title CPU execution, GPU frames, gameplay or FPS is established. See [R222 evidence](docs/R222-DIR64-OVERLAP.md).
+
 R220 synthetic image mapping investigation (2026-12-02): a new, independently written data-only PE32+ mapper copies aligned section bytes, zero-fills virtual tails and applies validated x64 DIR64 base relocations in a bounded Rust Vec (maximum input/image size 16 MiB). Native Windows owner-local tests 21/21 PASS, strict Clippy PASS after fixing four alignment-lint defects. The implementation does NOT allocate executable memory, resolve imports, run TLS, dispatch exceptions or call an entry point. Source-bound PR #10 CI run 46757809081 and post-merge main CI run 46758122028 both completed SUCCESS for publication-policy and windows-native at main commit 28da79aeb96a4f607a185c3c5f52857140afae9ff3eec664cedd534c07fb3919. Rust tests 42/42 PASS. Zero independent human PR review approvals were observed. Game execution, GPU, FPS, soak and production are not proven. See [R220 evidence](docs/R220-PE-IMAGE-MAP.md).
 
 
