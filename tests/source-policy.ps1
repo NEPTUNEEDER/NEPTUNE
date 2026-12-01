@@ -47,6 +47,7 @@ function Assert-NativeCi([string]$Workflow) {
         '(?m)^      - name: Native Rust regression tests$'
         '(?m)^      - name: Native executable build$'
         '(?m)^      - name: Native executable positive and negative$'
+        '(?m)^      - name: Native executable dual SHA-1 SHA-256 evidence$'
     )
     foreach ($pattern in $required) {
         if ($Workflow -cnotmatch $pattern) { throw ('R211_NATIVE_CI_INCOMPLETE ' + $pattern) }
@@ -90,15 +91,16 @@ if ($SelfTest) {
         '      - name: Native Rust regression tests'
         '      - name: Native executable build'
         '      - name: Native executable positive and negative'
+        '      - name: Native executable dual SHA-1 SHA-256 evidence'
     ) -join [Environment]::NewLine
     Assert-NativeCi $nativeFixture
-    foreach ($drop in @('    needs: publication-policy', '      - name: Native Rust regression tests', '      - name: Native executable positive and negative')) {
+    foreach ($drop in @('    needs: publication-policy', '      - name: Native Rust regression tests', '      - name: Native executable positive and negative', '      - name: Native executable dual SHA-1 SHA-256 evidence')) {
         $mutant = $nativeFixture.Replace($drop, '')
         $caught = $false
         try { Assert-NativeCi $mutant } catch { $caught = $_.Exception.Message -like 'R211_NATIVE_CI_INCOMPLETE *' }
         if (-not $caught) { throw ('R216_MISSING_NATIVE_GATE_ACCEPTED ' + $drop) }
     }
-    Write-Output 'R216_NATIVE_CI_CONTRACT_NEGATIVES_PASS cases=3'
+    Write-Output 'R217_NATIVE_CI_CONTRACT_NEGATIVES_PASS cases=4'
     Write-Output 'R211_POLICY_SELFTEST_PASS'
     Write-Output 'R211_RESTRICTED_PATH_NEGATIVES_PASS'
     Write-Output 'R211_BINARY_MUTANT_REJECTED'
@@ -109,7 +111,7 @@ $root = [IO.Path]::GetFullPath($RepoRoot)
 if (-not (Test-Path -LiteralPath (Join-Path $root '.git'))) {
     throw 'R211_NOT_A_GIT_WORKSPACE'
 }
-foreach ($required in @('LICENSE', 'README.md', 'docs/SOURCE-PROVENANCE-GATE.md', 'docs/ENGINEERING-TIMELINE.md', 'tests/source-policy.ps1', '.github/workflows/ci.yml')) {
+foreach ($required in @('LICENSE', 'README.md', 'docs/SOURCE-PROVENANCE-GATE.md', 'docs/ENGINEERING-TIMELINE.md', 'tests/source-policy.ps1', 'tests/dual-hash.ps1', '.github/workflows/ci.yml')) {
     if (-not (Test-Path -LiteralPath (Join-Path $root $required) -PathType Leaf)) {
         throw ('R211_REQUIRED_PATH_MISSING ' + $required)
     }
