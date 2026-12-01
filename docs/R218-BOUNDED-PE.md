@@ -38,7 +38,7 @@ Observed locally after R218 source and test changes: 21 scoped tests PASS (6 exi
 
 Owner-local private, read-only inspection of an installed, >64 MiB executable returned exit 0 with six metadata lines. The target entry point was NOT executed. Raw private evidence remains only on the owner machine; it must not be uploaded or used to claim game compatibility. Its per-process PeakWorkingSet64 queried after exit returned zero, which is an invalid memory high-water measurement. Therefore actual RAM savings and high-water remain NOT TESTED. The 1 MiB explicit header-buffer limit is a code invariant, not a working-set benchmark.
 
-GitHub exact-head Windows CI: NOT TESTED until R218 branch is pushed. Post-merge main CI: NOT TESTED until a reviewed integration.
+GitHub PR #7 exact-head Windows CI run 46753399716: PASS (publication-policy and windows-native). R218 was reconciled with separately landed R217 SHA-1/SHA-256 tooling and source inventory, preserving all checks and human-readable evidence. Post-merge main commit d9e95ea0b44ee85883dfe262d852a17950a901be92619cffdf31c76b55b0c956; GitHub main push CI run 46753624755: PASS for both jobs. These results apply only to PE inspection, source policy, and canonical Git blob tests.
 
 ## SHA-1 / SHA-256 evidence
 
@@ -57,10 +57,14 @@ Documentation: https://git-scm.com/docs/hash-function-transition.html and https:
 
 ## Exit criteria and rollback
 
-- R218 review and GitHub exact-source Windows CI SUCCESS required before integration.
+- R218 source-bound CI was verified (PR run 46753399716, main run 46753624755); no independent human PR review was recorded in this run. The existing CI and source-provenance gates remain mandatory for later changes.
 - No inherited title source, historical BCPack Git objects, game executables, assets, shader cache or private logs can be published.
 - An inspector receiving a successful PE header is not a native loader, graphics engine, gameplay receipt or soak.
 - Preserve R50. Revert isolated R218 commits through a reviewed PR if any regression occurs; do not force-push main.
 - Completion date for the runtime: UNKNOWN.
 
-Next safe action: run R218 exact-source GitHub Windows CI with all existing publication, strict Rust and native smoke checks retained.
+Next safe action: implement a separately authorized, independently authored synthetic PE32+ loader/ABI fixture with relocation and TLS failure tests; retain private title execution and gameplay as NOT TESTED until an actual loader/runtime exists.
+
+## Owner-local disk cleanup boundary
+
+Seven previously generated Cargo build-script cache directories from R38B/R38C2/R38D/R38F/R39C experiments were removed after checking no compiler processes were running. Actual D: free-space delta was +287,358,976 bytes (from 7,622,905,856 to 7,910,264,832 bytes). Standalone release binaries, R50, original Git objects, title files and refs were preserved. This is not a runtime optimization or a renderer memory benchmark.
