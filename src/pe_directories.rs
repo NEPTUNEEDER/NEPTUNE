@@ -342,7 +342,9 @@ fn validate_tls(
                 return Err(err("too many TLS callbacks"));
             }
             let dest = view.va_rva(callback)?;
-            view.mapped_section(dest, 1)?;
+            // This supported data-only subset requires a file-backed callback
+            // entry; a virtual zero-fill tail has no original instruction byte.
+            view.backed(dest, 1)?;
             callbacks.push(u32::try_from(dest).map_err(|_| err("callback RVA width"))?);
         }
         if !terminated {

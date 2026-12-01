@@ -360,3 +360,27 @@ fn rejects_zero_length_tls_template_pointer_outside_image() {
         "TLS zero-length template pointer outside image",
     );
 }
+
+#[test]
+fn tls_callback_target_in_zero_filled_virtual_tail_fails_closed() {
+    let mut b = with_tls(synthetic(), false);
+    // .text raw section RVA [0x1000,0x1200), virtual extent
+    // [0x1000,0x1300). RVA 0x1200 has no file-backed instruction.
+    put64(&mut b, 0x4a0, PREFERRED + 0x1200);
+    invalid(&b, PREFERRED, "metadata not backed by file bytes");
+}
+
+#[test]
+fn tls_callback_target_at_last_raw_byte_is_still_bounded() {
+    let mut b = with_tls(synthetic(), false);
+    // A one-byte RET at the final file-backed byte is inert test data.
+    b[0x3ff] = 0xc3;
+    put64(&mut b, 0x4a0, PREFERRED + 0x11ff);
+    let pristine = b.clone();
+    let report = inspect_synthetic_directories(&b, PREFERRED).unwrap();
+    assert_eq!(report.tls.unwrap().callback_rvas, vec![0x11ff]);
+    assert_eq!(
+        b, pristine,
+        "metadata inspection must not execute or mutate"
+    );
+}
