@@ -8,6 +8,8 @@ Gameplay and rendering: NOT TESTED on this repository
 Production release: BLOCKED
 Completion date: UNKNOWN
 
+R217 file-digest integration candidate (2026-12-02): PR #5 at head `cc24b17c0d7db2e97d28735c565cd49417cf8b14c8bbba9ccd0965841c67ff73` passed GitHub Windows Actions run `46753260366` (both required jobs, with separate Git blob SHA-1/SHA-256 and raw-file SHA-1/SHA-256 gates). The branch then merged the current R218 bounded PE baseline at `288964b2c5afd1a1de383c67ecb32006e86257e9337ed4d77570e49da2a8511c`; owner-local Windows regression passed 21 Rust tests, both dual-hash suites and seven policy negative controls. GitHub CI for that later branch revision is NOT TESTED at this snapshot. PR #5 remains open without independent human review. No gameplay or GPU workload was executed.
+
 R217 dual Git blob mapping VERIFIED on main (2026-12-02): PR #6 retained three scoped commits through non-force fast-forward to 28dd5e8891f1b70f8e1e32d211a896e2b1826eae1660270c16b0929054915871. Exact-head GitHub PR run 46751616984 and main push run 46751954081 both completed SUCCESS for the provenance and native Windows jobs. Six synthetic fixtures, twelve canonical SHA-1/SHA-256 Git blob readbacks and five negative controls passed. This is blob-content provenance tooling, not runtime migration or gameplay.
 
 R218 private migration inventory (2026-12-02): read-only committed Git-tree comparison found 239 legacy entries, 237 bounded blobs with independently rehashed Git IDs, two >16 MiB entries NOT VERIFIED, and 19 verified new-repo entries. Seven paths appear in both; only one has identical canonical blob bytes. An inherited historical BCPack object remains reachable in the old Git history. Source redistribution rights and 1:1 migration remain BLOCKED. File-level manifests are stored owner-local and NOT published.
@@ -30,7 +32,7 @@ The local investigation R210 checkpoint is e21f7f905f3c12260a721911b5e60c85f4969
 
 The R216 workflow retains the R211 tracked-text and reachable-history publication gate as its first required job, then runs a separate source-bound native Windows Rust build, tests and executable smoke gate. R218's additional bounded-reader and 128 MiB CLI tests must pass on the exact PR merge SHA and subsequent main SHA before their coverage is called GitHub-verified. A green run would cover only those checks, not GPU correctness, gameplay, FPS or title soak. The historical R211-only green runs remain publication-policy evidence only.
 
-The policy deliberately fails if Cargo.toml appears without a complete, required native Windows build/test job. Three deliberate gate-removal mutations must be rejected by its self-test. This prevents an imported runtime from receiving a misleading green bootstrap-only CI check. See tests/source-policy.ps1.
+The policy deliberately fails if Cargo.toml appears without a complete, required native Windows build/test job. The combined R217 candidate requires seven native CI gate-removal and negative-exit mutants to be rejected by its self-test; only the source-bound workflow run can verify that contract in GitHub Actions. This prevents an imported runtime from receiving a misleading green bootstrap-only CI check. See tests/source-policy.ps1.
 
 ## Provenance
 

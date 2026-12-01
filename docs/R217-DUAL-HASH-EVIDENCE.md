@@ -1,6 +1,6 @@
 # R217 - Dual file digests and native CI closure
 
-Status: PASS owner-local, NOT TESTED on GitHub Actions until the exact PR commit completes.
+Status update 2026-12-02: GitHub PR #5 run 46753260366 at head cc24b17c0d7db2e97d28735c565cd49417cf8b14c8bbba9ccd0965841c67ff73 completed SUCCESS for publication-policy and windows-native; both the Git blob OID cross-format oracle and independent streamed file digest gate passed. The candidate subsequently merged the R218 bounded PE source at commit 288964b2c5afd1a1de383c67ecb32006e86257e9337ed4d77570e49da2a8511c; owner-local Windows tests 21/21 and both hashing suites PASS. GitHub CI for the later commit is NOT TESTED at this update. PR remains OPEN pending independent review, and main remains separately maintained.
 Branch: investigation/r217-dual-hash-20261202
 Base: c0a612f9011ddbc01152df59cef03ede1f18ce2b8d2dd71fcce4c390f0501a4e
 Scope: independently authored file-integrity witness and CI controls only.
