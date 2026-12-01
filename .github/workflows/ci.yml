@@ -94,3 +94,27 @@ jobs:
           Write-Output "R216_NATIVE_EXE_SMOKE_PASS sha256=$sha malformed_exit=2"
           # The deliberate non-PE rejection leaves LASTEXITCODE=2; the surrounding assertions passed.
           exit 0
+      - name: Native executable dual SHA-1 SHA-256 evidence
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $false
+          $exe = Join-Path $env:GITHUB_WORKSPACE 'target\debug\neptune-pe.exe'
+          if (-not (Test-Path -LiteralPath $exe -PathType Leaf)) { throw 'R217_NATIVE_EXE_MISSING' }
+          & pwsh -NoProfile -File ./tests/dual-hash.ps1 -SelfTest
+          if ($LASTEXITCODE -ne 0) { throw 'R217_HASH_SELFTEST_FAILED' }
+          $sha1 = (Get-FileHash -LiteralPath $exe -Algorithm SHA1).Hash
+          $sha256 = (Get-FileHash -LiteralPath $exe -Algorithm SHA256).Hash
+          & pwsh -NoProfile -File ./tests/dual-hash.ps1 -Path $exe -ExpectedSha1 $sha1 -ExpectedSha256 $sha256
+          if ($LASTEXITCODE -ne 0) { throw 'R217_HASH_PAIR_FAILED' }
+          $wrong = if ($sha256.StartsWith('0')) { '1' + $sha256.Substring(1) } else { '0' + $sha256.Substring(1) }
+          $negativeOut = Join-Path $env:RUNNER_TEMP 'r217-mutant.stdout'
+          $negativeErr = Join-Path $env:RUNNER_TEMP 'r217-mutant.stderr'
+          & pwsh -NoProfile -File ./tests/dual-hash.ps1 -Path $exe -ExpectedSha1 $sha1 -ExpectedSha256 $wrong 1> $negativeOut 2> $negativeErr
+          $negativeCode = $LASTEXITCODE
+          if ($negativeCode -eq 0) { throw 'R217_HASH_MUTANT_ACCEPTED' }
+          $negativeReason = Get-Content -LiteralPath $negativeErr -Raw
+          if ($negativeReason -notmatch 'R217_SHA256_MISMATCH') { throw 'R217_HASH_WRONG_REJECTION' }
+          Write-Output "R217_DUAL_HASH_CI_PASS sha1=$sha1 sha256=$sha256 invalid_sha256_rejected=1"
+          # All negative outcomes above are checked before acknowledging successful CI completion.
+          exit 0

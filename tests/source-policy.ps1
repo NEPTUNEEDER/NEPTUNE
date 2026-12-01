@@ -46,11 +46,24 @@ function Assert-NativeCi([string]$Workflow) {
         '(?m)^      - name: Strict Rust Clippy$'
         '(?m)^      - name: Native Rust regression tests$'
         '(?m)^      - name: Cross-format Git blob SHA-1 and SHA-256$'
+        '(?m)^          pwsh -NoProfile -NonInteractive -File \./tests/git-blob-pair-tests\.ps1$'
         '(?m)^      - name: Native executable build$'
         '(?m)^      - name: Native executable positive and negative$'
+        '(?m)^      - name: Native executable dual SHA-1 SHA-256 evidence$'
     )
     foreach ($pattern in $required) {
         if ($Workflow -cnotmatch $pattern) { throw ('R211_NATIVE_CI_INCOMPLETE ' + $pattern) }
+    }
+    $marker = '      - name: Native executable dual SHA-1 SHA-256 evidence'
+    $pos = $Workflow.IndexOf($marker, [StringComparison]::Ordinal)
+    if ($pos -lt 0) { throw 'R217_MISSING_VALIDATED_SUCCESS_EXIT' }
+    $tail = $Workflow.Substring($pos + $marker.Length)
+    $next = [regex]::Match($tail, '(?m)^      - name: ')
+    if ($next.Success) { $tail = $tail.Substring(0, $next.Index) }
+    $success = $tail.IndexOf('          Write-Output "R217_DUAL_HASH_CI_PASS', [StringComparison]::Ordinal)
+    $exitAt = $tail.LastIndexOf('          exit 0', [StringComparison]::Ordinal)
+    if ($success -lt 0 -or $exitAt -le $success -or $tail -cnotmatch '(?m)^          exit 0$') {
+        throw 'R217_MISSING_VALIDATED_SUCCESS_EXIT'
     }
 }
 if ($SelfTest) {
@@ -90,17 +103,29 @@ if ($SelfTest) {
         '      - name: Strict Rust Clippy'
         '      - name: Native Rust regression tests'
         '      - name: Cross-format Git blob SHA-1 and SHA-256'
+        '          pwsh -NoProfile -NonInteractive -File ./tests/git-blob-pair-tests.ps1'
         '      - name: Native executable build'
         '      - name: Native executable positive and negative'
+        '      - name: Native executable dual SHA-1 SHA-256 evidence'
+        '          Write-Output "R217_DUAL_HASH_CI_PASS sha1=fixture sha256=fixture invalid_sha256_rejected=1"'
+        '          exit 0'
     ) -join [Environment]::NewLine
     Assert-NativeCi $nativeFixture
-    foreach ($drop in @('    needs: publication-policy', '      - name: Native Rust regression tests', '      - name: Cross-format Git blob SHA-1 and SHA-256', '      - name: Native executable positive and negative')) {
+    foreach ($drop in @('    needs: publication-policy', '      - name: Native Rust regression tests', '      - name: Cross-format Git blob SHA-1 and SHA-256', '          pwsh -NoProfile -NonInteractive -File ./tests/git-blob-pair-tests.ps1', '      - name: Native executable positive and negative', '      - name: Native executable dual SHA-1 SHA-256 evidence')) {
         $mutant = $nativeFixture.Replace($drop, '')
         $caught = $false
         try { Assert-NativeCi $mutant } catch { $caught = $_.Exception.Message -like 'R211_NATIVE_CI_INCOMPLETE *' }
         if (-not $caught) { throw ('R216_MISSING_NATIVE_GATE_ACCEPTED ' + $drop) }
     }
-    Write-Output 'R217_NATIVE_CI_CONTRACT_NEGATIVES_PASS cases=4'
+    foreach ($drop in @('          exit 0', '          Write-Output "R217_DUAL_HASH_CI_PASS sha1=fixture sha256=fixture invalid_sha256_rejected=1"')) {
+        $mutant = $nativeFixture.Replace($drop, '')
+        $observed = $null
+        try { Assert-NativeCi $mutant } catch { $observed = $_.Exception.Message }
+        if ($observed -cne 'R217_MISSING_VALIDATED_SUCCESS_EXIT') {
+            throw ('R217_EXIT_ORDER_MUTANT_ACCEPTED ' + $drop)
+        }
+    }
+    Write-Output 'R217_NATIVE_CI_CONTRACT_NEGATIVES_PASS cases=8'
     Write-Output 'R211_POLICY_SELFTEST_PASS'
     Write-Output 'R211_RESTRICTED_PATH_NEGATIVES_PASS'
     Write-Output 'R211_BINARY_MUTANT_REJECTED'
@@ -111,7 +136,7 @@ $root = [IO.Path]::GetFullPath($RepoRoot)
 if (-not (Test-Path -LiteralPath (Join-Path $root '.git'))) {
     throw 'R211_NOT_A_GIT_WORKSPACE'
 }
-foreach ($required in @('LICENSE', 'README.md', 'docs/SOURCE-PROVENANCE-GATE.md', 'docs/ENGINEERING-TIMELINE.md', 'tests/source-policy.ps1', '.github/workflows/ci.yml')) {
+foreach ($required in @('LICENSE', 'README.md', 'docs/SOURCE-PROVENANCE-GATE.md', 'docs/ENGINEERING-TIMELINE.md', 'tests/source-policy.ps1', 'tests/dual-hash.ps1', '.github/workflows/ci.yml')) {
     if (-not (Test-Path -LiteralPath (Join-Path $root $required) -PathType Leaf)) {
         throw ('R211_REQUIRED_PATH_MISSING ' + $required)
     }
