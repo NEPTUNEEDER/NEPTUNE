@@ -1,0 +1,118 @@
+# R211 — fail-closed public source inventory for a new repository with no runtime yet.
+# This test does not validate licenses, gameplay or compilation.
+[CmdletBinding()]
+param(
+    [string]$RepoRoot = '',
+    [switch]$SelfTest
+)
+Set-StrictMode -Version Latest
+$ErrorActionPreference = 'Stop'
+if ([string]::IsNullOrWhiteSpace($RepoRoot)) { $RepoRoot = Join-Path $PSScriptRoot '..' }
+
+function Get-ForbiddenReason([string]$Path) {
+    $p = $Path.Replace('\', '/')
+    if ($p -match '(^|/)\.\.(/|$)') { return 'TRAVERSAL' }
+    if ($p -match '(?i)(^|/)bcpack-tables\.bin$') { return 'BCPACK_TABLE' }
+    if ($p -match '(?i)(^|/)(GAME|target|cache|shader-cache|private|secrets)(/|$)') { return 'PRIVATE_OR_GENERATED_TREE' }
+    if ($p -match '(?i)(^|/)\.env($|\.)') { return 'ENV_FILE' }
+    if ($p -match '(?i)\.(exe|dll|sys|xvd|rpf|pak|zip|7z|rar|png|jpg|jpeg|webp|bmp|mp4|dxil|dxbc|spv|bin|pdb|pem|pfx|p12|key)$') { return 'BINARY_OR_SECRET_FORMAT' }
+    return $null
+}
+
+function Assert-PlainText([byte[]]$Bytes, [string]$Path) {
+    if ($Bytes.Length -gt 524288) { throw ('R211_TEXT_TOO_LARGE ' + $Path) }
+    if ([Array]::IndexOf($Bytes, [byte]0) -ge 0) { throw ('R211_EMBEDDED_NUL ' + $Path) }
+    if ($Bytes.Length -ge 2 -and $Bytes[0] -eq 0x4d -and $Bytes[1] -eq 0x5a) {
+        throw ('R211_PE_HEADER_IN_TEXT ' + $Path)
+    }
+    try {
+        $strict = New-Object System.Text.UTF8Encoding($false, $true)
+        [void]$strict.GetString($Bytes)
+    } catch {
+        throw ('R211_INVALID_UTF8 ' + $Path)
+    }
+}
+
+if ($SelfTest) {
+    $cases = @(
+        @('README.md', $null),
+        @('docs/ENGINEERING-TIMELINE.md', $null),
+        @('tests/source-policy.ps1', $null),
+        @('GAME/title.xvd', 'PRIVATE_OR_GENERATED_TREE'),
+        @('target/release/neptune.exe', 'PRIVATE_OR_GENERATED_TREE'),
+        @('crates/victory-formats/src/bcpack-tables.bin', 'BCPACK_TABLE'),
+        @('build/output.rpf', 'BINARY_OR_SECRET_FORMAT'),
+        @('docs/example.png', 'BINARY_OR_SECRET_FORMAT'),
+        @('.env', 'ENV_FILE'),
+        @('docs/../private.txt', 'TRAVERSAL')
+    )
+    foreach ($case in $cases) {
+        $got = Get-ForbiddenReason $case[0]
+        if ($got -cne $case[1]) {
+            throw ('R211_POLICY_SELFTEST_MISMATCH ' + $case[0])
+        }
+    }
+    Assert-PlainText ([Text.Encoding]::UTF8.GetBytes('original synthetic text')) 'positive'
+    $caught = $false
+    try {
+        Assert-PlainText ([byte[]]@(0x4d, 0x5a, 0, 0)) 'synthetic-mutant'
+    } catch {
+        $caught = $_.Exception.Message -like 'R211_EMBEDDED_NUL *'
+    }
+    if (-not $caught) { throw 'R211_BINARY_MUTANT_ACCEPTED' }
+    Write-Output 'R211_POLICY_SELFTEST_PASS'
+    Write-Output 'R211_RESTRICTED_PATH_NEGATIVES_PASS'
+    Write-Output 'R211_BINARY_MUTANT_REJECTED'
+    exit 0
+}
+
+$root = [IO.Path]::GetFullPath($RepoRoot)
+if (-not (Test-Path -LiteralPath (Join-Path $root '.git'))) {
+    throw 'R211_NOT_A_GIT_WORKSPACE'
+}
+foreach ($required in @('LICENSE', 'README.md', 'docs/SOURCE-PROVENANCE-GATE.md', 'docs/ENGINEERING-TIMELINE.md', 'tests/source-policy.ps1', '.github/workflows/ci.yml')) {
+    if (-not (Test-Path -LiteralPath (Join-Path $root $required) -PathType Leaf)) {
+        throw ('R211_REQUIRED_PATH_MISSING ' + $required)
+    }
+}
+$tracked = @(git.exe -C $root ls-files --stage)
+if ($LASTEXITCODE -ne 0) { throw 'R211_GIT_INDEX_READ_FAILED' }
+if ($tracked.Count -eq 0) { throw 'R211_EMPTY_GIT_INDEX' }
+$checked = 0
+foreach ($line in $tracked) {
+    if ($line -notmatch '^(100644|100755) ([0-9a-f]{40}|[0-9a-f]{64}) 0\t(.+)$') {
+        throw ('R211_UNSUPPORTED_GIT_ENTRY ' + $line)
+    }
+    $p = $Matches[3]
+    if ($p.StartsWith('"')) { throw ('R211_QUOTED_PATH_UNSUPPORTED ' + $p) }
+    $reason = Get-ForbiddenReason $p
+    if ($null -ne $reason) { throw ('R211_RESTRICTED_TRACKED_PATH ' + $reason + ' ' + $p) }
+    $full = Join-Path $root ($p.Replace('/', '\'))
+    if (-not (Test-Path -LiteralPath $full -PathType Leaf)) { throw ('R211_INDEX_FILE_MISSING ' + $p) }
+    Assert-PlainText ([IO.File]::ReadAllBytes($full)) $p
+    $checked++
+}
+$history = @(git.exe -C $root rev-list --objects --all)
+if ($LASTEXITCODE -ne 0) { throw 'R211_GIT_HISTORY_READ_FAILED' }
+$pathObjects = 0
+foreach ($line in $history) {
+    if ($line -match '^(?:[0-9a-f]{40}|[0-9a-f]{64}) (.+)$') {
+        $path = $Matches[1]
+        if ($path.StartsWith('"')) { throw ('R211_QUOTED_HISTORY_PATH_UNSUPPORTED ' + $path) }
+        $reason = Get-ForbiddenReason $path
+        if ($null -ne $reason) {
+            throw ('R211_RESTRICTED_HISTORY_PATH ' + $reason + ' ' + $path)
+        }
+        $pathObjects++
+    }
+}
+$license = [IO.File]::ReadAllText((Join-Path $root 'LICENSE'))
+if (-not $license.Contains('GNU GENERAL PUBLIC LICENSE') -or -not $license.Contains('Version 3, 29 June 2007')) {
+    throw 'R211_LICENSE_FILE_CHANGED'
+}
+if (Test-Path -LiteralPath (Join-Path $root 'Cargo.toml')) {
+    throw 'R211_RUNTIME_SOURCE_PRESENT_WITHOUT_NATIVE_CI'
+}
+Write-Output ('R211_TRACKED_TEXT_POLICY_PASS files=' + $checked)
+Write-Output ('R211_HISTORY_PATH_INVENTORY_PASS paths=' + $pathObjects)
+Write-Output 'R211_RUNTIME_SOURCE_ABSENT_NATIVE_CI_NOT_TESTED'
