@@ -68,3 +68,66 @@ fn cli_rejects_wrong_argument_count() {
     let out = exec(&["inspect"]);
     assert_eq!(out.status.code(), Some(2));
 }
+
+#[test]
+fn cli_inspects_a_128_mib_file_and_rejects_mutated_magic() {
+    use std::{
+        fs::{self, File, OpenOptions},
+        io::{Read, Seek, SeekFrom, Write},
+    };
+    struct Cleanup(std::path::PathBuf);
+    impl Drop for Cleanup {
+        fn drop(&mut self) {
+            let _ = fs::remove_file(&self.0);
+        }
+    }
+
+    let exe = env!("CARGO_BIN_EXE_neptune-pe");
+    let path = std::env::temp_dir().join(format!(
+        "neptune-r218-cli-large-{}-{}.tmp",
+        std::process::id(),
+        env!("CARGO_PKG_VERSION")
+    ));
+    let _cleanup = Cleanup(path.clone());
+    let mut input = File::open(exe).unwrap();
+    let mut prefix = Vec::new();
+    std::io::Read::by_ref(&mut input)
+        .take(1024 * 1024)
+        .read_to_end(&mut prefix)
+        .unwrap();
+    assert!(prefix.len() >= 512);
+
+    let mut output = OpenOptions::new()
+        .read(true)
+        .write(true)
+        .create_new(true)
+        .open(&path)
+        .unwrap();
+    output.set_len(128 * 1024 * 1024).unwrap();
+    output.write_all(&prefix).unwrap();
+    output.flush().unwrap();
+
+    let good = Command::new(exe)
+        .arg("inspect")
+        .arg(&path)
+        .output()
+        .unwrap();
+    assert_eq!(
+        good.status.code(),
+        Some(0),
+        "stderr={}",
+        String::from_utf8_lossy(&good.stderr)
+    );
+    assert!(String::from_utf8_lossy(&good.stdout).contains("kind exe-machine-amd64-pe32plus"));
+
+    output.seek(SeekFrom::Start(0)).unwrap();
+    output.write_all(b"XX").unwrap();
+    output.flush().unwrap();
+    let bad = Command::new(exe)
+        .arg("inspect")
+        .arg(&path)
+        .output()
+        .unwrap();
+    assert_eq!(bad.status.code(), Some(2));
+    assert!(String::from_utf8_lossy(&bad.stderr).contains("malformed image: DOS header"));
+}
