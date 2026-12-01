@@ -12,7 +12,8 @@ R211 evidence (2026-12-02): new GitHub SHA-256 repository main advanced by non-f
 | R211 repository bootstrap | New repo branch, current README, source-provenance policy, signed local negative checks and real GitHub CI | PASS |
 | Source rights and history boundary | Source/component ownership and attribution reviewed; restricted blobs excluded without rewriting protected local original | BLOCKED |
 | R216 independent PE foundation | Native x86-64 PE32+ parser and CLI, strict Clippy, 13 scoped tests, bounded input | PASS (owner-local only) |
-| R216 merged R211 + native CI contract | Preserve publication policy and require Windows native job; reject removal mutants | PASS (owner-local policy tests); GitHub CI NOT TESTED |
+| R216 merged R211 + native CI contract | Preserve publication policy and require Windows native job; reject removal mutants | PASS (owner-local policy tests) |
+| R216 first GitHub native CI | Exact PR source passes Rust tests, but final smoke step must have successful surrounding exit | FAIL run 46739490864: LASTEXITCODE remained 2 after expected negative; fixed harness local PASS; exact-head new CI NOT TESTED |
 | Native Windows CI integration | Exact new HEAD compiles actual native x86-64 code and runs unit, ABI, PE, loader and negative tests | NOT TESTED |
 | GPU correctness | Physical D3D12 synthetic fixtures: CPU oracle, command mapping, shader readback, fence/lifetime negative tests | NOT TESTED |
 | Private title diagnosis | Separate authorization and provenance; observed exit, first failure, safe process/memory guards | BLOCKED |

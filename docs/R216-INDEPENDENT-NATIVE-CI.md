@@ -1,6 +1,6 @@
 # R216 — independent PE foundation and R211 CI integration
 
-Status: INVESTIGATION on owner Windows. Public exact-head CI: NOT TESTED until triggered. Production: BLOCKED.
+Status: INVESTIGATION on owner Windows. Public R216 PR CI run 46739490864: FAIL (native step harness exit, while publication-policy, Rustfmt, Clippy, all 13 tests, build and EXE assertions passed). Corrected CI revision: NOT TESTED until new exact-head GitHub run. Production: BLOCKED.
 
 ## Baseline
 

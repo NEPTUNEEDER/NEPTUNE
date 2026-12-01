@@ -85,3 +85,5 @@ jobs:
           if ($reason -notmatch 'malformed image: DOS header') { throw 'R216_INVALID_PE_REJECTION_CAUSE' }
           $sha = (Get-FileHash -LiteralPath $exe -Algorithm SHA256).Hash
           Write-Output "R216_NATIVE_EXE_SMOKE_PASS sha256=$sha malformed_exit=2"
+          # The deliberate non-PE rejection leaves LASTEXITCODE=2; the surrounding assertions passed.
+          exit 0
