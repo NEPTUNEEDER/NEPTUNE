@@ -18,7 +18,8 @@ R216 main integration (2026-12-02): PR #3 merged through the repository's allowe
 | R216 initial native smoke harness | Negative rejection exit propagated to CI despite correct assertions | FAIL — run 46739490864; fixed without relaxing assertions |
 | R216 exact PR CI | Both publication-policy and windows-native at PR merge SHA | PASS — run 46740117991 |
 | R216 post-merge main CI | Both jobs at main commit f24706c1743b8fd6a4952854b67be74effa1aa0ba037fa387ca22127ca44a235 | PASS — run 46740456764 |
-| R217 Git SHA-1/SHA-256 blob interoperability | Original byte-based object ID mapper, independent Git oracle, fail-closed malformed/oversize negatives, required Windows CI | PASS — owner-local synthetic probes and main GitHub CI 46751954081 |
+| R217 Git SHA-1/SHA-256 blob interoperability | Original object ID mapper, Git sha1/sha256 oracle, twelve real blob readbacks, five invalid-input controls, required Windows CI | PASS — exact-head PR 46751616984 and main push 46751954081, both jobs SUCCESS |
+| R218 private read-only source inventory | Independently inspect exact legacy SHA-1 tree and new SHA-256 tree with content hashes, preserve source licenses and avoid publishing restricted history | BLOCKED — 237/239 legacy blobs rehashed, two >16 MiB NOT VERIFIED, historical restricted BCPack object present; rights unresolved |
 | R218 bounded PE reader, Windows local | Read + Seek at most 1 MiB of header, sparse 128 MiB path, 21 tests and physical native CLI inspection | PASS — owner-local only; source-bound GitHub PR CI NOT TESTED |
 | R218 native title file boundary | Owner-local private executable is recognized as PE32+ without executing entry point or reading raw section data | PASS — header inspection only; gameplay NOT TESTED |
 | Native title loader / ABI CI integration | Game entry execution, import bridging, static TLS, unwind and exception behavior on authorized workloads | NOT TESTED |
