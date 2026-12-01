@@ -11,6 +11,9 @@ R211 evidence (2026-12-02): new GitHub SHA-256 repository main advanced by non-f
 | --- | --- | --- |
 | R211 repository bootstrap | New repo branch, current README, source-provenance policy, signed local negative checks and real GitHub CI | PASS |
 | Source rights and history boundary | Source/component ownership and attribution reviewed; restricted blobs excluded without rewriting protected local original | BLOCKED |
+| R216 independent PE foundation | Native x86-64 PE32+ parser and CLI, strict Clippy, 13 scoped tests, bounded input | PASS (owner-local only) |
+| R216 merged R211 + native CI contract | Preserve publication policy and require Windows native job; reject removal mutants | PASS (owner-local policy tests) |
+| R216 first GitHub native CI | Exact PR source passes Rust tests, but final smoke step must have successful surrounding exit | FAIL run 46739490864: LASTEXITCODE remained 2 after expected negative; fixed harness local PASS; exact-head new CI NOT TESTED |
 | Native Windows CI integration | Exact new HEAD compiles actual native x86-64 code and runs unit, ABI, PE, loader and negative tests | NOT TESTED |
 | GPU correctness | Physical D3D12 synthetic fixtures: CPU oracle, command mapping, shader readback, fence/lifetime negative tests | NOT TESTED |
 | Private title diagnosis | Separate authorization and provenance; observed exit, first failure, safe process/memory guards | BLOCKED |
@@ -19,7 +22,7 @@ R211 evidence (2026-12-02): new GitHub SHA-256 repository main advanced by non-f
 | Optimization | Same-workload baseline/candidate raw samples, variance, correctness and fallback | NOT TESTED |
 | Release | Rights clearance, rebuilt artifacts, reproducible tests and audited release receipts | BLOCKED |
 
-Old local work is not automatically evidence for a new repository revision. Native R210 local synthetic CLI passes were observed against a protected R50 binary in the original workspace; the new repo has no executable to test yet.
+Old local work is not automatically evidence for a new repository revision. R210's protected-R50 binary results apply only to its original workspace. The new R216 source builds its own independent `neptune-pe.exe`; this is a PE inspector, NOT a native title loader or renderer. Independent public CI and post-merge native proof remain separate gates.
 
 Priority: license/source boundaries, then native CI correctness, then source-bound GPU semantics and memory ownership. Frame generation, upscaling, HUD graphs and F1 settings cannot substitute for a working renderer or verified frame output.
 
