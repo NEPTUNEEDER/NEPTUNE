@@ -5,9 +5,11 @@ Calendar deadline: UNKNOWN.
 
 This is a dependency sequence, not a claim that work has already been delivered.
 
+R211 evidence (2026-12-02): new GitHub SHA-256 repository main advanced by non-force fast-forward to 0378fb5bdd76a0babde1e3f59e154f261692aab6f7dcdbf4780b582d75200f29, preserving four independent commits. Source-bound PR Windows CI run 46737631214 and post-merge main Windows CI run 46737810824 both completed SUCCESS. Synthetic old-BCPack-path current-tree-removed/history-present mutation was rejected as designed on the owner machine, and synthetic scratch was cleaned. R50 remained unchanged. Scope: repository provenance-path gate ONLY; actual runtime source, native build, shader correctness, authorized title graphics and gameplay were not present and are NOT TESTED. Rights for former inherited source/history are still BLOCKED.
+
 | Milestone | Exit criterion | Status |
 | --- | --- | --- |
-| R211 repository bootstrap | New repo branch, current README, source-provenance policy, signed local negative checks and real GitHub CI | NOT TESTED |
+| R211 repository bootstrap | New repo branch, current README, source-provenance policy, signed local negative checks and real GitHub CI | PASS |
 | Source rights and history boundary | Source/component ownership and attribution reviewed; restricted blobs excluded without rewriting protected local original | BLOCKED |
 | Native Windows CI integration | Exact new HEAD compiles actual native x86-64 code and runs unit, ABI, PE, loader and negative tests | NOT TESTED |
 | GPU correctness | Physical D3D12 synthetic fixtures: CPU oracle, command mapping, shader readback, fence/lifetime negative tests | NOT TESTED |
