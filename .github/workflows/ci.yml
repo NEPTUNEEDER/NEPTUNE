@@ -72,6 +72,26 @@ jobs:
           Write-Output 'R217_DUAL_FORMAT_CI_PASS'
       - name: Native executable build
         run: cargo build --locked
+      # R222 is mandatory: native Windows loader and NEPTUNE inspect the same
+      # newly built synthetic MSVC DLL. A C mutation must be rejected.
+      - name: R222 native Windows import TLS differential
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $script = Join-Path $env:GITHUB_WORKSPACE 'tests\r222-native-loader.ps1'
+          if (-not (Test-Path -LiteralPath $script -PathType Leaf)) { throw 'R222_CI_SCRIPT_MISSING' }
+          $observed = @(& $script -RepoRoot $env:GITHUB_WORKSPACE)
+          foreach ($marker in @(
+              'R222_REAL_WINDOWS_LOADER_DIFFERENTIAL_PASS',
+              'R222_NATIVE_EVENT_ORDER_MUTANT_REJECTED',
+              'R222_MISSING_DLL_NEGATIVE_PASS',
+              'R222_MISSING_EXPORT_NEGATIVE_PASS',
+              'R222_OWNED_SCRATCH_CLEANED'
+          )) {
+            if ($observed -cnotcontains $marker) { throw ('R222_CI_REQUIRED_MARKER_MISSING ' + $marker) }
+          }
+          $observed | ForEach-Object { Write-Output $_ }
+
       - name: Native executable positive and negative
         shell: pwsh
         run: |
