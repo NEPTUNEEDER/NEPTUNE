@@ -36,6 +36,12 @@ function Assert-PlainText([byte[]]$Bytes, [string]$Path) {
 function Assert-NativeCi([string]$Workflow) {
     # Normalize CRLF before the line-anchored gate checks on Windows.
     $Workflow = $Workflow.Replace("`r`n", "`n")
+    # Fail closed if a native job or step is skipped or allowed to fail.
+    # Read only the windows-native job; unrelated future jobs stay outside this gate.
+    $nativeJob = [regex]::Match($Workflow, '(?ms)^  windows-native:\n.*?(?=^  [A-Za-z][A-Za-z0-9_-]*:|\z)')
+    if ($nativeJob.Success -and $nativeJob.Value -cmatch '(?m)^ {4}(?:if|continue-on-error):|^ {8}(?:if|continue-on-error):') {
+        throw 'R223_UNSAFE_CI_CONTROL native job or step'
+    }
     # Static fail-closed contract. Execution is checked by a separate required CI job.
     $required = @(
         '(?m)^  windows-native:$',
