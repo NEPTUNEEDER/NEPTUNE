@@ -1,6 +1,6 @@
 # R227 — Native Windows loader CI contract
 
-Status: INVESTIGATION (owner-local PASS; GitHub PR/main evidence pending at initial publication)
+Status: INVESTIGATION (R227 CI contract PASS; exact-source GitHub PR/main CI PASS; title execution NOT TESTED; release BLOCKED)
 Date: 2026-12-02
 Base: main 202d7721a37da87f500c00457da666bc9d43e812f370653ece073923c45899ed
 
@@ -38,6 +38,17 @@ pwsh -NoProfile -NonInteractive -File ./tests/r222-native-loader.ps1 -RepoRoot .
 ```
 
 Observed: all above exit 0. Six native CI contract removal negatives rejected. Ordinary Rust test runner intentionally ignores the two native MSVC DLL fixtures; separate R222 script explicitly ran both (2/2 PASS). Script observed Win32 loader import binding, TLS callback-before-DllMain ordering, per-thread TLS isolation, missing DLL/export rejection, callback-order mutant rejection and owned scratch cleanup. This is an actual Windows synthetic DLL reference, not guest title code execution.
+
+## GitHub integration proof (observed 2026-12-02)
+
+- PR #23: https://github.com/NEPTUNEEDER/NEPTUNE/pull/23
+- Exact PR source SHA-256: 49620bb4cd6a5292d48fd9c4904da07b0833e88fd239733fe56f8b792220b5b5
+- PR run: https://github.com/NEPTUNEEDER/NEPTUNE/actions/runs/46773577871 — publication-policy SUCCESS and windows-native SUCCESS. Raw log includes R227 six removal-negative marker, R222 Windows loader differential, required negative controls and native CLI smoke.
+- Squash integration main: e82d59904b1edf0777e3fd1f9b7993d69796339400d6e684be87c04520d2dbd5
+- Post-merge main run: https://github.com/NEPTUNEEDER/NEPTUNE/actions/runs/46773995458 — publication-policy SUCCESS and windows-native SUCCESS on that exact main SHA. Independently read raw logs including R227 six removal negatives, R222 Win32 differential PASS, missing-DLL/export and event-order negatives, owned scratch cleanup and native executable smoke.
+- GitHub readback: main points to the squash commit, no force-push. Independent human reviewer approval is not asserted.
+
+Both successful CI runs prove only that source-bound synthetic Windows tests ran. The new repo still does not execute game entry code, translate Xbox GPU commands, render frames or produce a title gameplay/FPS/soak receipt. Old runtime source provenance remains BLOCKED.
 
 ## Boundaries
 
