@@ -1,0 +1,39 @@
+name: R211 public-source provenance gate (not native CI)
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  publication-policy:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - name: Source-bound checkout without persistent credentials
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Exact checkout identity
+        shell: pwsh
+        run: |
+          $actual = (git rev-parse HEAD).Trim()
+          if ($LASTEXITCODE -ne 0 -or $actual -cne $env:GITHUB_SHA) {
+            throw 'R211_CHECKOUT_REVISION_MISMATCH'
+          }
+          Write-Output ('R211_EXACT_SOURCE_HEAD=' + $actual)
+
+      - name: Publication path and synthetic negative controls
+        shell: pwsh
+        run: |
+          pwsh -NoProfile -File ./tests/source-policy.ps1 -SelfTest
+          if ($LASTEXITCODE -ne 0) { throw 'R211_POLICY_NEGATIVE_CONTROLS_FAILED' }
+          pwsh -NoProfile -File ./tests/source-policy.ps1 -RepoRoot $env:GITHUB_WORKSPACE
+          if ($LASTEXITCODE -ne 0) { throw 'R211_PUBLICATION_POLICY_FAILED' }
+          Write-Output 'R211_PUBLICATION_POLICY_CI_PASS'
