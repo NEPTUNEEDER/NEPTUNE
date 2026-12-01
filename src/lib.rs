@@ -1,6 +1,7 @@
 //! Bounded PE32+ header inspection. No loading, relocation, or execution.
 //! This is independently authored for NEPTUNE R214. Never read past input.
 
+pub mod image_map;
 pub mod reader;
 
 use std::fmt;
