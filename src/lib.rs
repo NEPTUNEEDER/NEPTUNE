@@ -1,6 +1,8 @@
 //! Bounded PE32+ header inspection. No loading, relocation, or execution.
 //! This is independently authored for NEPTUNE R214. Never read past input.
 
+pub mod reader;
+
 use std::fmt;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -57,6 +59,13 @@ fn u64_at(input: &[u8], offset: usize, error: &'static str) -> Result<u64, PeErr
 }
 
 pub fn inspect(input: &[u8]) -> Result<PeInfo, PeError> {
+    inspect_header(input, input.len() as u64)
+}
+
+/// Inspect the PE header prefix against the complete file length.
+/// Raw section contents are not read.
+pub fn inspect_header(header: &[u8], file_size: u64) -> Result<PeInfo, PeError> {
+    let input = header;
     const INVALID_DOS: &str = "DOS header";
     const INVALID_PE: &str = "PE signature or COFF header";
     const INVALID_OPTIONAL: &str = "PE32+ optional header";
@@ -108,6 +117,7 @@ pub fn inspect(input: &[u8]) -> Result<PeInfo, PeError> {
         || usize::try_from(headers_size)
             .ok()
             .is_none_or(|n| n > input.len())
+        || u64::from(headers_size) > file_size
         || (entry_rva != 0 && entry_rva >= image_size)
     {
         return Err(PeError::Malformed(INVALID_OPTIONAL));
@@ -140,8 +150,7 @@ pub fn inspect(input: &[u8]) -> Result<PeInfo, PeError> {
             let end = raw_start
                 .checked_add(raw_size)
                 .ok_or(PeError::Malformed(INVALID_SECTIONS))?;
-            if raw_start < headers_size || usize::try_from(end).ok().is_none_or(|n| n > input.len())
-            {
+            if raw_start < headers_size || u64::from(end) > file_size {
                 return Err(PeError::Malformed(INVALID_SECTIONS));
             }
         }

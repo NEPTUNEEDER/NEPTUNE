@@ -90,7 +90,7 @@ No restricted code/bytes were copied into this repository.
 The Windows native CI job runs the synthetic cross-format test after Rust tests,
 with a nonzero-exit gate. tests/source-policy.ps1 requires the job step's name and rejects
 its removal as a synthetic mutant. That contract checks presence; actual test success
-must be read from exact-head hosted CI before calling the R217 integration PASS.
+was read from exact-head hosted CI. PR #6 run 46751616984 and main push run 46751954081 both completed SUCCESS at 28dd5e8891f1b70f8e1e32d211a896e2b1826eae1660270c16b0929054915871 for both publication-policy and windows-native jobs. R217 blob mapping integration PASS does not imply source migration or gameplay.
 
 ## Limits and rollback
 

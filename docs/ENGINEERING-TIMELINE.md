@@ -18,7 +18,10 @@ R216 main integration (2026-12-02): PR #3 merged through the repository's allowe
 | R216 initial native smoke harness | Negative rejection exit propagated to CI despite correct assertions | FAIL — run 46739490864; fixed without relaxing assertions |
 | R216 exact PR CI | Both publication-policy and windows-native at PR merge SHA | PASS — run 46740117991 |
 | R216 post-merge main CI | Both jobs at main commit f24706c1743b8fd6a4952854b67be74effa1aa0ba037fa387ca22127ca44a235 | PASS — run 46740456764 |
-| R217 Git SHA-1/SHA-256 blob interoperability | Original byte-based object ID mapper, independent Git oracle, fail-closed malformed/oversize negatives, required Windows CI | NOT TESTED — hosted CI pending; owner-local synthetic probes PASS |
+| R217 Git SHA-1/SHA-256 blob interoperability | Original object ID mapper, Git sha1/sha256 oracle, twelve real blob readbacks, five invalid-input controls, required Windows CI | PASS — exact-head PR 46751616984 and main push 46751954081, both jobs SUCCESS |
+| R218 private read-only source inventory | Independently inspect exact legacy SHA-1 tree and new SHA-256 tree with content hashes, preserve source licenses and avoid publishing restricted history | BLOCKED — 237/239 legacy blobs rehashed, two >16 MiB NOT VERIFIED, historical restricted BCPack object present; rights unresolved |
+| R218 bounded PE reader, Windows local | Read + Seek at most 1 MiB of header, sparse 128 MiB path, 21 tests and physical native CLI inspection | PASS — owner-local only; source-bound GitHub PR CI NOT TESTED |
+| R218 native title file boundary | Owner-local private executable is recognized as PE32+ without executing entry point or reading raw section data | PASS — header inspection only; gameplay NOT TESTED |
 | Native title loader / ABI CI integration | Game entry execution, import bridging, static TLS, unwind and exception behavior on authorized workloads | NOT TESTED |
 | GPU correctness | Physical D3D12 synthetic fixtures: CPU oracle, command mapping, shader readback, fence/lifetime negative tests | NOT TESTED |
 | Private title diagnosis | Separate authorization and provenance; observed exit, first failure, safe process/memory guards | BLOCKED |
@@ -30,5 +33,7 @@ R216 main integration (2026-12-02): PR #3 merged through the repository's allowe
 Old local work is not automatically evidence for a new repository revision. R210's protected-R50 binary results apply only to its original workspace. The new R216 source builds its own independent `neptune-pe.exe`; this is a PE inspector, NOT a native title loader or renderer. Independent public CI and post-merge native proof remain separate gates.
 
 Priority: license/source boundaries, then native CI correctness, then source-bound GPU semantics and memory ownership. Frame generation, upscaling, HUD graphs and F1 settings cannot substitute for a working renderer or verified frame output.
+
+Git object formats: GitHub main stores SHA-256 objects (64 hex). Separate SHA-1 and SHA-256 repos were initialized on Windows and produced 40/64-digit object IDs for the same synthetic input. This does not prove mixed-format fetch/push compatibility; no Git history was imported or converted. Details in docs/R218-BOUNDED-PE.md.
 
 ETA stays UNKNOWN until the actual-title, soak and cross-hardware gates have observed evidence. No completion date is inferred from green unit tests.

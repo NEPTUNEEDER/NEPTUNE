@@ -1,20 +1,6 @@
-use std::{
-    env,
-    fs::File,
-    io::{self, Read},
-    process::ExitCode,
-};
+use std::{env, fs::File, process::ExitCode};
 
-const MAX_INPUT_BYTES: u64 = 64 * 1024 * 1024;
-
-fn read_bounded<R: Read>(reader: R, limit: u64) -> io::Result<Option<Vec<u8>>> {
-    let read_limit = limit
-        .checked_add(1)
-        .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidInput, "invalid input limit"))?;
-    let mut input = Vec::new();
-    reader.take(read_limit).read_to_end(&mut input)?;
-    Ok((input.len() as u64 <= limit).then_some(input))
-}
+use neptune_pe::reader::{InspectError, inspect_reader};
 
 fn usage() {
     println!(
@@ -36,25 +22,33 @@ fn main() -> ExitCode {
         usage();
         return ExitCode::from(2);
     }
-    let file = match File::open(&args[1]) {
+    let mut file = match File::open(&args[1]) {
         Ok(file) => file,
         Err(err) => {
             eprintln!("read failed: {err}");
             return ExitCode::from(1);
         }
     };
-    let input = match read_bounded(file, MAX_INPUT_BYTES) {
-        Ok(Some(bytes)) => bytes,
-        Ok(None) => {
-            eprintln!("read rejected: input exceeds {MAX_INPUT_BYTES} byte limit");
+    let length = match file.metadata() {
+        Ok(metadata) => metadata.len(),
+        Err(err) => {
+            eprintln!("read failed: {err}");
+            return ExitCode::from(1);
+        }
+    };
+    let result = inspect_reader(&mut file, length);
+    match file.metadata() {
+        Ok(metadata) if metadata.len() == length => {}
+        Ok(_) => {
+            eprintln!("read rejected: file size changed during inspection");
             return ExitCode::from(2);
         }
         Err(err) => {
             eprintln!("read failed: {err}");
             return ExitCode::from(1);
         }
-    };
-    match neptune_pe::inspect(&input) {
+    }
+    match result {
         Ok(info) => {
             println!("kind exe-machine-amd64-pe32plus");
             println!("image_base 0x{:016x}", info.image_base);
@@ -64,38 +58,13 @@ fn main() -> ExitCode {
             println!("sections {}", info.section_count);
             ExitCode::SUCCESS
         }
-        Err(err) => {
+        Err(InspectError::Format(err)) => {
             eprintln!("{err}");
             ExitCode::from(2)
         }
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::read_bounded;
-    use std::io::{self, Cursor, Read};
-
-    #[test]
-    fn cap_rejects_one_extra_byte_without_consuming_full_stream() {
-        let original = Cursor::new(b"abcdef".to_vec());
-        assert!(read_bounded(original, 4).unwrap().is_none());
-        assert_eq!(
-            read_bounded(Cursor::new(b"abcd"), 4).unwrap(),
-            Some(b"abcd".to_vec())
-        );
-        assert_eq!(read_bounded(Cursor::new(b""), 0).unwrap(), Some(Vec::new()));
-    }
-
-    #[test]
-    fn errors_are_not_converted_to_empty_files() {
-        struct FailingReader;
-        impl Read for FailingReader {
-            fn read(&mut self, _: &mut [u8]) -> io::Result<usize> {
-                Err(io::Error::other("injected read failure"))
-            }
+        Err(InspectError::Io(err)) => {
+            eprintln!("read failed: {err}");
+            ExitCode::from(1)
         }
-        assert!(read_bounded(FailingReader, 4).is_err());
-        assert!(read_bounded(Cursor::new(b"ok"), u64::MAX).is_err());
     }
 }
