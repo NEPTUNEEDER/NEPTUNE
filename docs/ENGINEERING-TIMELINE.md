@@ -18,6 +18,7 @@ R216 main integration (2026-12-02): PR #3 merged through the repository's allowe
 | R216 initial native smoke harness | Negative rejection exit propagated to CI despite correct assertions | FAIL — run 46739490864; fixed without relaxing assertions |
 | R216 exact PR CI | Both publication-policy and windows-native at PR merge SHA | PASS — run 46740117991 |
 | R216 post-merge main CI | Both jobs at main commit f24706c1743b8fd6a4952854b67be74effa1aa0ba037fa387ca22127ca44a235 | PASS — run 46740456764 |
+| R217 Git SHA-1/SHA-256 blob interoperability | Original byte-based object ID mapper, independent Git oracle, fail-closed malformed/oversize negatives, required Windows CI | NOT TESTED — hosted CI pending; owner-local synthetic probes PASS |
 | Native title loader / ABI CI integration | Game entry execution, import bridging, static TLS, unwind and exception behavior on authorized workloads | NOT TESTED |
 | GPU correctness | Physical D3D12 synthetic fixtures: CPU oracle, command mapping, shader readback, fence/lifetime negative tests | NOT TESTED |
 | Private title diagnosis | Separate authorization and provenance; observed exit, first failure, safe process/memory guards | BLOCKED |
