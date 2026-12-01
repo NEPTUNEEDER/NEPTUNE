@@ -8,6 +8,8 @@ Gameplay and rendering: NOT TESTED on this repository
 Production release: BLOCKED
 Completion date: UNKNOWN
 
+R223 native CI source contract investigation (2026-12-02): owner Windows RED controls proved that named Rust steps could be replaced with no-op commands, skipped with `if: false`, or made advisory with `continue-on-error: true` while the original policy still accepted them. The new policy binds four required cargo step names to their actual commands and rejects native job/step skip and failure-suppression controls. Eight in-memory mutants now fail closed; 42/42 Rust regression and owner-local format/Clippy/build/native CLI smoke PASS. Exact-head GitHub CI and independent review are NOT TESTED at this source snapshot. Gameplay is NOT TESTED. See [R223 evidence](docs/R223-CI-COMMAND-CONTRACT.md).
+
 R220 synthetic image mapping investigation (2026-12-02): a new, independently written data-only PE32+ mapper copies aligned section bytes, zero-fills virtual tails and applies validated x64 DIR64 base relocations in a bounded Rust Vec (maximum input/image size 16 MiB). Native Windows owner-local tests 21/21 PASS, strict Clippy PASS after fixing four alignment-lint defects. The implementation does NOT allocate executable memory, resolve imports, run TLS, dispatch exceptions or call an entry point. Source-bound PR #10 CI run 46757809081 and post-merge main CI run 46758122028 both completed SUCCESS for publication-policy and windows-native at main commit 28da79aeb96a4f607a185c3c5f52857140afae9ff3eec664cedd534c07fb3919. Rust tests 42/42 PASS. Zero independent human PR review approvals were observed. Game execution, GPU, FPS, soak and production are not proven. See [R220 evidence](docs/R220-PE-IMAGE-MAP.md).
 
 
