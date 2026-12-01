@@ -2,6 +2,7 @@
 //! This is independently authored for NEPTUNE R214. Never read past input.
 
 pub mod image_map;
+pub mod pe_metadata;
 pub mod reader;
 
 use std::fmt;
