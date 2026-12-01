@@ -109,3 +109,5 @@ jobs:
           $negativeReason = Get-Content -LiteralPath $negativeErr -Raw
           if ($negativeReason -notmatch 'R217_SHA256_MISMATCH') { throw 'R217_HASH_WRONG_REJECTION' }
           Write-Output "R217_DUAL_HASH_CI_PASS sha1=$sha1 sha256=$sha256 invalid_sha256_rejected=1"
+          # All negative outcomes above are checked before acknowledging successful CI completion.
+          exit 0
