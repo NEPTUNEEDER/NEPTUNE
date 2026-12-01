@@ -127,6 +127,25 @@ if ($SelfTest) {
         }
         if (-not $caught) { throw ('R223_NOOP_ACCEPTED ' + $case[0]) }
     }
+    # R223: a required command must not be skipped or converted to advisory.
+    $softenCases = @(
+        @('STEP_SKIP', '        run: cargo test --locked -- --test-threads=1', '        if: false'),
+        @('STEP_IGNORE', '        run: cargo test --locked -- --test-threads=1', '        continue-on-error: true'),
+        @('JOB_SKIP', '    runs-on: windows-2022', '    if: false'),
+        @('JOB_IGNORE', '    runs-on: windows-2022', '    continue-on-error: true')
+    )
+    foreach ($case in $softenCases) {
+        if (-not $actualWorkflow.Contains($case[1])) {
+            throw ('R223_SOFTEN_FIXTURE_NOT_FOUND ' + $case[0])
+        }
+        $mutant = $actualWorkflow.Replace($case[1], $case[1] + "`n" + $case[2])
+        $caught = $false
+        try { Assert-NativeCi $mutant } catch {
+            $caught = $_.Exception.Message -like 'R223_UNSAFE_CI_CONTROL *'
+        }
+        if (-not $caught) { throw ('R223_SOFTEN_ACCEPTED ' + $case[0]) }
+    }
+    Write-Output 'R223_NATIVE_CI_SKIP_AND_IGNORE_NEGATIVES_PASS cases=4'
     Write-Output 'R223_NATIVE_COMMAND_NOOP_NEGATIVES_PASS cases=4'
     Write-Output 'R217_NATIVE_CI_CONTRACT_NEGATIVES_PASS cases=4'
     Write-Output 'R211_POLICY_SELFTEST_PASS'
