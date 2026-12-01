@@ -1,0 +1,122 @@
+# R223 — import descriptor and empty TLS pointer boundary corrections
+
+Date: 2026-12-02
+Base: d38d0f85c4cdf4972c39e1309c5201274ca96f3dd4baf98fda9fecc51541525f
+Branch: investigation/r223-import-metadata-negative-20261202
+Classification: INVESTIGATION
+Target: Windows 11 Pro build 26300 / x86_64-pc-windows-msvc / Rust 1.100.0
+Game execution: NOT TESTED
+Release: BLOCKED
+ETA: UNKNOWN
+
+## Context and scope
+
+A parallel teammate committed R221 import/TLS directory validation to main.
+The independent R222 branch 71d70ea56ac9bf8794b49838603bb60a8393854ecbfcfa069b8a1adac2bdea68
+has an overlapping standalone metadata parser. It is retained separately
+as an investigation checkpoint and MUST NOT be merged as a second parser.
+R223 instead adds two original adversarial regressions to the existing
+src/pe_directories.rs implementation.
+
+No original game data, leaked GDK artifacts, legacy binary, proprietary source,
+shader cache or prior Git history is copied or committed.
+
+## Failure 1 — bound import descriptor accepted as unbound
+
+Claim: the supported R221 unbound synthetic import subset rejects bound
+IMAGE_IMPORT_DESCRIPTOR metadata.
+
+Original 61-test main baseline PASS. Two first-difference inputs were created
+from the existing synthetic import fixture.
+
+- TimeDateStamp at descriptor byte offset +4 changed from zero to 1.
+- ForwarderChain at descriptor byte offset +8 changed from zero to 2.
+- OriginalFirstThunk and FirstThunk remained byte-identical.
+
+Observed pre-fix: inspect_synthetic_directories returned Ok(DirectoryReport)
+instead of DirectoryError::Invalid. Negative test exited 101.
+Reason: validate_imports compared thunk values but never validated the two
+descriptor fields. The code therefore accepted metadata outside its own
+advertised unbound subset.
+
+Fix: before resolving import name/thunks, reject either nonzero field.
+No imports are loaded and no IAT is changed.
+
+Test: rejects_nonzero_bound_import_descriptor_fields
+
+## Failure 2 — empty TLS template with out-of-image VA accepted
+
+Claim: a non-null TLS StartAddressOfRawData/EndAddressOfRawData pointer pair
+must point to a valid mapped section even when the template byte length is 0.
+
+Constructed input:
+StartAddressOfRawData = EndAddressOfRawData = ImageBase + 0x4000
+SizeOfImage = 0x3000.
+
+Observed pre-fix: Ok(TlsMetadata { template_rva: 16384,
+template_bytes: 0, ... }) despite the VA being outside the mapped image.
+Negative test exited 101.
+
+Reason: the parser validated the range only when length was nonzero.
+Fix: explicitly verify that a zero-length non-null template VA points into a
+mapped section before accepting it. A one-past-end address is conservatively
+outside the supported R223 subset.
+
+Test: rejects_zero_length_tls_template_pointer_outside_image
+
+## Existing test fixture corrected
+
+The R221 aggregate-import budget synthetic fixture places descriptors over
+the previous base-relocation raw area. The first descriptor inherited a
+nonzero TimeDateStamp from that area. After the new validation, the test
+failed early on bound descriptor metadata rather than testing the budget.
+The fixture now explicitly zeroes TimeDateStamp and ForwarderChain fields,
+preserving the original 8192-import aggregate limit and its negative gate.
+No production budget is enlarged and no test is skipped.
+
+## Commands
+
+```powershell
+cargo fmt --all -- --check
+cargo clippy --all-targets --locked --offline --jobs 2 -- -D warnings
+cargo test --locked --offline --jobs 2 --test pe_directories -- --test-threads=1
+cargo test --locked --offline --jobs 2 -- --test-threads=1
+pwsh -NoProfile -NonInteractive -File .\tests\source-policy.ps1 -SelfTest
+pwsh -NoProfile -NonInteractive -File .\tests\source-policy.ps1 -RepoRoot .
+pwsh -NoProfile -NonInteractive -File .\tests\git-blob-pair-tests.ps1
+cargo build --locked --offline --jobs 2
+```
+
+Owner Windows local results after fixes:
+- Focused pe_directories: 21/21 PASS (19 original + 2 new).
+- All Rust regression classes: 63/63 PASS.
+- Strict Clippy and Rustfmt: PASS.
+- GitHub PR CI and post-merge main CI: NOT TESTED at document creation.
+- No native game execution. No frame capture, GPU comparison or long soak.
+
+## Differential record
+
+DIVERGENCE STATUS: PASS (two corrected synthetic fields)
+EVENT: 1
+SUBSYSTEM: PE32+ Import Descriptor TimeDateStamp
+EXPECTED: Invalid("bound import descriptor unsupported")
+ACTUAL: matching Invalid after R223 change
+FIRST DIFFERENCE: NONE after fix. Pre-fix first difference was
+Ok(DirectoryReport) for nonzero TimeDateStamp.
+REPRO COMMAND: cargo test --locked --offline --jobs 2 --test pe_directories rejects_nonzero_bound_import_descriptor_fields
+ARTIFACT: tests/pe_directories.rs
+REGRESSION TEST: rejects_nonzero_bound_import_descriptor_fields
+
+Reference: https://learn.microsoft.com/en-us/windows/win32/debug/pe-format
+
+## Integration gates
+
+Do not merge if main has moved without source reconciliation.
+Verify exact PR head in publication-policy and windows-native CI,
+then verify post-merge main commit independently. Do not treat
+synthetic success as hardware title compatibility.
+R50 executable checkpoint remains protected.
+Rollback is a reviewed revert of R223 commits, never force-push main.
+
+Next safe action: verify R223 on GitHub Actions exact source and main
+without adding a duplicate import/TLS parser.

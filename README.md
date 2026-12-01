@@ -3,10 +3,12 @@
 native x86-64 Windows compatibility and graphics runtime
 
 Current classification: INVESTIGATION
-Public source state: independent PE32+ inspection plus R220 synthetic data-only section and DIR64 mapping merged into main; inherited title-runtime source and Git-history migration remain BLOCKED
+Public source state: independent PE32+ header, synthetic section/DIR64 mapping and R221 import/TLS metadata validation on main. No title execution, D3D12 runtime or authorized game compatibility proven. Inherited title-runtime source and Git-history migration remain BLOCKED
 Gameplay and rendering: NOT TESTED on this repository
 Production release: BLOCKED
 Completion date: UNKNOWN
+
+R223 synthetic import/TLS boundary regression (2026-12-02): two reproducible fail-open defects found in the existing R221 parser on main. Nonzero bound-import TimeDateStamp/ForwarderChain was accepted as unbound; a zero-length TLS template with a pointer outside SizeOfImage was accepted. Both failed before the fix (Rust test exit 101). Small fail-closed source corrections and regression fixture repair now pass 21/21 focused and 63/63 full owner-local Rust tests, strict Clippy and Rustfmt. Hosted PR CI and post-merge main CI NOT TESTED at this snapshot. The redundant experimental R222 parser is retained on a separate branch and will not be merged. No title, GPU, FPS or soak evidence. See [R223 evidence](docs/R223-IMPORT-METADATA-CORRECTIONS.md).
 
 R221 synthetic PE import/TLS directory validation (2026-12-02): original bounded Rust PE32+ parser validates synthetic import descriptors, DLL and symbol names, 64-bit lookup/IAT thunks, ordinal/name imports, TLS template VA ranges, index slot and callback metadata after DIR64 rebasing. No DLL is loaded and no TLS callback is called. Owner Windows native baseline 42 tests PASS; R221 focused 19 PASS and combined 61 PASS with strict Clippy, Rustfmt, build, source-policy and Git hash-oracle regression. Initial negative fixture and PowerShell smoke harness errors were diagnosed and corrected without weakening the checks. Branch is an investigation pending source-bound GitHub CI. No actual game execution, graphics, FPS or soak evidence. See [R221 evidence](docs/R221-PE-IMPORT-TLS.md).
 
