@@ -229,9 +229,23 @@ pub fn map_synthetic(input: &[u8], mapped_base: u64) -> Result<SyntheticImage, M
                 {
                     return Err(bad("relocation target not in mapped section"));
                 }
-                if !patched.insert(target) {
+                if patched.contains(&target) {
                     return Err(bad("duplicate DIR64 relocation"));
                 }
+                // DIR64 writes 8 bytes, not just the first address. Reject
+                // partial overlaps independent of relocation entry order.
+                if patched
+                    .range(..target)
+                    .next_back()
+                    .is_some_and(|&start| target - start < 8)
+                    || patched
+                        .range(target..)
+                        .next()
+                        .is_some_and(|&start| start - target < 8)
+                {
+                    return Err(bad("overlapping DIR64 relocation"));
+                }
+                patched.insert(target);
                 let value = u64_at(&bytes, target)?;
                 let delta = mapped_base.wrapping_sub(pe.image_base);
                 bytes[target..end].copy_from_slice(&value.wrapping_add(delta).to_le_bytes());
