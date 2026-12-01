@@ -7,14 +7,18 @@ This is a dependency sequence, not a claim that work has already been delivered.
 
 R211 evidence (2026-12-02): new GitHub SHA-256 repository main advanced by non-force fast-forward to 0378fb5bdd76a0babde1e3f59e154f261692aab6f7dcdbf4780b582d75200f29, preserving four independent commits. Source-bound PR Windows CI run 46737631214 and post-merge main Windows CI run 46737810824 both completed SUCCESS. Synthetic old-BCPack-path current-tree-removed/history-present mutation was rejected as designed on the owner machine, and synthetic scratch was cleaned. R50 remained unchanged. Scope: repository provenance-path gate ONLY; actual runtime source, native build, shader correctness, authorized title graphics and gameplay were not present and are NOT TESTED. Rights for former inherited source/history are still BLOCKED.
 
+R216 main integration (2026-12-02): PR #3 merged through the repository's allowed squash method at commit f24706c1743b8fd6a4952854b67be74effa1aa0ba037fa387ca22127ca44a235. Source-bound GitHub Actions PR run 46740117991 and post-merge main run 46740456764 both completed SUCCESS for R211 provenance plus native Windows jobs. This is independent PE32+ parsing and CLI verification, not old-runtime migration, title boot, GPU rendering or gameplay.
+
 | Milestone | Exit criterion | Status |
 | --- | --- | --- |
 | R211 repository bootstrap | New repo branch, current README, source-provenance policy, signed local negative checks and real GitHub CI | PASS |
 | Source rights and history boundary | Source/component ownership and attribution reviewed; restricted blobs excluded without rewriting protected local original | BLOCKED |
-| R216 independent PE foundation | Native x86-64 PE32+ parser and CLI, strict Clippy, 13 scoped tests, bounded input | PASS (owner-local only) |
+| R216 independent PE foundation | Native x86-64 PE32+ inspector and CLI, strict Clippy, 13 bounded tests | PASS — owner-local and source-bound GitHub Windows CI |
 | R216 merged R211 + native CI contract | Preserve publication policy and require Windows native job; reject removal mutants | PASS (owner-local policy tests) |
-| R216 first GitHub native CI | Exact PR source passes Rust tests, but final smoke step must have successful surrounding exit | FAIL run 46739490864: LASTEXITCODE remained 2 after expected negative; fixed harness local PASS; exact-head new CI NOT TESTED |
-| Native Windows CI integration | Exact new HEAD compiles actual native x86-64 code and runs unit, ABI, PE, loader and negative tests | NOT TESTED |
+| R216 initial native smoke harness | Negative rejection exit propagated to CI despite correct assertions | FAIL — run 46739490864; fixed without relaxing assertions |
+| R216 exact PR CI | Both publication-policy and windows-native at PR merge SHA | PASS — run 46740117991 |
+| R216 post-merge main CI | Both jobs at main commit f24706c1743b8fd6a4952854b67be74effa1aa0ba037fa387ca22127ca44a235 | PASS — run 46740456764 |
+| Native title loader / ABI CI integration | Game entry execution, import bridging, static TLS, unwind and exception behavior on authorized workloads | NOT TESTED |
 | GPU correctness | Physical D3D12 synthetic fixtures: CPU oracle, command mapping, shader readback, fence/lifetime negative tests | NOT TESTED |
 | Private title diagnosis | Separate authorization and provenance; observed exit, first failure, safe process/memory guards | BLOCKED |
 | Gameplay verification | PresentMon PID-bound frame rows, visible title framebuffer and input; source-linked capture receipt | NOT TESTED |
