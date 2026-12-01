@@ -8,6 +8,8 @@ Gameplay and rendering: NOT TESTED on this repository
 Production release: BLOCKED
 Completion date: UNKNOWN
 
+R211 integration evidence (2026-12-02): four original bootstrap commits were fast-forwarded into main at 0378fb5bdd76a0babde1e3f59e154f261692aab6f7dcdbf4780b582d75200f29. Windows GitHub Actions PR run 46737631214 and main push run 46737810824 both completed SUCCESS for that exact source. Their scope is publication-path inspection, SHA-bound checkout and synthetic fail-closed negative controls ONLY. A separate owner-local synthetic test proved that an offending BCPack path remains rejected even after a later commit removes it from the current tree. Native Rust build, GPU execution, gameplay, FPS and long soak remain NOT TESTED in this repository. Source migration and release remain BLOCKED. See docs/ENGINEERING-TIMELINE.md and docs/SOURCE-PROVENANCE-GATE.md.
+
 NEPTUNE targets a native x86-64 Windows execution path, with explicit ABI, loader, thread, TLS and exception boundaries. GPU work targets D3D12 command translation, shader semantics, GPU memory residency and safe fence/resource lifetimes. Matching CPU instruction sets does not establish platform compatibility.
 
 ## Repository state
