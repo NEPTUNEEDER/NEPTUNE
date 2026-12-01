@@ -103,13 +103,14 @@ Per-run observed SHA-256: DLL
 81BAE5FC73CAF0B0897FD295E0C61030F4C93483CF97469FC3012375EA312637
 and native host
 642EE404E1CD2DE35865FDD37328212B9460A20340B92C98A433B543176FF72B.
-GitHub-hosted exact-source and independent review gates remain unverified.
+Exact R225 PR #20 hosted CI 46766363743: publication-policy and windows-native both SUCCESS on source 4335f7e5ea26ef9d6ad70b863242b78f8bfbdb0c82c59d3438636faf939c5b09. Post-merge main CI 46767182745: both jobs SUCCESS on c5382e110f70302dac5deac566113eb6f13943c9e1f4be42c4af1f65fb15108c. Main source and test Git SHA-256 blobs equal the tested R225 source. Independent human approval NOT OBSERVED.
 
 ## Evidence boundary and integration gates
 
-All outcomes above are observed owner-local Windows executions, not
-GitHub-hosted CI. A later PR must establish exact source HEAD and BOTH
-publication-policy and windows-native SUCCESS before any integration claim.
+Owner-local RED/GREEN and native Windows differential evidence is separate
+from hosted GitHub CI. Exact PR #20 and post-merge main runs above have now
+completed with both required publication-policy and windows-native jobs SUCCESS.
+This closes R225 source integration only, not title execution, GPU or release.
 Independent human review approval is not asserted. No GAME data or original
 runtime source/history was copied; protected R50 was not modified.
 
