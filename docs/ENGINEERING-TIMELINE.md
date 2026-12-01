@@ -20,6 +20,7 @@ R216 main integration (2026-12-02): PR #3 merged through the repository's allowe
 | R216 post-merge main CI | Both jobs at main commit f24706c1743b8fd6a4952854b67be74effa1aa0ba037fa387ca22127ca44a235 | PASS — run 46740456764 |
 | R217 Git SHA-1/SHA-256 blob interoperability | Original object ID mapper, Git sha1/sha256 oracle, twelve real blob readbacks, five invalid-input controls, required Windows CI | PASS — exact-head PR 46751616984 and main push 46751954081, both jobs SUCCESS |
 | R218 private read-only source inventory | Independently inspect exact legacy SHA-1 tree and new SHA-256 tree with content hashes, preserve source licenses and avoid publishing restricted history | BLOCKED — 237/239 legacy blobs rehashed, two >16 MiB NOT VERIFIED, historical restricted BCPack object present; rights unresolved |
+| R219 Windows synthetic scratch teardown | Repair observed GitHub Actions failure 46752946963 without hiding negative tests or leaving private scratch | NOT TESTED — local synthetic fault injection PASS, exact-head hosted CI pending |
 | Native title loader / ABI CI integration | Game entry execution, import bridging, static TLS, unwind and exception behavior on authorized workloads | NOT TESTED |
 | GPU correctness | Physical D3D12 synthetic fixtures: CPU oracle, command mapping, shader readback, fence/lifetime negative tests | NOT TESTED |
 | Private title diagnosis | Separate authorization and provenance; observed exit, first failure, safe process/memory guards | BLOCKED |

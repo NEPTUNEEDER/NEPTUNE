@@ -8,6 +8,8 @@ Gameplay and rendering: NOT TESTED on this repository
 Production release: BLOCKED
 Completion date: UNKNOWN
 
+R219 Windows CI teardown race (2026-12-02): a prior main Actions run 46752946963 failed after all R217 hash oracle and negative markers passed because Remove-Item could not delete the synthetic Git scratch root (directory not empty). R219 adds bounded, owned-path-only retries with transient, exhaustion and unowned-path negative tests; exact-head hosted verification pending. No gameplay/FPS inference. See docs/R219-WINDOWS-SCRATCH-CLEANUP.md.
+
 R217 dual Git blob mapping VERIFIED on main (2026-12-02): PR #6 retained three scoped commits through non-force fast-forward to 28dd5e8891f1b70f8e1e32d211a896e2b1826eae1660270c16b0929054915871. Exact-head GitHub PR run 46751616984 and main push run 46751954081 both completed SUCCESS for the provenance and native Windows jobs. Six synthetic fixtures, twelve canonical SHA-1/SHA-256 Git blob readbacks and five negative controls passed. This is blob-content provenance tooling, not runtime migration or gameplay.
 
 R218 private migration inventory (2026-12-02): read-only committed Git-tree comparison found 239 legacy entries, 237 bounded blobs with independently rehashed Git IDs, two >16 MiB entries NOT VERIFIED, and 19 verified new-repo entries. Seven paths appear in both; only one has identical canonical blob bytes. An inherited historical BCPack object remains reachable in the old Git history. Source redistribution rights and 1:1 migration remain BLOCKED. File-level manifests are stored owner-local and NOT published.
