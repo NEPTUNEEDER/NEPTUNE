@@ -307,6 +307,10 @@ fn repeated_thunk_metadata_cannot_multiply_memory_without_global_budget() {
     for index in 0..3 {
         let off = 0x400 + index * 20;
         put32(&mut b, off, 0x1e00);
+        // The descriptors reuse former .reloc bytes. Force an unbound
+        // fixture so the aggregate import budget remains under test.
+        put32(&mut b, off + 4, 0);
+        put32(&mut b, off + 8, 0);
         put32(&mut b, off + 12, 0x1100);
         put32(&mut b, off + 16, 0xae00);
     }
@@ -327,4 +331,32 @@ fn importing_and_tls_do_not_change_binary_or_trigger_callbacks() {
         assert_eq!(report.tls.as_ref().unwrap().callback_rvas, vec![0x1000]);
     }
     assert_eq!(b, copy);
+}
+
+#[test]
+fn rejects_nonzero_bound_import_descriptor_fields() {
+    let mut b = with_imports(synthetic());
+    // IMAGE_IMPORT_DESCRIPTOR.TimeDateStamp. Existing ILT/IAT contents
+    // still match, but the descriptor advertises bound import metadata.
+    put32(&mut b, 0x284, 1);
+    invalid(&b, PREFERRED, "bound import descriptor unsupported");
+
+    b = with_imports(synthetic());
+    // IMAGE_IMPORT_DESCRIPTOR.ForwarderChain is not zero.
+    put32(&mut b, 0x288, 2);
+    invalid(&b, PREFERRED, "bound import descriptor unsupported");
+}
+
+#[test]
+fn rejects_zero_length_tls_template_pointer_outside_image() {
+    let mut b = with_tls(synthetic(), false);
+    // A zero-length template still has a non-null, invalid absolute VA.
+    // The verifier must not let the zero length bypass address checks.
+    put64(&mut b, 0x450, PREFERRED + 0x4000);
+    put64(&mut b, 0x458, PREFERRED + 0x4000);
+    invalid(
+        &b,
+        PREFERRED,
+        "TLS zero-length template pointer outside image",
+    );
 }
