@@ -134,8 +134,11 @@ No old repository objects, original proprietary program, leaked shader cache,
 keys, game assets, private logs or title-derived bytes were migrated.
 Protected R50 is unchanged; the original checkout is preserved.
 
-Exact-head GitHub PR CI: NOT TESTED until run completes. Independent reviewer
-approval: UNKNOWN until observed. Production and 1:1 old-runtime import BLOCKED.
+Exact-head GitHub PR #13 CI run 46761064101: PASS for publication-policy
+and windows-native. Post-merge main run 46761395501: PASS for both jobs at
+commit d38d0f85c4cdf4972c39e1309c5201274ca96f3dd4baf98fda9fecc51541525f.
+Independent human PR reviews observed: 0. Default branch main, Description
+and Topics were updated with readback. Game execution remains NOT TESTED. Production and 1:1 old-runtime import BLOCKED.
 Game execution, real GPU commands, physical VRAM telemetry, native gameplay,
 FPS capture and long soak NOT TESTED.
 
