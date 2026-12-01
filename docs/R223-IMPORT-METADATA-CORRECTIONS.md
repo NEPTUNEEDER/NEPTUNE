@@ -130,5 +130,7 @@ synthetic success as hardware title compatibility.
 R50 executable checkpoint remains protected.
 Rollback is a reviewed revert of R223 commits, never force-push main.
 
-Next safe action: verify R223 on GitHub Actions exact source and main
-without adding a duplicate import/TLS parser.
+Next safe action: perform an independent, read-only counterexample audit
+of the remaining import-table/TLS metadata boundary cases on current main,
+then add only a reproducible failing regression before any new loader code.
+Production release ETA: UNKNOWN.
