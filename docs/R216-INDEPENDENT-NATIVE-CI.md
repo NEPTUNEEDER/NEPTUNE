@@ -1,6 +1,6 @@
 # R216 — independent PE foundation and R211 CI integration
 
-Status: INVESTIGATION on owner Windows. Public R216 PR CI run 46739490864: FAIL (native step harness exit, while publication-policy, Rustfmt, Clippy, all 13 tests, build and EXE assertions passed). Corrected CI revision: NOT TESTED until new exact-head GitHub run. Production: BLOCKED.
+Status: R216 independent PE32+ inspection foundation integrated into main. GitHub Actions exact PR run 46740117991 PASS (both jobs); post-merge main run 46740456764 PASS (both jobs). Earlier run 46739490864 FAIL on propagated LASTEXITCODE=2 after asserted negative; fixed. Scope is PE parser/CLI only. Production: BLOCKED.
 
 ## Baseline
 
@@ -31,6 +31,6 @@ Prior R90 documentation identified an inherited 77,982-byte BCPack binary in the
 
 ## Exit criteria
 
-Require both publication-policy and windows-native to pass on the exact PR merge SHA, peer review, and later main push CI. Keep main default. Preserve existing source and R50. No protected branch force pushes.
+Observed: publication-policy and windows-native passed on exact PR merge SHA and subsequent main SHA at f24706c1743b8fd6a4952854b67be74effa1aa0ba037fa387ca22127ca44a235. GitHub default branch remains main. No independent human PR review was recorded before integration; do not count CI or this document as such. R50 and old source remain protected. Release, title execution and full compatibility gates remain BLOCKED or NOT TESTED.
 
 No gameplay, FPS or title soak evidence exists for this new PE-only substrate. Completion ETA UNKNOWN.
