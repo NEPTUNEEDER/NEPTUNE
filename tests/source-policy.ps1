@@ -100,6 +100,30 @@ if ($SelfTest) {
         try { Assert-NativeCi $mutant } catch { $caught = $_.Exception.Message -like 'R211_NATIVE_CI_INCOMPLETE *' }
         if (-not $caught) { throw ('R216_MISSING_NATIVE_GATE_ACCEPTED ' + $drop) }
     }
+    # R223: a step name alone does not prove the mandatory command runs.
+    # Mutate the real workflow in memory, never write fake CI to disk.
+    $workflowPath = Join-Path $PSScriptRoot '..\.github\workflows\ci.yml'
+    $actualWorkflow = [IO.File]::ReadAllText($workflowPath).Replace("`r`n", "`n")
+    Assert-NativeCi $actualWorkflow
+    $noopCases = @(
+        @('Rust format', '        run: cargo fmt --all -- --check'),
+        @('Strict Rust Clippy', '        run: cargo clippy --all-targets --locked -- -D warnings'),
+        @('Native Rust regression tests', '        run: cargo test --locked -- --test-threads=1'),
+        @('Native executable build', '        run: cargo build --locked')
+    )
+    foreach ($case in $noopCases) {
+        $original = $case[1]
+        if (-not $actualWorkflow.Contains($original)) {
+            throw ('R223_NOOP_FIXTURE_NOT_FOUND ' + $case[0])
+        }
+        $mutant = $actualWorkflow.Replace($original, "        run: Write-Output 'NO_TEST_EXECUTED'")
+        $caught = $false
+        try { Assert-NativeCi $mutant } catch {
+            $caught = $_.Exception.Message -like 'R211_NATIVE_CI_INCOMPLETE *'
+        }
+        if (-not $caught) { throw ('R223_NOOP_ACCEPTED ' + $case[0]) }
+    }
+    Write-Output 'R223_NATIVE_COMMAND_NOOP_NEGATIVES_PASS cases=4'
     Write-Output 'R217_NATIVE_CI_CONTRACT_NEGATIVES_PASS cases=4'
     Write-Output 'R211_POLICY_SELFTEST_PASS'
     Write-Output 'R211_RESTRICTED_PATH_NEGATIVES_PASS'
