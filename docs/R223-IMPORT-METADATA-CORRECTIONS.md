@@ -100,7 +100,10 @@ Owner Windows local results after fixes:
 - Focused pe_directories: 21/21 PASS (19 original + 2 new).
 - All Rust regression classes: 63/63 PASS.
 - Strict Clippy and Rustfmt: PASS.
-- GitHub PR CI and post-merge main CI: NOT TESTED at document creation.
+- Exact PR #16 CI: PASS at head 51d65c0d61613cc6241613cffefd687c5d196f68b5d9b5069fadd52a521bca75, run 46762856356, both required jobs SUCCESS.
+- Post-merge main CI: PASS at squash commit 40b9ebfe76c4296d4802fb0090c6f021b5cea3b32e7baeb8c282fb58b95f8dd6, run 46763239216, both required jobs SUCCESS.
+- Git SHA-256 tree equivalence independently checked on owner Windows: PR source and merged main both 2d65b8db62b95edda359433beccc3a9406b2d3cb2f548bec1d57370fc1f78c9b.
+- PR review approval: NOT TESTED; CI alone does not prove independent human review.
 - No native game execution. No frame capture, GPU comparison or long soak.
 
 ## Differential record
@@ -127,5 +130,7 @@ synthetic success as hardware title compatibility.
 R50 executable checkpoint remains protected.
 Rollback is a reviewed revert of R223 commits, never force-push main.
 
-Next safe action: verify R223 on GitHub Actions exact source and main
-without adding a duplicate import/TLS parser.
+Next safe action: perform an independent, read-only counterexample audit
+of the remaining import-table/TLS metadata boundary cases on current main,
+then add only a reproducible failing regression before any new loader code.
+Production release ETA: UNKNOWN.
