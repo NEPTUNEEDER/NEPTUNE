@@ -18,10 +18,28 @@ jobs:
     runs-on: windows-2022
     timeout-minutes: 30
     steps:
-      - name: Checkout exact SHA
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
-        with:
-          persist-credentials: false
+      # This repository advertises SHA-256 Git objects. actions/checkout
+      # initializes SHA-1 and fails to fetch the real PR merge ref (CI 46737107831).
+      # Run a native SHA-256 fetch, then verify the exact workflow commit.
+      - name: Native SHA-256 checkout with exact commit binding
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          & git init --object-format=sha256 .
+          if ($LASTEXITCODE -ne 0) { throw 'R215_SHA256_INIT_FAILED' }
+          $format = (& git rev-parse --show-object-format | Out-String).Trim()
+          if ($format -cne 'sha256') { throw "R215_GIT_FORMAT_MISMATCH actual=$format" }
+          & git remote add origin ("https://github.com/" + $env:GITHUB_REPOSITORY + ".git")
+          if ($LASTEXITCODE -ne 0) { throw 'R215_REMOTE_ADD_FAILED' }
+          & git -c protocol.version=2 fetch --no-tags --depth=1 origin $env:GITHUB_REF
+          if ($LASTEXITCODE -ne 0) { throw 'R215_FETCH_REF_FAILED' }
+          & git checkout --detach FETCH_HEAD
+          if ($LASTEXITCODE -ne 0) { throw 'R215_CHECKOUT_FAILED' }
+          $actual = (& git rev-parse --verify HEAD | Out-String).Trim()
+          if ($LASTEXITCODE -ne 0 -or $actual -cne $env:GITHUB_SHA) {
+            throw "R215_SOURCE_SHA_MISMATCH expected=$env:GITHUB_SHA actual=$actual"
+          }
+          Write-Output "R215_SHA256_CHECKOUT_PASS sha=$actual"
       - name: Verify pinned Rust and Windows x64 target
         shell: pwsh
         run: |

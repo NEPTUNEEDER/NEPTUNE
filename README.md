@@ -20,7 +20,7 @@ cargo build --locked
 .\target\debug\neptune-pe.exe inspect .\target\debug\neptune-pe.exe
 ```
 
-The [Windows CI workflow](.github/workflows/ci.yml) checks source SHA, compiler target, native executable behavior, parser positive/negative cases and failure modes. See the [CI contract](docs/CI-CONTRACT.md). A green CI run would establish ONLY those tested boundaries.
+The [Windows CI workflow](.github/workflows/ci.yml) first checks out native SHA-256 Git objects and verifies exact `HEAD == GITHUB_SHA`, then checks compiler target, executable behavior, parser positive/negative cases and failure modes. Initial CI run [46737107831](https://github.com/NEPTUNEEDER/NEPTUNE/actions/runs/46737107831) failed before tests because `actions/checkout` created a SHA-1 repository; the R215 SHA-256 checkout repair requires its own fresh GitHub run. See the [CI contract](docs/CI-CONTRACT.md). A green CI run would establish ONLY those tested boundaries.
 
 ## Migration
 
