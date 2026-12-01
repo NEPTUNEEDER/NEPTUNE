@@ -45,6 +45,7 @@ function Assert-NativeCi([string]$Workflow) {
         '(?m)^      - name: Rust format$'
         '(?m)^      - name: Strict Rust Clippy$'
         '(?m)^      - name: Native Rust regression tests$'
+        '(?m)^      - name: Cross-format Git blob SHA-1 and SHA-256$'
         '(?m)^      - name: Native executable build$'
         '(?m)^      - name: Native executable positive and negative$'
     )
@@ -88,17 +89,18 @@ if ($SelfTest) {
         '      - name: Rust format'
         '      - name: Strict Rust Clippy'
         '      - name: Native Rust regression tests'
+        '      - name: Cross-format Git blob SHA-1 and SHA-256'
         '      - name: Native executable build'
         '      - name: Native executable positive and negative'
     ) -join [Environment]::NewLine
     Assert-NativeCi $nativeFixture
-    foreach ($drop in @('    needs: publication-policy', '      - name: Native Rust regression tests', '      - name: Native executable positive and negative')) {
+    foreach ($drop in @('    needs: publication-policy', '      - name: Native Rust regression tests', '      - name: Cross-format Git blob SHA-1 and SHA-256', '      - name: Native executable positive and negative')) {
         $mutant = $nativeFixture.Replace($drop, '')
         $caught = $false
         try { Assert-NativeCi $mutant } catch { $caught = $_.Exception.Message -like 'R211_NATIVE_CI_INCOMPLETE *' }
         if (-not $caught) { throw ('R216_MISSING_NATIVE_GATE_ACCEPTED ' + $drop) }
     }
-    Write-Output 'R216_NATIVE_CI_CONTRACT_NEGATIVES_PASS cases=3'
+    Write-Output 'R217_NATIVE_CI_CONTRACT_NEGATIVES_PASS cases=4'
     Write-Output 'R211_POLICY_SELFTEST_PASS'
     Write-Output 'R211_RESTRICTED_PATH_NEGATIVES_PASS'
     Write-Output 'R211_BINARY_MUTANT_REJECTED'
