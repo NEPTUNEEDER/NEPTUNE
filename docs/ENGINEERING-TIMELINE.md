@@ -23,7 +23,7 @@ R216 main integration (2026-12-02): PR #3 merged through the repository's allowe
 | R218 bounded PE reader and GitHub CI | Header-only Read + Seek with 1 MiB cap; native 128 MiB synthetic tests; 21/21 Rust tests; exact-source Windows CI | PASS — PR run 46753399716 and main run 46753624755 both jobs SUCCESS |
 | R218 final main integration | PR #7 merge commit d9e95ea0b44ee85883dfe262d852a17950a901be92619cffdf31c76b55b0c956 | PASS — main source and two required GitHub jobs verified |
 | R218 native title file boundary | Owner-local private executable is recognized as PE32+ without executing entry point or reading raw section data | PASS — header inspection only; gameplay NOT TESTED |
-| R219 synthetic Git scratch teardown | Bounded deletion of script-owned temporary Git directories, deterministic transient retry and fail-closed exhaustion | NOT TESTED — new exact-head hosted CI pending, owner-local negative tests PASS |
+| R219 synthetic Git scratch teardown | Reproduce intermittent Windows CI directory-not-empty error; bounded owner-scratch retries, fail-closed exhaustion and path-scope negative tests | PASS — exact-head PR #9 run 46755258857 and post-merge main run 46755593375, both Windows jobs SUCCESS; long-term recurrence rate UNKNOWN |
 | Native title loader / ABI CI integration | Game entry execution, import bridging, static TLS, unwind and exception behavior on authorized workloads | NOT TESTED |
 | GPU correctness | Physical D3D12 synthetic fixtures: CPU oracle, command mapping, shader readback, fence/lifetime negative tests | NOT TESTED |
 | Private title diagnosis | Separate authorization and provenance; observed exit, first failure, safe process/memory guards | BLOCKED |
