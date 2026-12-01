@@ -33,6 +33,25 @@ function Assert-PlainText([byte[]]$Bytes, [string]$Path) {
     }
 }
 
+function Assert-NativeCi([string]$Workflow) {
+    # Normalize CRLF before the line-anchored gate checks on Windows.
+    $Workflow = $Workflow.Replace("`r`n", "`n")
+    # Static fail-closed contract. Execution is checked by a separate required CI job.
+    $required = @(
+        '(?m)^  windows-native:$',
+        '(?m)^    needs: publication-policy$'
+        '(?m)^    runs-on: windows-2022$'
+        '(?m)^      - name: Exact native source identity$'
+        '(?m)^      - name: Rust format$'
+        '(?m)^      - name: Strict Rust Clippy$'
+        '(?m)^      - name: Native Rust regression tests$'
+        '(?m)^      - name: Native executable build$'
+        '(?m)^      - name: Native executable positive and negative$'
+    )
+    foreach ($pattern in $required) {
+        if ($Workflow -cnotmatch $pattern) { throw ('R211_NATIVE_CI_INCOMPLETE ' + $pattern) }
+    }
+}
 if ($SelfTest) {
     $cases = @(
         @('README.md', $null),
@@ -60,6 +79,26 @@ if ($SelfTest) {
         $caught = $_.Exception.Message -like 'R211_EMBEDDED_NUL *'
     }
     if (-not $caught) { throw 'R211_BINARY_MUTANT_ACCEPTED' }
+    # R216: remove each material native gate and require fail-closed behavior.
+    $nativeFixture = @(
+        '  windows-native:'
+        '    needs: publication-policy'
+        '    runs-on: windows-2022'
+        '      - name: Exact native source identity'
+        '      - name: Rust format'
+        '      - name: Strict Rust Clippy'
+        '      - name: Native Rust regression tests'
+        '      - name: Native executable build'
+        '      - name: Native executable positive and negative'
+    ) -join [Environment]::NewLine
+    Assert-NativeCi $nativeFixture
+    foreach ($drop in @('    needs: publication-policy', '      - name: Native Rust regression tests', '      - name: Native executable positive and negative')) {
+        $mutant = $nativeFixture.Replace($drop, '')
+        $caught = $false
+        try { Assert-NativeCi $mutant } catch { $caught = $_.Exception.Message -like 'R211_NATIVE_CI_INCOMPLETE *' }
+        if (-not $caught) { throw ('R216_MISSING_NATIVE_GATE_ACCEPTED ' + $drop) }
+    }
+    Write-Output 'R216_NATIVE_CI_CONTRACT_NEGATIVES_PASS cases=3'
     Write-Output 'R211_POLICY_SELFTEST_PASS'
     Write-Output 'R211_RESTRICTED_PATH_NEGATIVES_PASS'
     Write-Output 'R211_BINARY_MUTANT_REJECTED'
@@ -111,8 +150,11 @@ if (-not $license.Contains('GNU GENERAL PUBLIC LICENSE') -or -not $license.Conta
     throw 'R211_LICENSE_FILE_CHANGED'
 }
 if (Test-Path -LiteralPath (Join-Path $root 'Cargo.toml')) {
-    throw 'R211_RUNTIME_SOURCE_PRESENT_WITHOUT_NATIVE_CI'
+    $workflow = [IO.File]::ReadAllText((Join-Path $root '.github/workflows/ci.yml'))
+    Assert-NativeCi $workflow
+    Write-Output 'R216_RUNTIME_SOURCE_REQUIRES_NATIVE_CI_PASS'
+} else {
+    Write-Output 'R211_RUNTIME_SOURCE_ABSENT_NATIVE_CI_NOT_TESTED'
 }
 Write-Output ('R211_TRACKED_TEXT_POLICY_PASS files=' + $checked)
 Write-Output ('R211_HISTORY_PATH_INVENTORY_PASS paths=' + $pathObjects)
-Write-Output 'R211_RUNTIME_SOURCE_ABSENT_NATIVE_CI_NOT_TESTED'
