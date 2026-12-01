@@ -60,8 +60,11 @@ The next focused run PASS: 21/21 synthetic mapper tests, strict Clippy PASS.
 Final owner-local run after COFF-relocs-stripped negative: Rust 42/42 PASS
 (21 original and 21 mapper), Rustfmt PASS, strict Clippy PASS, native build PASS,
 publication policy selftest PASS, SHA-1/SHA-256 blob oracle PASS including
-synthetic fault-injection cases. GitHub CI remains NOT TESTED until the exact
-PR source and post-merge main commits pass the required hosted jobs.
+synthetic fault-injection cases. GitHub PR #10 CI run 46757809081 and
+post-merge main CI run 46758122028 both finished SUCCESS (publication-policy
+and windows-native) on exact source. The reviewed Git tree comparison showed
+identical SHA-256 tree object 48fae3d7fbd293052f1ef121f5f0d1b80cadfbb96f70747e396520c9db5362fe
+between PR HEAD and squash-merged main; independent human review count was 0.
 
 Regression covers copied section bytes, virtual zero-fill, preferred base,
 positive DIR64 rebasing and reverse delta, raw/virtual overlap, malformed block
@@ -93,7 +96,7 @@ shader caches, keys, old Git objects or logs are copied or committed.
 The original R50 owner-local protected binary remains unchanged and is NOT used
 as an executable fixture by this change.
 
-Exact new-repo GitHub PR and post-merge main CI: NOT TESTED at report creation.
+Exact-source GitHub PR CI: PASS — 46757809081. Post-merge main CI: PASS — 46758122028 at main commit 28da79aeb96a4f607a185c3c5f52857140afae9ff3eec664cedd534c07fb3919. No human review approval recorded; source license and release gates stay separate.
 Physical title CPU execution: NOT TESTED.
 GPU D3D12 translation, shader semantic parity and VRAM residency: NOT TESTED.
 Actual gameplay, FPS, frame-time and long soak: NOT TESTED.
@@ -105,5 +108,6 @@ Specification basis: https://learn.microsoft.com/en-us/windows/win32/debug/pe-fo
 Rollback: reviewed revert of R220's exact source/test/documentation commits.
 Do not modify existing R50 or unrelated worktrees.
 
-Next safe action: verify the exact R220 source and test suite under both
-GitHub publication-policy and windows-native CI jobs before considering merge.
+Next safe action: create an independent, data-only PE32+ import-table and
+TLS-directory validation fixture with negative ABI bounds tests before any
+native code execution or claim of title compatibility.

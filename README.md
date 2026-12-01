@@ -3,12 +3,12 @@
 native x86-64 Windows compatibility and graphics runtime
 
 Current classification: INVESTIGATION
-Public source state: R216 independent PE32+ inspection source merged into main; inherited title-runtime source and Git-history migration remain BLOCKED
+Public source state: independent PE32+ inspection plus R220 synthetic data-only section and DIR64 mapping merged into main; inherited title-runtime source and Git-history migration remain BLOCKED
 Gameplay and rendering: NOT TESTED on this repository
 Production release: BLOCKED
 Completion date: UNKNOWN
 
-R220 synthetic image mapping investigation (2026-12-02): a new, independently written data-only PE32+ mapper copies aligned section bytes, zero-fills virtual tails and applies validated x64 DIR64 base relocations in a bounded Rust Vec (maximum input/image size 16 MiB). Native Windows owner-local tests 21/21 PASS, strict Clippy PASS after fixing four alignment-lint defects. The implementation does NOT allocate executable memory, resolve imports, run TLS, dispatch exceptions or call an entry point. GitHub PR and main CI remain NOT TESTED until published. Game execution, GPU, FPS, soak and production are not proven. See [R220 evidence](docs/R220-PE-IMAGE-MAP.md).
+R220 synthetic image mapping investigation (2026-12-02): a new, independently written data-only PE32+ mapper copies aligned section bytes, zero-fills virtual tails and applies validated x64 DIR64 base relocations in a bounded Rust Vec (maximum input/image size 16 MiB). Native Windows owner-local tests 21/21 PASS, strict Clippy PASS after fixing four alignment-lint defects. The implementation does NOT allocate executable memory, resolve imports, run TLS, dispatch exceptions or call an entry point. Source-bound PR #10 CI run 46757809081 and post-merge main CI run 46758122028 both completed SUCCESS for publication-policy and windows-native at main commit 28da79aeb96a4f607a185c3c5f52857140afae9ff3eec664cedd534c07fb3919. Rust tests 42/42 PASS. Zero independent human PR review approvals were observed. Game execution, GPU, FPS, soak and production are not proven. See [R220 evidence](docs/R220-PE-IMAGE-MAP.md).
 
 
 R219 Windows synthetic Git cleanup verified (2026-12-02): main Actions run 46752946963 exposed an intermittent `Remove-Item: The directory is not empty` after R217 hash assertions passed. Exact source PR #9 merged non-force with combined R218 bounded PE source and R219 fault-injection controls; PR run 46755258857 and post-merge main run 46755593375 both finished SUCCESS on SHA-256 commit ecaca82e3291c26a4af74fedbc8525348ca7d0774afd80eed7bf0ecd89a064ca. Eight bounded scratch-only deletion attempts, recovery, exhaustion and scope negatives remain enforced. This is test cleanup reliability, NOT a title runtime, GPU execution or gameplay receipt. See docs/R219-WINDOWS-SCRATCH-CLEANUP.md.
