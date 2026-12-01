@@ -67,6 +67,8 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
+          pwsh -NoProfile -NonInteractive -File ./tests/git-blob-pair-tests.ps1 -SelfTestCleanup
+          if ($LASTEXITCODE -ne 0) { throw 'R217_SCRATCH_CLEANUP_NEGATIVE_FAILED' }
           pwsh -NoProfile -NonInteractive -File ./tests/git-blob-pair-tests.ps1
           if ($LASTEXITCODE -ne 0) { throw 'R217_SHA1_SHA256_ORACLE_FAILED' }
           Write-Output 'R217_DUAL_FORMAT_CI_PASS'

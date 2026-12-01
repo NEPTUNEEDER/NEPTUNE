@@ -1,10 +1,63 @@
 [CmdletBinding()]
-param()
+param([switch]$SelfTestCleanup)
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 $tool = Join-Path (Split-Path $PSScriptRoot -Parent) 'tools\git-blob-pair.ps1'
 if (-not (Test-Path -LiteralPath $tool -PathType Leaf)) { throw 'R217_TOOL_MISSING' }
 $base = if ($env:RUNNER_TEMP) { $env:RUNNER_TEMP } else { $env:TEMP }
+function Remove-R217Scratch([string]$OwnedPath, [int]$InjectedFailures = 0) {
+    $full = [IO.Path]::GetFullPath($OwnedPath)
+    $owner = [IO.Path]::GetFullPath($base).TrimEnd([IO.Path]::DirectorySeparatorChar)
+    if (-not [string]::Equals([IO.Path]::GetDirectoryName($full), $owner, [StringComparison]::OrdinalIgnoreCase)) {
+        throw 'R217_SCRATCH_OUTSIDE_OWNER'
+    }
+    if (-not [IO.Path]::GetFileName($full).StartsWith('r217-synthetic-', [StringComparison]::Ordinal)) {
+        throw 'R217_SCRATCH_NAME_REJECTED'
+    }
+    $lastReason = 'directory still present'
+    for ($attempt = 0; $attempt -lt 6; $attempt++) {
+        if (-not (Test-Path -LiteralPath $full)) { return }
+        $directory = Get-Item -LiteralPath $full -Force -ErrorAction Stop
+        if ($directory.Attributes -band [IO.FileAttributes]::ReparsePoint) {
+            throw 'R217_SCRATCH_REPARSE_DENIED'
+        }
+        try {
+            if ($attempt -lt $InjectedFailures) { throw 'R217_INJECTED_DELETE_FAILURE' }
+            Remove-Item -LiteralPath $full -Recurse -Force -ErrorAction Stop
+        } catch {
+            $lastReason = $_.Exception.Message
+        }
+        if (-not (Test-Path -LiteralPath $full)) { return }
+        if ($attempt -lt 5) { Start-Sleep -Milliseconds (200 * ($attempt + 1)) }
+    }
+    throw ('R217_SYNTHETIC_CLEANUP_FAILED ' + $lastReason)
+}
+if ($SelfTestCleanup) {
+    $probe = Join-Path $base ('r217-synthetic-' + [guid]::NewGuid().ToString('N'))
+    if (Test-Path -LiteralPath $probe) { throw 'R217_CLEANUP_TEST_COLLISION' }
+    [void][IO.Directory]::CreateDirectory($probe)
+    try {
+        [IO.File]::WriteAllText((Join-Path $probe 'fixture.txt'), 'synthetic')
+        Remove-R217Scratch $probe 2
+        if (Test-Path -LiteralPath $probe) { throw 'R217_TRANSIENT_CLEANUP_FAILED' }
+        [void][IO.Directory]::CreateDirectory($probe)
+        [IO.File]::WriteAllText((Join-Path $probe 'fixture.txt'), 'synthetic')
+        $caught = $false
+        try { Remove-R217Scratch $probe 99 } catch {
+            $caught = $_.Exception.Message -like 'R217_SYNTHETIC_CLEANUP_FAILED *'
+        }
+        if (-not $caught) { throw 'R217_PERMANENT_CLEANUP_FAILURE_ACCEPTED' }
+        $denied = $false
+        try { Remove-R217Scratch $base } catch {
+            $denied = $_.Exception.Message -ceq 'R217_SCRATCH_OUTSIDE_OWNER'
+        }
+        if (-not $denied) { throw 'R217_CLEANUP_PARENT_SCOPE_ACCEPTED' }
+    } finally {
+        if (Test-Path -LiteralPath $probe) { Remove-R217Scratch $probe }
+    }
+    Write-Output 'R217_CLEANUP_SELFTEST_PASS transient=2 permanent=1 out_of_scope=1'
+    exit 0
+}
 $scratch = Join-Path $base ('r217-synthetic-' + [guid]::NewGuid().ToString('N'))
 if (Test-Path -LiteralPath $scratch) { throw 'R217_SCRATCH_COLLISION' }
 [void][IO.Directory]::CreateDirectory($scratch)
@@ -106,10 +159,7 @@ try {
     Write-Output ('R217_GIT_INDEPENDENT_ORACLE_PASS fixtures=' + $casesPassed + ' formats=sha1,sha256')
     Write-Output ('R217_NEGATIVE_CONTROLS_PASS cases=' + $negativePassed)
 } finally {
-    if (Test-Path -LiteralPath $scratch) {
-        Remove-Item -LiteralPath $scratch -Recurse -Force -ErrorAction Stop
-    }
-    if (Test-Path -LiteralPath $scratch) { throw 'R217_SYNTHETIC_CLEANUP_FAILED' }
+    Remove-R217Scratch $scratch
 }
 Write-Output 'R217_SYNTHETIC_SCRATCH_REMOVED'
 Write-Output 'R217_GIT_BLOB_PAIR_TEST_PASS'

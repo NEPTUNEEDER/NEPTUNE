@@ -46,6 +46,7 @@ function Assert-NativeCi([string]$Workflow) {
         '(?m)^      - name: Strict Rust Clippy$'
         '(?m)^      - name: Native Rust regression tests$'
         '(?m)^      - name: Cross-format Git blob SHA-1 and SHA-256$'
+        '(?m)^          pwsh -NoProfile -NonInteractive -File \./tests/git-blob-pair-tests\.ps1 -SelfTestCleanup$'
         '(?m)^      - name: Native executable build$'
         '(?m)^      - name: Native executable positive and negative$'
         '(?m)^      - name: Native executable dual SHA-1 SHA-256 evidence$'
@@ -102,6 +103,7 @@ if ($SelfTest) {
         '      - name: Strict Rust Clippy'
         '      - name: Native Rust regression tests'
         '      - name: Cross-format Git blob SHA-1 and SHA-256'
+        '          pwsh -NoProfile -NonInteractive -File ./tests/git-blob-pair-tests.ps1 -SelfTestCleanup'
         '      - name: Native executable build'
         '      - name: Native executable positive and negative'
         '      - name: Native executable dual SHA-1 SHA-256 evidence'
@@ -109,7 +111,7 @@ if ($SelfTest) {
         '          exit 0'
     ) -join [Environment]::NewLine
     Assert-NativeCi $nativeFixture
-    foreach ($drop in @('    needs: publication-policy', '      - name: Native Rust regression tests', '      - name: Cross-format Git blob SHA-1 and SHA-256', '      - name: Native executable positive and negative', '      - name: Native executable dual SHA-1 SHA-256 evidence')) {
+    foreach ($drop in @('    needs: publication-policy', '      - name: Native Rust regression tests', '      - name: Cross-format Git blob SHA-1 and SHA-256', '          pwsh -NoProfile -NonInteractive -File ./tests/git-blob-pair-tests.ps1 -SelfTestCleanup', '      - name: Native executable positive and negative', '      - name: Native executable dual SHA-1 SHA-256 evidence')) {
         $mutant = $nativeFixture.Replace($drop, '')
         $caught = $false
         try { Assert-NativeCi $mutant } catch { $caught = $_.Exception.Message -like 'R211_NATIVE_CI_INCOMPLETE *' }
@@ -123,7 +125,7 @@ if ($SelfTest) {
             throw ('R217_EXIT_ORDER_MUTANT_ACCEPTED ' + $drop)
         }
     }
-    Write-Output 'R217_NATIVE_CI_CONTRACT_NEGATIVES_PASS cases=7'
+    Write-Output 'R217_NATIVE_CI_CONTRACT_NEGATIVES_PASS cases=8'
     Write-Output 'R211_POLICY_SELFTEST_PASS'
     Write-Output 'R211_RESTRICTED_PATH_NEGATIVES_PASS'
     Write-Output 'R211_BINARY_MUTANT_REJECTED'
