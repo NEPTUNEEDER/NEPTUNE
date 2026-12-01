@@ -34,7 +34,7 @@ Owner-local signed test script execution before PR:
 - R217_SYNTHETIC_SCRATCH_REMOVED
 - R217_GIT_BLOB_PAIR_TEST_PASS
 
-Live PR/main CI requires independently observed exact-head completed SUCCESS before claiming integration PASS. A successful single run is not proof that the teardown race has zero future occurrence.
+Exact-head PR #9 CI run 46755258857 (publication-policy and windows-native) and post-merge main CI run 46755593375 (both jobs) completed SUCCESS at ecaca82e3291c26a4af74fedbc8525348ca7d0774afd80eed7bf0ecd89a064ca. Main updated by non-force fast-forward after reviewed conflict reconciliation with concurrent R218 source changes. These bounded tests establish this fix's observed outcomes, not a statistical zero-recurrence guarantee. No independent human reviewer approval was observed before integration.
 
 Rollback: revert R219's exact patch commit(s) after review. Preserve original R217 branch and GitHub CI logs. A rollback to failing delete path may reintroduce intermittent CI failures.
 
