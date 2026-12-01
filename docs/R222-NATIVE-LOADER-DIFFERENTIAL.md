@@ -9,7 +9,7 @@ Owner OS: Windows NT 10.0.26300 x64
 Compiler: MSVC x64 19.51.36252, Rust 1.100.0
 Release: BLOCKED
 Title execution / graphics / FPS / soak: NOT TESTED
-Exact-head GitHub R222 CI: NOT TESTED before PR run
+Exact-head GitHub R222 CI: PASS — PR #18 run 46765147222 and post-merge main run 46765638816, both completed SUCCESS at 563118d23d630551930ac3d1a29a2a7a588e7dd87445011dc975e59c767ff1e9
 Completion ETA: UNKNOWN
 
 ## Scope
@@ -133,4 +133,6 @@ https://learn.microsoft.com/en-us/windows/desktop/dlls/dynamic-link-library-best
 Rollback: reviewed revert of scoped R222 commits on a new branch,
 with full Windows CI; never force-push main or modify R50.
 
-Next safe action: require exact-head Windows CI on a R222 pull request.
+Post-integration evidence: PR #18 merged into main by non-force fast-forward, preserving four scoped R222 commits and both R223 correction commits. GitHub post-merge main CI run 46765638816 completed SUCCESS for publication-policy and windows-native. Exact-head PR run 46765147222 also completed SUCCESS; independently read raw Windows job log contains the R222 real loader, event-order mutant, missing DLL/export and scratch cleanup markers, as well as 2/2 explicit native-fixture Rust tests. No independent human approval was observed. Repo Description and Topics were updated and read back; main remains the default branch.
+
+Next safe action: implement one synthetic and authorized import-binding ABI fixture under isolated process control, with Windows native differential and fail-closed negative gate. No title execution or gameplay claim.
