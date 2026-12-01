@@ -8,6 +8,8 @@ Gameplay and rendering: NOT TESTED on this repository
 Production release: BLOCKED
 Completion date: UNKNOWN
 
+R222 (2026-12-02) independently written bounded synthetic PE32+ import/TLS metadata parsing. Original test data only. Named and ordinal imports, raw-backed lookup/IAT bounds, TLS template/index/callback RVA decoding and absolute-VA rebasing are validated without invoking callbacks or importing host DLLs. Owner-local 27/27 new tests and 69/69 total Rust tests PASS, Rustfmt and strict Clippy PASS. GitHub PR and post-merge CI NOT TESTED at this snapshot. This is NOT a title loader, FPS result or release. See [R222 evidence](docs/R222-IMPORT-TLS.md).
+
 R220 synthetic image mapping investigation (2026-12-02): a new, independently written data-only PE32+ mapper copies aligned section bytes, zero-fills virtual tails and applies validated x64 DIR64 base relocations in a bounded Rust Vec (maximum input/image size 16 MiB). Native Windows owner-local tests 21/21 PASS, strict Clippy PASS after fixing four alignment-lint defects. The implementation does NOT allocate executable memory, resolve imports, run TLS, dispatch exceptions or call an entry point. Source-bound PR #10 CI run 46757809081 and post-merge main CI run 46758122028 both completed SUCCESS for publication-policy and windows-native at main commit 28da79aeb96a4f607a185c3c5f52857140afae9ff3eec664cedd534c07fb3919. Rust tests 42/42 PASS. Zero independent human PR review approvals were observed. Game execution, GPU, FPS, soak and production are not proven. See [R220 evidence](docs/R220-PE-IMAGE-MAP.md).
 
 
