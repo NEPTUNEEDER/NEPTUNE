@@ -646,7 +646,6 @@ fn r257_api_set_id_prototypes_fail_closed_on_module_and_symbol_mutants() {
     println!("R257_APISET_PID_TID_NEGATIVES_PASS");
 }
 
-
 // R264: callback-only observation must use one fully validated symbol scan.
 // A second pass can observe a same-sized import name change with identical
 // name/ordinal counts and is not a stable read-only source identity.
@@ -683,9 +682,7 @@ impl std::io::Seek for R264ReadCounter {
 #[cfg(all(target_os = "windows", target_arch = "x86_64"))]
 #[test]
 fn r264_one_complete_import_scan_for_first_gap_export_advisory() {
-    use neptune_pe::import_contract::{
-        audit_import_contracts, probe_first_gap_host_presence,
-    };
+    use neptune_pe::import_contract::{audit_import_contracts, probe_first_gap_host_presence};
     let source = r263_fixture_public_unreviewed_export();
     let mut audit_reader = R264ReadCounter::new(source.clone());
     let expected = audit_import_contracts(&mut audit_reader, source.len() as u64)
@@ -701,14 +698,11 @@ fn r264_one_complete_import_scan_for_first_gap_export_advisory() {
     assert_eq!(got.first_gap, expected.first_gap);
     assert!(got.reviewed_source_module && got.kernel32_name_present);
     assert_eq!(
-        probe_reader.reads_at_zero,
-        audit_header_reads,
+        probe_reader.reads_at_zero, audit_header_reads,
         "R264_DOUBLE_IMPORT_SCAN_DETECTED: one-pass host advisory must not replay the import table"
     );
     assert_eq!(*probe_reader.src.get_ref(), source);
-    println!(
-        "R264_SINGLE_VALIDATED_IMPORT_PASS reads_at_zero={audit_header_reads}"
-    );
+    println!("R264_SINGLE_VALIDATED_IMPORT_PASS reads_at_zero={audit_header_reads}");
 }
 
 #[cfg(all(target_os = "windows", target_arch = "x86_64"))]
