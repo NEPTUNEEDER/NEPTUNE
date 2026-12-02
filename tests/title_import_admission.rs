@@ -42,10 +42,22 @@ fn first_hop_read_only_classification_never_claims_boot() {
     assert!(text.contains("R245_INPUT_UNCHANGED=1"), "{text}");
     assert!(text.contains("R245_IMPORT_DESCRIPTORS="), "{text}");
     assert!(text.contains("R245_APISET_UNRESOLVED="), "{text}");
-    assert!(text.contains("R251_SYMBOL_MODULES="), "R251_NO_SYMBOL_ADMISSION {text}");
-    assert!(text.contains("R251_SYMBOL_NAMED="), "R251_NO_NAMED_COUNT {text}");
-    assert!(text.contains("R251_SYMBOL_ORDINAL="), "R251_NO_ORDINAL_COUNT {text}");
-    assert!(text.contains("R251_SYMBOL_TOTAL="), "R251_NO_TOTAL_COUNT {text}");
+    assert!(
+        text.contains("R251_SYMBOL_MODULES="),
+        "R251_NO_SYMBOL_ADMISSION {text}"
+    );
+    assert!(
+        text.contains("R251_SYMBOL_NAMED="),
+        "R251_NO_NAMED_COUNT {text}"
+    );
+    assert!(
+        text.contains("R251_SYMBOL_ORDINAL="),
+        "R251_NO_ORDINAL_COUNT {text}"
+    );
+    assert!(
+        text.contains("R251_SYMBOL_TOTAL="),
+        "R251_NO_TOTAL_COUNT {text}"
+    );
     assert!(
         text.contains("R251_VERIFIED_GUEST_BINDINGS=0"),
         "R251_NO_EXPLICIT_UNBOUND_GATE {text}"
@@ -204,9 +216,21 @@ fn synthetic_imports_classify_four_distinct_first_hop_cases() {
     // lying about module count, total, whether execution occurred, or shape.
     // All must be rejected BEFORE any aggregate admission receipt is emitted.
     for (name, original, mutated) in [
-        ("module-count", " echo symbols_modules 2\r\n", " echo symbols_modules 3\r\n"),
-        ("total-mismatch", " echo symbols_total 3\r\n", " echo symbols_total 4\r\n"),
-        ("executed", " echo symbols_executed 0\r\n", " echo symbols_executed 1\r\n"),
+        (
+            "module-count",
+            " echo symbols_modules 2\r\n",
+            " echo symbols_modules 3\r\n",
+        ),
+        (
+            "total-mismatch",
+            " echo symbols_total 3\r\n",
+            " echo symbols_total 4\r\n",
+        ),
+        (
+            "executed",
+            " echo symbols_executed 0\r\n",
+            " echo symbols_executed 1\r\n",
+        ),
         (
             "aggregate-budget",
             " echo symbols_named 2\r\n echo symbols_ordinal 1\r\n echo symbols_total 3\r\n",
