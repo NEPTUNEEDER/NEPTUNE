@@ -63,6 +63,23 @@ impl FrameRing {
         Ok(())
     }
 
+    /// Copy up to output.len() most recent intervals, oldest to newest.
+    /// Return the number written; the remainder of output is unchanged.
+    /// No allocations, sorting, clock calls or synchronization are performed.
+    /// A single owner must serialize record, reset and snapshot access.
+    pub fn copy_latest_into(&self, output: &mut [u32]) -> usize {
+        let len = self.count.min(output.len());
+        if len == 0 {
+            return 0;
+        }
+        // next is the next overwrite slot, even after 4096+ records.
+        let start = (self.next + FRAME_CAPACITY - len) % FRAME_CAPACITY;
+        for (i, item) in output[..len].iter_mut().enumerate() {
+            *item = self.intervals_us[(start + i) % FRAME_CAPACITY];
+        }
+        len
+    }
+
     /// Forget old observations without scanning or clearing the data array.
     pub fn reset(&mut self) {
         self.count = 0;
