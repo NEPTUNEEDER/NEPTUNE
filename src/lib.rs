@@ -9,6 +9,7 @@ pub mod host_export;
 pub mod image_map;
 pub mod import_contract;
 pub mod import_scan;
+pub mod minidump;
 #[cfg(all(target_os = "windows", target_arch = "x86_64"))]
 pub mod native_entry;
 pub mod pe_directories;
