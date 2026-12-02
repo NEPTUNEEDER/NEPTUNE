@@ -114,3 +114,60 @@ fn r260_real_minidump_layout_synthetic_and_mutation_controls() {
     println!("R260_MINIDUMP_SYNTHETIC_PASS cases=9 negatives=8");
     println!("R260_MINIDUMP_PATH_REDACTION_PASS");
 }
+
+struct OwnedSyntheticFile(std::path::PathBuf);
+impl Drop for OwnedSyntheticFile {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_file(&self.0);
+    }
+}
+
+#[test]
+fn r260_cli_accepts_synthetic_and_fails_closed_on_mutations() {
+    let stamp = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .expect("test clock")
+        .as_nanos();
+    let path = std::env::temp_dir().join(format!(
+        "neptune-r260-original-fixture-{}-{stamp}.dmp",
+        std::process::id()
+    ));
+    let _owned = OwnedSyntheticFile(path.clone());
+    let data = fixture();
+    std::fs::write(&path, &data).expect("write only original test fixture");
+    let program = env!("CARGO_BIN_EXE_neptune-pe");
+    let output = std::process::Command::new(program)
+        .arg("dump-fault")
+        .arg(&path)
+        .output()
+        .expect("run same built original Rust executable");
+    assert_eq!(output.status.code(), Some(0));
+    let stdout = String::from_utf8(output.stdout).expect("ascii result");
+    assert!(stdout.contains("R260_MINIDUMP_VALIDATED=1"));
+    assert!(stdout.contains("R260_MODULE_RVA=0x00027a95"));
+    assert!(stdout.contains("R260_RSDS_AGE=3"));
+    assert!(stdout.contains("R260_CALLSTACK=UNKNOWN"));
+    assert!(stdout.contains("R260_GAME_EXECUTED=0"));
+    assert!(!stdout.contains("sensitive"));
+    assert!(!stdout.contains("x.pdb"));
+    assert!(!stdout.contains(&path.to_string_lossy().to_string()));
+    assert_eq!(std::fs::read(&path).expect("source unchanged"), data);
+    println!("R260_MINIDUMP_CLI_ROUNDTRIP_PASS");
+
+    let mut corrupt = data.clone();
+    corrupt[0] = b'X';
+    std::fs::write(&path, &corrupt).expect("mutate only own fixture");
+    let denied = std::process::Command::new(program)
+        .arg("dump-fault")
+        .arg(&path)
+        .output()
+        .expect("run rejection");
+    assert_eq!(denied.status.code(), Some(2));
+    assert!(denied.stdout.is_empty());
+    assert!(String::from_utf8_lossy(&denied.stderr).contains("R260_MINIDUMP_REJECTED"));
+    assert_eq!(
+        std::fs::read(&path).expect("invalid bytes unchanged"),
+        corrupt
+    );
+    println!("R260_MINIDUMP_CLI_BAD_MAGIC_REJECTED_PASS");
+}
