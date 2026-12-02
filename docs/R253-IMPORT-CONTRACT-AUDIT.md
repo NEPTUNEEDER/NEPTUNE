@@ -134,3 +134,34 @@ NEXT SAFE ACTION: establish an independently sourced prototype and
 provider for the first unrecognized import module. Test an original
 synthetic Win64 guest/host contract, including all-or-none admission,
 before any title code is eligible to execute.
+
+
+## Integrated owner Windows readback after concurrent main
+
+Concurrent main 6d2d95304629be5610e1ee7888099520b7f7b98a3e25c39fe130e1c320cb56b8
+adds R251 first-hop symbol count and 8192-budget admission. R253 reconciled
+with that code, keeping its test matrix, script, README and timeline.
+Combined merge commit before final evidence closure:
+c5c0082dfafc641d1a4fbc8922f6a03f7a9a71c93fcce34154943deb21146493
+
+Fresh integrated owner verification:
+- cargo fmt/strict Clippy/full locked-offline Rust/build PASS
+- R253 7/7 and R251 title_import_admission 4/4, 24/24 import bridge PASS
+- source-policy SelfTest / RepoRoot PASS, 105 tracked text files
+- native R222 DLL/TLS/forwarder, R250 SDK CONTEXT PASS
+- RTX 4060 native R240 4x4096 bytes readback/fence PASS
+- same protected GAME SHA before/after and native CLI SHA before/after PASS
+- read-only R251 admission sees physical package=7, System32=7,
+  unresolved API sets=47, missing physical DLL filenames=7
+- combined R251 symbol total=587, verified guest bindings=0,
+  R251 title executed=0, R251 boot gate=BLOCKED
+- combined R253 first gap module=0 thunk=0 unsupported-module;
+  contracts_boot_gate=BLOCKED; R253 title executed=0
+
+Private raw integrated logs:
+C:\Users\DEADBYTE\AppData\Local\Temp\NEPTUNE-R253-INTEGRATED-20261202\
+cargo-full.log, policy-selftest.log, policy-root.log,
+r222-loader.log, r250-context.log, r240-physical.log
+
+Read-only module and contract classification is not a guest entry attempt.
+The accepted synthetic Win64 original fixtures are not title compatibility.
