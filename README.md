@@ -12,6 +12,15 @@ GPU translation or gameplay.
 
 **development workspace, not a playable release.**
 
+**R274 synthetic DXIL precompile integration (2026-12-03, EXPERIMENTAL):**
+Integrates the team's existing R271 content-addressed DXIL cache and
+R259 physical D3D12 compute fixture, not a new shader translator.
+The compiler and byte cache are bounded under owner TEMP and the
+native CI tests cache HIT/MISS, invalidation and fail-closed cases.
+The R274 merge against R273 main is under verification. No proprietary
+shader input, title boot, gameplay, title FPS or long soak is claimed.
+[DXIL precompile contract](docs/R271-DXIL-PRECOMPILE-CACHE.md).
+
 **R273 manual dispatch identity (2026-12-02, INVESTIGATION):**
 A real manual dispatch on main fb2bf70 generated hosted run 46927167271.
 The publication-policy job passed, but windows-native failed at
@@ -23,9 +32,11 @@ retaining original SHA/rust/dirty checks, push semantics and PR merge
 parent validation. Focused GREEN 4/4 tests: two positive refs, five
 invalid refs, one nonhost denial and one push regression.
 Fresh owner Windows offline Rustfmt, strict Clippy, full tests, build
-and both source-policy gates all PASS. **Hosted R273 CI NOT TESTED
-until this source reaches GitHub. Title boot BLOCKED; gameplay,
-FPS and long title soak NOT TESTED.**
+and both source-policy gates all PASS. GitHub pull_request run
+46929782561 passed publication-policy and windows-native on exact head
+1383f30; PR #132 merged R273 as main 85d8d45. Exact-main manual CI
+run 46932589590 was requested to verify the squash commit separately.
+Title boot BLOCKED; gameplay, FPS and long title soak NOT TESTED.
 [First divergence and test receipts](docs/R273-MANUAL-DISPATCH-IDENTITY.md).
 
 **R271 exact-main CI replay (2026-12-02, INVESTIGATION):**

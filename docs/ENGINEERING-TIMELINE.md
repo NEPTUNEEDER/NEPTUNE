@@ -3,6 +3,18 @@
 Snapshot: 2026-12-02. Destination: NEPTUNEEDER/NEPTUNE. Default branch: main.
 Calendar deadline: UNKNOWN. No gameplay ETA is supported by current evidence.
 
+R274 (2026-12-03) integrates the team's original synthetic DXIL precompile
+from feature head 950898b onto R273 main 85d8d45. The three Git
+content conflicts are limited to README, this timeline and CI identity.
+Preserve the tested R273 source-bound identity logic; integrate R271
+content-addressed shader cache, synthetic compute fixture and all
+native CI/source-policy checks without weakening tests. This is a
+bounded GPU test fixture, not Xbox shader binary translation.
+Owner Windows regression and merged-head GitHub CI are still NOT TESTED
+at the time of this integration note. Title boot BLOCKED; title FPS,
+gameplay and long title soak NOT TESTED. Completion ETA UNKNOWN.
+[R271 precompile source and limitations](R271-DXIL-PRECOMPILE-CACHE.md).
+
 R273 (2026-12-02) source-bound manual CI dispatch identity.
 R271 workflow_dispatch was merged as main fb2bf70dcf83 and manually
 triggered GitHub Actions run 46927167271 on that exact main SHA.
@@ -17,7 +29,9 @@ PR synthetic merge parents, original push event, and unknown-event
 fail-closed semantics. GREEN 4/4 focused tests, valid refs=2,
 bad refs=5, non-host=1, push regression=1. Full owner Windows
 Rustfmt/Clippy/offline tests/build and both source-policy modes PASS.
-Hosted CI on the new R273 source remains NOT TESTED until published.
+Exact-source pull_request hosted CI run 46929782561 succeeded on
+1383f30 (both required jobs). PR #132 squash merged as main 85d8d45.
+Exact-main manual dispatch run 46932589590 was requested separately.
 No game boot, rendering, FPS or title soak; all still BLOCKED or
 NOT TESTED; calendar ETA UNKNOWN.
 [R273 evidence and command reproductions](R273-MANUAL-DISPATCH-IDENTITY.md).
