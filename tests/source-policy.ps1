@@ -59,6 +59,8 @@ function Assert-NativeCi([string]$Workflow) {
         '(?m)^          \$sparse = @\(& cargo\.exe test --locked --offline --test sparse_layout -- --nocapture --test-threads=1\)$'
         '(?m)^      - name: R264 Windows sparse virtual memory ownership differential$'
         '(?m)^          \$vm = @\(& cargo\.exe test --locked --offline --test sparse_vm -- --nocapture --test-threads=1\)$'
+        '(?m)^      - name: R266 sparse PE raw-byte Win32 read-only differential$'
+        '(?m)^          \$rawPages = @\(& cargo\.exe test --locked --offline --test sparse_raw_pages -- --nocapture --test-threads=1\)$'
         '(?m)^      - name: R258 bounded WER fail-fast signature differential$'
         '(?m)^      - name: R260 bounded x64 minidump and CLI differential$'
         '(?m)^          \$wer = @\(& pwsh -NoProfile -NonInteractive -File \./tests/r258-wer-crash\.ps1 -RepoRoot \$env:GITHUB_WORKSPACE\)$'
@@ -136,6 +138,7 @@ function Assert-NativeCi([string]$Workflow) {
         @{ Name = 'R261 bounded live DXGI telemetry differential'; Run = '          $live = @(& cargo.exe test --locked --offline --test r256_gpu_fence_trace r261_ -- --nocapture --test-threads=1)' }
         @{ Name = 'R262 sparse PE image header-only native differential'; Run = '          $sparse = @(& cargo.exe test --locked --offline --test sparse_layout -- --nocapture --test-threads=1)' }
         @{ Name = 'R264 Windows sparse virtual memory ownership differential'; Run = '          $vm = @(& cargo.exe test --locked --offline --test sparse_vm -- --nocapture --test-threads=1)' }
+        @{ Name = 'R266 sparse PE raw-byte Win32 read-only differential'; Run = '          $rawPages = @(& cargo.exe test --locked --offline --test sparse_raw_pages -- --nocapture --test-threads=1)' }
         @{ Name = 'R258 bounded WER fail-fast signature differential'; Run = '          $wer = @(& pwsh -NoProfile -NonInteractive -File ./tests/r258-wer-crash.ps1 -RepoRoot $env:GITHUB_WORKSPACE)' }
         @{ Name = 'R260 bounded x64 minidump and CLI differential'; Run = '          $dump = @(& cargo.exe test --locked --offline --test minidump_fault -- --nocapture --test-threads=1)' }
     )) {
@@ -376,6 +379,32 @@ function Assert-NativeCi([string]$Workflow) {
                 if (-not $condition.Contains($requiredMarker)) {
                     throw ('R260_MINIDUMP_NATIVE_GUARD_MISSING ' + $requiredMarker)
                 }
+            }
+        }
+        # R266: source-bind native raw-page materialization to four exact
+        # hardware-executed witnesses and a top-level failure guard.
+        if ($gate.Name -ceq 'R266 sparse PE raw-byte Win32 read-only differential') {
+            $guards = @($scriptAst.EndBlock.Statements | Where-Object {
+                ($_ -is [System.Management.Automation.Language.IfStatementAst]) -and
+                ($_.Extent.Text.Contains('R266_NATIVE_RAW_PAGE_CI_FAILED'))
+            })
+            if ($guards.Count -ne 1 -or
+                $guards[0].Clauses.Count -ne 1 -or
+                $null -ne $guards[0].ElseClause -or
+                -not ($guards[0].Clauses[0].Item1.Extent.Text.Contains('$LASTEXITCODE') -and
+                      $guards[0].Clauses[0].Item1.Extent.Text.Contains('$rawPages') -and
+                      $guards[0].Clauses[0].Item1.Extent.Text.Contains('-notlike') -and
+                      $guards[0].Clauses[0].Item1.Extent.Text.Contains('R266_RAW_PAGE_ORACLE_PASS reserved=201326592 committed=12288 pages=3 guest_executed=0') -and
+                      $guards[0].Clauses[0].Item1.Extent.Text.Contains('R266_FILE_METADATA_NEGATIVES_PASS cases=5') -and
+                      $guards[0].Clauses[0].Item1.Extent.Text.Contains('R266_PAGE_PRECOMMIT_NEGATIVES_PASS cases=7') -and
+                      $guards[0].Clauses[0].Item1.Extent.Text.Contains('R266_PAGE_COPY_RELEASE_PASS cycles=64 guest_executed=0')) -or
+                $guards[0].Clauses[0].Item2.Statements.Count -ne 1 -or
+                $guards[0].Clauses[0].Item2.Statements[0] -isnot [System.Management.Automation.Language.ThrowStatementAst] -or
+                -not $guards[0].Clauses[0].Item2.Statements[0].Extent.Text.Contains('R266_NATIVE_RAW_PAGE_CI_FAILED')) {
+                throw 'R266_NATIVE_RAW_PAGE_CI_NOT_FAIL_CLOSED'
+            }
+            if ($step.Value -cnotmatch "(?m)^          Write-Output 'R266_NATIVE_RAW_PAGE_CI_PASS cases=4'$") {
+                throw 'R266_NATIVE_RAW_PAGE_CI_WITNESS_MISSING'
             }
         }
         # R264: source-bind all four native OS page-state witnesses to an
@@ -830,6 +859,15 @@ if ($SelfTest) {
         '            throw ''R264_SPARSE_VM_NATIVE_CI_FAILED'''
         '          }'
         '          Write-Output ''R264_SPARSE_VM_NATIVE_CI_PASS cases=4'''
+        '      - name: R266 sparse PE raw-byte Win32 read-only differential'
+        '        shell: pwsh'
+        '        run: |'
+        '          $ErrorActionPreference = ''Stop'''
+        '          $rawPages = @(& cargo.exe test --locked --offline --test sparse_raw_pages -- --nocapture --test-threads=1)'
+        '          if ($LASTEXITCODE -ne 0 -or (($rawPages -join [Environment]::NewLine) -notlike ''*R266_RAW_PAGE_ORACLE_PASS reserved=201326592 committed=12288 pages=3 guest_executed=0*'') -or (($rawPages -join [Environment]::NewLine) -notlike ''*R266_FILE_METADATA_NEGATIVES_PASS cases=5*'') -or (($rawPages -join [Environment]::NewLine) -notlike ''*R266_PAGE_PRECOMMIT_NEGATIVES_PASS cases=7*'') -or (($rawPages -join [Environment]::NewLine) -notlike ''*R266_PAGE_COPY_RELEASE_PASS cycles=64 guest_executed=0*'')) {'
+        '            throw ''R266_NATIVE_RAW_PAGE_CI_FAILED'''
+        '          }'
+        '          Write-Output ''R266_NATIVE_RAW_PAGE_CI_PASS cases=4'''
         '      - name: R258 bounded WER fail-fast signature differential'
         '        shell: pwsh'
         '        run: |'
@@ -1322,6 +1360,32 @@ if ($SelfTest) {
     try { Assert-NativeCi $disabled } catch { $caught = $true }
     if (-not $caught) { throw 'R264_NATIVE_CI_DISABLED_ACCEPTED' }
     Write-Output 'R264_NATIVE_CI_NEGATIVES_PASS cases=9'
+    # R266: intentionally corrupt each required native witness or CI control.
+    $r266Step = '      - name: R266 sparse PE raw-byte Win32 read-only differential'
+    $r266Missing = @(
+        $r266Step
+        '          $rawPages = @(& cargo.exe test --locked --offline --test sparse_raw_pages -- --nocapture --test-threads=1)'
+        '            throw ''R266_NATIVE_RAW_PAGE_CI_FAILED'''
+        'R266_RAW_PAGE_ORACLE_PASS reserved=201326592 committed=12288 pages=3 guest_executed=0'
+        'R266_FILE_METADATA_NEGATIVES_PASS cases=5'
+        'R266_PAGE_PRECOMMIT_NEGATIVES_PASS cases=7'
+        'R266_PAGE_COPY_RELEASE_PASS cycles=64 guest_executed=0'
+        '          Write-Output ''R266_NATIVE_RAW_PAGE_CI_PASS cases=4'''
+    )
+    foreach ($missing in $r266Missing) {
+        if (-not $nativeFixture.Contains($missing)) { throw 'R266_SELFTEST_FIXTURE_DRIFT' }
+        $mutant = $nativeFixture.Replace($missing, '')
+        $caught = $false
+        try { Assert-NativeCi $mutant } catch { $caught = $true }
+        if (-not $caught) { throw ('R266_NATIVE_CI_FAIL_OPEN ' + $missing) }
+    }
+    $disabledR266 = $nativeFixture.Replace(
+        $r266Step,
+        ($r266Step + [Environment]::NewLine + '        if: false'))
+    $caught = $false
+    try { Assert-NativeCi $disabledR266 } catch { $caught = $true }
+    if (-not $caught) { throw 'R266_NATIVE_CI_DISABLED_ACCEPTED' }
+    Write-Output 'R266_NATIVE_CI_NEGATIVES_PASS cases=9'
     # R242 test-first: static native CI gates must reject PowerShell early success
     # even when the required command remains as source text in its named step.
     $r242Transfers = @(
