@@ -15,6 +15,41 @@ Evidence: docs/R284-DXBC-PART-BOUNDS.md
 Rollback: targeted revert R284 after fresh CI; preserve main/R50/GAME/ref
 ----------------------------------------
 
+Revision ID: R284-SINGLE-PASS-IMPORT-FAMILY-TRIAGE
+Class: EXPERIMENTAL original code, no game or guest execution
+Code commit: 0498b55c6382c7304d21e2897acec16cf1b18b8a0a9978f5dd001c4ac629aca8
+Source: src/import_contract.rs src/main.rs tests/import_contracts.rs
+RED 0/4 exit101; GREEN 5/5 exit0; late invalid ordinal rejected
+Owner read-only GAME file SHA unchanged; no private names published
+Reference: DexNom/VIctory 64bd58f, loader/HLE architecture only
+Offline reference cargo test FAIL hidapi absent, no fallback claimed
+No HLE, guest ABI binding, title boot, FPS, or long soak proof
+PR #139 Auto-merge enabled but exact-head checks still required
+Rollback: reviewed revert R284 without force; leave R50/GAME/ref intact
+
+Revision ID: R283-REDACTED-IMPORT-MODULE-COVERAGE
+Class: EXPERIMENTAL read-only PE32+ import coverage
+Base main: 654631d3a8a44f6f7a617d22fe7133df08085c9cf723cb7ee1827dfa8450cf39
+Source: src/import_contract.rs src/main.rs tests/import_contracts.rs
+Test-first owner: RED 0/3 exit101, GREEN 3/3 exit0
+Bounded scanner: 256 modules maximum, 8192 total import symbols
+Owner GAME: 68 modules, 587 imports, 4 reviewed, 583 unresolved
+Biggest missing module: index4 with 113 unresolved entries
+Owner GAME SHA256 unchanged, guest executed=0, boot BLOCKED
+Private proof: docs/R283-BOUNDED-IMPORT-COVERAGE.md
+No proprietary binaries, tables, names or derived material copied
+Gameplay/FPS/title soak: NOT TESTED; completion ETA: UNKNOWN
+Rollback: reviewed revert of R283 patch, preserve main/R50/GAME/ref
+Next: review public ABI/HLE contract for highest missing module
+
+Revision ID: R282-CI-MERGED-PHYSICAL-DXIL-REPEAT
+Class: INTEGRATED exact main source, EXPERIMENTAL GPU fixture
+PR #133 merged 654631d3, CI 46938849742 2/2 SUCCESS
+RTX 4060 24/24 repeated physical compute, elapsed 72427 ms
+Source code smoke remains NOT a game title execution receipt
+Duplicate PR #138 closed, branch preserved, no bypass
+Owner raw log SHA256 47447DE8A03E92E4CC5577DE9D38B09F9F8CA7FA7B2B9509D3DAD0571D317224
+
 Revision R282 — reconcile current default main
 Date: 2026-12-03 Asia/Bangkok
 Our previous branch 56e89ab
