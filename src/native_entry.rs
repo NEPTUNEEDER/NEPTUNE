@@ -1010,6 +1010,27 @@ mod tests {
     }
 
     #[test]
+    fn r260_exact_apiset_host_provider_set_rejects_missing_pointer() {
+        let fixture = r259_fixed_api_set_two_win32_source();
+        assert_eq!(fixture.len(), 0x600);
+        for (pid, tid) in [(0, 202), (101, 0), (0, 0)] {
+            let error = fixed_service_table(
+                SyntheticImportKind::Win32ApiSetPidThreadId(pid, tid),
+                [true, true],
+            )
+            .expect_err("R260_PARTIAL_APISET_PROVIDER_ACCEPTED");
+            assert_eq!(error.to_string(), "R250_ATOMIC_SERVICE_TABLE_INCOMPLETE");
+        }
+        let bound = fixed_service_table(
+            SyntheticImportKind::Win32ApiSetPidThreadId(101, 202),
+            [true, true],
+        )
+        .expect("R260 both reviewed native provider pointers present");
+        assert_eq!(bound, [101, 202]);
+        println!("R260_APISET_ATOMIC_PROVIDER_PASS negatives=3 positive=1");
+    }
+
+    #[test]
     fn one_opcode_mutant_reaches_first_difference_not_same_answer() {
         let input = [0x1234_5678, 0x1020_3040, 0xace0_bdf0, 17, 34];
         let reference = run_five_arg_probe(input).unwrap().value;
