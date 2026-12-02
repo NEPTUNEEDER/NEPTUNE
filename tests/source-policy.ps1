@@ -36,17 +36,22 @@ function Assert-PlainText([byte[]]$Bytes, [string]$Path) {
 function Assert-NativeCi([string]$Workflow) {
     # Normalize CRLF before the line-anchored gate checks on Windows.
     $Workflow = $Workflow.Replace("`r`n", "`n")
+    # Reject disabled or advisory native job and step gates.
+    $nativeJob = [regex]::Match($Workflow, '(?ms)^  windows-native:\n.*?(?=^  [A-Za-z][A-Za-z0-9_-]*:|\z)')
+    if ($nativeJob.Success -and $nativeJob.Value -cmatch '(?m)^ {4}(?:if|continue-on-error):|^ {8}(?:if|continue-on-error):') {
+        throw 'R229_UNSAFE_NATIVE_CI_CONTROL native job or step'
+    }
     # Static fail-closed contract. Execution is checked by a separate required CI job.
     $required = @(
         '(?m)^  windows-native:$',
         '(?m)^    needs: publication-policy$'
         '(?m)^    runs-on: windows-2022$'
         '(?m)^      - name: Exact native source identity$'
-        '(?m)^      - name: Rust format$'
-        '(?m)^      - name: Strict Rust Clippy$'
-        '(?m)^      - name: Native Rust regression tests$'
+        '(?m)^      - name: Rust format\n        run: cargo fmt --all -- --check$'
+        '(?m)^      - name: Strict Rust Clippy\n        run: cargo clippy --all-targets --locked -- -D warnings$'
+        '(?m)^      - name: Native Rust regression tests\n        run: cargo test --locked -- --test-threads=1$'
         '(?m)^      - name: Cross-format Git blob SHA-1 and SHA-256$'
-        '(?m)^      - name: Native executable build$'
+        '(?m)^      - name: Native executable build\n        run: cargo build --locked$'
         '(?m)^      - name: Native executable positive and negative$',
         '(?m)^      - name: R222 native Windows import TLS differential$',
         '(?m)^          \$observed = @\(& \$script -RepoRoot \$env:GITHUB_WORKSPACE\)$'
@@ -89,10 +94,14 @@ if ($SelfTest) {
         '    runs-on: windows-2022'
         '      - name: Exact native source identity'
         '      - name: Rust format'
+        '        run: cargo fmt --all -- --check'
         '      - name: Strict Rust Clippy'
+        '        run: cargo clippy --all-targets --locked -- -D warnings'
         '      - name: Native Rust regression tests'
+        '        run: cargo test --locked -- --test-threads=1'
         '      - name: Cross-format Git blob SHA-1 and SHA-256'
         '      - name: Native executable build'
+        '        run: cargo build --locked'
         '      - name: Native executable positive and negative'
         '      - name: R222 native Windows import TLS differential'
         '          $observed = @(& $script -RepoRoot $env:GITHUB_WORKSPACE)'
@@ -104,6 +113,38 @@ if ($SelfTest) {
         try { Assert-NativeCi $mutant } catch { $caught = $_.Exception.Message -like 'R211_NATIVE_CI_INCOMPLETE *' }
         if (-not $caught) { throw ('R216_MISSING_NATIVE_GATE_ACCEPTED ' + $drop) }
     }
+    # R229: a green step name must not hide a no-op command or skip control.
+    $actualWorkflow = [IO.File]::ReadAllText((Join-Path $PSScriptRoot '..\.github\workflows\ci.yml')).Replace("`r`n", "`n")
+    Assert-NativeCi $actualWorkflow
+    $noopCases = @(
+        '        run: cargo fmt --all -- --check',
+        '        run: cargo clippy --all-targets --locked -- -D warnings',
+        '        run: cargo test --locked -- --test-threads=1',
+        '        run: cargo build --locked'
+    )
+    foreach ($original in $noopCases) {
+        if (-not $actualWorkflow.Contains($original)) { throw ('R229_MISSING_NOOP_FIXTURE ' + $original) }
+        $mutant = $actualWorkflow.Replace($original, "        run: Write-Output 'R229_NOOP'")
+        $caught = $false
+        try { Assert-NativeCi $mutant } catch { $caught = $_.Exception.Message -like 'R211_NATIVE_CI_INCOMPLETE *' }
+        if (-not $caught) { throw ('R229_NOOP_ACCEPTED ' + $original) }
+    }
+    $softenCases = @(
+        @('STEP_SKIP', '        run: cargo test --locked -- --test-threads=1', '        if: false'),
+        @('STEP_IGNORE', '        run: cargo test --locked -- --test-threads=1', '        continue-on-error: true'),
+        @('JOB_SKIP', '    runs-on: windows-2022', '    if: false'),
+        @('JOB_IGNORE', '    runs-on: windows-2022', '    continue-on-error: true'),
+        @('R222_SKIP', '      - name: R222 native Windows import TLS differential', '        if: false')
+    )
+    foreach ($case in $softenCases) {
+        if (-not $actualWorkflow.Contains($case[1])) { throw ('R229_MISSING_SOFTEN_FIXTURE ' + $case[0]) }
+        $mutant = $actualWorkflow.Replace($case[1], $case[1] + "`n" + $case[2])
+        $caught = $false
+        try { Assert-NativeCi $mutant } catch { $caught = $_.Exception.Message -like 'R229_UNSAFE_NATIVE_CI_CONTROL *' }
+        if (-not $caught) { throw ('R229_SOFTEN_ACCEPTED ' + $case[0]) }
+    }
+    Write-Output 'R229_NATIVE_COMMAND_NOOP_NEGATIVES_PASS cases=4'
+    Write-Output 'R229_NATIVE_SKIP_AND_IGNORE_NEGATIVES_PASS cases=5'
     Write-Output 'R227_NATIVE_CI_CONTRACT_NEGATIVES_PASS cases=6'
     Write-Output 'R211_POLICY_SELFTEST_PASS'
     Write-Output 'R211_RESTRICTED_PATH_NEGATIVES_PASS'
