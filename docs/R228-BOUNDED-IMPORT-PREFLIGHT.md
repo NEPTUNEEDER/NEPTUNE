@@ -149,3 +149,19 @@ any R222 or R227 checks. The older R227 import investigation branch and
 four local commits remain preserved as evidence; only the scanner and CLI
 were cherry-picked onto current main. Main publication is not asserted
 until a new exact-source PR and Windows CI pass.
+
+## R228 PR CI failure and direct shell correction
+
+On GitHub Actions R228 PR #27, exact head a983373c, run 46775816200,
+publication-policy PASSED but windows-native FAILED. The raw job log shows
+`R228_BOUNDED_IMPORT_SCAN_CI_PASS count=10 malformed_exit=2`, then the
+step ended with exit 1, and the later R222 and native CLI steps were
+SKIPPED. This was a Windows PowerShell step completion defect: after
+asserting a deliberately malformed PE returned exit 2 and printing the
+PASS marker, the step did not explicitly normalize its exit state.
+
+Correction: after every positive/negative assertion and the PASS marker,
+explicit `exit 0` is required. The previous intentional malformed native
+exit remains tested as 2. This is not a weakening of the negative test.
+The corrected exact head must run on hosted Windows CI before R228 can
+claim integration PASS. Earlier success markers cannot override job FAIL.
