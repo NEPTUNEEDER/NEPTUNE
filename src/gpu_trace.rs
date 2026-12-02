@@ -136,6 +136,15 @@ pub fn verify_r240_gpu_trace(raw: &str) -> Result<GpuReceipt, TraceError> {
                 Some("non_local") => 2,
                 _ => return Err(failure(at, "unknown live DXGI segment")),
             };
+            // The native DXGI fixture prints all four UINT64 fields. A
+            // missing, duplicate, nonnumeric or overflowing value cannot
+            // become a verified receipt. WDDM may report usage > budget, so
+            // this is a format check, not a fabricated residency guarantee.
+            for key in ["budget", "usage", "available", "reservation"] {
+                if numeric(line, key).is_none() {
+                    return Err(failure(at, "malformed live DXGI snapshot"));
+                }
+            }
             if live_mask & bit != 0 {
                 return Err(failure(at, "duplicate live DXGI observation"));
             }

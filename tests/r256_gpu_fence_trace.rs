@@ -138,9 +138,11 @@ fn refuses_wrong_iteration_readback_and_duplicated_end_marker() {
 #[test]
 fn r261_rejects_missing_non_numeric_overflow_and_duplicate_live_dxgi_fields() {
     let source = sample();
-    let needle =
-        "group=local budget=7537164288 usage=12066816 available=3902799872 reservation=0";
-    assert!(source.contains(needle), "actual native log contract changed");
+    let needle = "group=local budget=7537164288 usage=12066816 available=3902799872 reservation=0";
+    assert!(
+        source.contains(needle),
+        "actual native log contract changed"
+    );
     for mutant in [
         "group=local usage=12066816 available=3902799872 reservation=0",
         "group=local budget=7537164288 usage=not-a-number available=3902799872 reservation=0",
