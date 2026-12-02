@@ -12,7 +12,8 @@ R216 main integration (2026-12-02): PR #3 merged through the repository's allowe
 | Milestone | Exit criterion | Status |
 | --- | --- | --- |
 | R211 repository bootstrap | New repo branch, current README, source-provenance policy, signed local negative checks and real GitHub CI | PASS |
-| R229 native CI command integrity | Reject four cargo no-op mutations and five native skip/advisory mutations; preserve R227/R222 mandatory gates | PASS owner Windows RED/GREEN and source-policy, 65/65 Rust, fmt/Clippy/build; PR CI NOT TESTED; independent review BLOCKED |
+| R229 native CI command integrity | Reject four cargo no-op mutations and five native skip/advisory mutations; preserve R227/R222 mandatory gates | PASS owner Windows RED/GREEN and source-policy, 65/65 Rust, fmt/Clippy/build; PR #26 exact-head CI 46775599845 PASS; independent review BLOCKED |
+| R230 native-job scope gate | Reject skipped probe plus no-op native job while all actual steps live outside windows-native | PASS owner Windows RED/GREEN and policy; exact-head CI NOT TESTED; review BLOCKED |
 | Source rights and history boundary | Source/component ownership and attribution reviewed; restricted blobs excluded without rewriting protected local original | BLOCKED |
 | R216 independent PE foundation | Native x86-64 PE32+ inspector and CLI, strict Clippy, 13 bounded tests | PASS — owner-local and source-bound GitHub Windows CI |
 | R216 merged R211 + native CI contract | Preserve publication policy and require Windows native job; reject removal mutants | PASS (owner-local policy tests) |
