@@ -12,6 +12,21 @@ GPU translation or gameplay.
 
 **development workspace, not a playable release.**
 
+**R288 owner-local title admission (2026-12-03, INVESTIGATION):**
+A new source-pinned PowerShell gate runs five bounded metadata probes on an
+owner-authorized title without executing guest code. Fresh Windows owner
+proof: 68 import modules, 587 imports, 583 unresolved; first gap at
+module 1 / thunk 1. The host API-set provider and export are present,
+but verified guest ABI and bindings remain zero. Actual title run-verified
+returns exit 2. The input SHA-256 was unchanged. Positive owner run and
+negative controls for wrong runner SHA, missing input and reused evidence
+path passed. A synthetic mutation test first exposed a false PASS marker
+before final integrity checking (RED exit 1); moving the marker after the
+final SHA check made the same negative pass (GREEN exit 0). Windows CI
+requires this test and four deletion mutants.
+[Commands, evidence limits and rollback](docs/R288-OWNER-TITLE-ADMISSION.md).
+This is not title boot, gameplay, render parity, shader translation or FPS.
+
 **R288 120-second owner GPU soak (2026-12-03, synthetic):**
 On exact main 2fd8cc1, Windows / RTX 4060 completed 38/38
 physical DXIL compute probes with correct 256-word readback and
@@ -62,8 +77,9 @@ Commit 66989aa reconciles R286 with R285 current main. On owner Windows,
 231 Rust tests passed (0 failed, 5 ignored); fmt, Clippy, build, source
 policy and shader cache negatives passed. RTX 4060 D3D12 readback
 4 x 4096 bytes and DXIL 256-word oracle passed. GAME run-verified
-returned exit 2 without executing or modifying title bytes. Hosted CI
-must be checked against the final pushed SHA. [Evidence](docs/R286-IAT-DISJOINT.md).
+returned exit 2 without executing or modifying title bytes. GitHub
+reports PR #143 merged into main; title execution is still BLOCKED.
+[Evidence](docs/R286-IAT-DISJOINT.md).
 
 **Migration boundary:** the new SHA-256 repository currently has one
 `neptune-pe` package. The older SHA-1 `dev` workspace has nine Victory
