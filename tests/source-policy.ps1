@@ -361,6 +361,25 @@ if ($SelfTest) {
     $r242Safe = $nativeFixture.Replace($r236Command, ('          Write-Output ''literal exit 0 and return''' + [Environment]::NewLine + $r236Command))
     Assert-NativeCi $r242Safe
     Write-Output ('R242_NATIVE_AST_CONTROL_TRANSFER_REJECTED cases=' + $r242Rejected + ' literal_control=1')
+    # R244 RED: a required command must be a top-level executable assignment.
+    # Raw text and a parsed script without exit/return do not establish reachability.
+    $r244Mutants = @(
+        @{ Name = 'false-branch'; Code = ('          if ($false) {' + [Environment]::NewLine + $r236Command + [Environment]::NewLine + '          }') }
+        @{ Name = 'inert-here-string'; Code = ("          `$unused = @'" + [Environment]::NewLine + $r236Command + [Environment]::NewLine + "          '@") }
+        @{ Name = 'unused-function'; Code = ('          function NeverCalled {' + [Environment]::NewLine + $r236Command + [Environment]::NewLine + '          }') }
+    )
+    $r244Rejected = 0
+    foreach ($case in $r244Mutants) {
+        $mutant = $nativeFixture.Replace($r236Command, $case.Code)
+        if ($mutant -ceq $nativeFixture) { throw 'R244_MUTANT_NOT_APPLIED' }
+        $caught = $false
+        try { Assert-NativeCi $mutant } catch { $caught = $_.Exception.Message -like 'R244_NATIVE_REQUIRED_COMMAND_NOT_TOPLEVEL *' }
+        if (-not $caught) { throw ('R244_NATIVE_UNREACHABLE_COMMAND_ACCEPTED case=' + $case.Name) }
+        $r244Rejected++
+    }
+    # Control: the original fixture must retain a real top-level invocation.
+    Assert-NativeCi $nativeFixture
+    Write-Output ('R244_NATIVE_TOPLEVEL_COMMAND_REJECTED cases=' + $r244Rejected + ' positive=1')
     Write-Output 'R235_CI_BINDING_NEGATIVES_PASS cases=15'
     Write-Output 'R230_NATIVE_CI_CONTRACT_NEGATIVES_PASS cases=9'
     Write-Output 'R233_NATIVE_CI_CONTRACT_NEGATIVES_PASS cases=11'
