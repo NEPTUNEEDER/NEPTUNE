@@ -1288,3 +1288,122 @@ fn r284_near_match_console_name_is_not_a_candidate() {
     );
     println!("R284_CONSOLE_NEAR_MATCH_REJECTED_PASS");
 }
+
+#[test]
+fn r296_get_process_id_metadata_is_distinct_and_never_binds_guest() {
+    // R290's original native synthetic callback already proves the public
+    // DWORD WINAPI GetProcessId(HANDLE) ABI for one pinned kernel32 provider.
+    // Classification alone MUST NOT grant a title IAT binding.
+    let mut source = fixture();
+    source[0x302..0x340].fill(0);
+    let name = b"GetProcessId\0";
+    source[0x302..0x302 + name.len()].copy_from_slice(name);
+    let observed = audit(&source).unwrap();
+    assert_eq!(observed.symbols.named, 1);
+    assert_eq!(observed.symbols.ordinal, 1);
+    assert_eq!(observed.recognized_win32_u32_handle, 1);
+    assert_eq!(observed.recognized_win32_u32_void, 0);
+    assert_eq!(observed.recognized_win32_handle_void, 0);
+    assert_eq!(observed.unresolved_named, 0);
+    assert_eq!(observed.unresolved_ordinal, 1);
+    assert_eq!(observed.module_coverage[0].reviewed, 1);
+    assert_eq!(observed.module_coverage[1].unresolved_ordinal, 1);
+    let gap = observed.first_gap.unwrap();
+    assert_eq!((gap.module_index, gap.thunk_index), (1, 0));
+    assert_eq!(gap.reason.label(), "unsupported-ordinal");
+
+    let input = TempInput::new(&source);
+    let output = cli(&input);
+    assert_eq!(output.status.code(), Some(0));
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    for required in [
+        "contract_recognized_win32_u32_handle 1",
+        "contract_recognized_win32_u32_void 0",
+        "contract_unresolved_named 0",
+        "contract_unresolved_ordinal 1",
+        "contract_first_gap module=1 thunk=0 reason=unsupported-ordinal",
+        "contract_boot_gate BLOCKED",
+        "contract_title_executed 0",
+    ] {
+        assert!(
+            stdout.lines().any(|line| line == required),
+            "R296_MISSING_CONTRACT_WITNESS {required}: {stdout}"
+        );
+    }
+    assert!(!stdout.contains("GetProcessId") && !stdout.contains("KERNEL32.dll"));
+    assert_eq!(fs::read(&input.0).unwrap(), source);
+    println!("R296_HANDLE_TO_PID_CONTRACT_PASS bound=0 title_executed=0");
+}
+
+#[test]
+fn r296_get_process_id_wrong_name_module_apiset_and_ordinal_fail_closed() {
+    let mut original = fixture();
+    original[0x302..0x340].fill(0);
+    original[0x302..0x302 + b"GetProcessId\0".len()].copy_from_slice(b"GetProcessId\0");
+
+    let mut wrong_case = original.clone();
+    wrong_case[0x302] = b'g';
+
+    let mut wrong_module = original.clone();
+    wrong_module[0x280] = b'X';
+
+    let mut unreviewed_apiset = original.clone();
+    let api_set = b"api-ms-win-core-processthreads-l1-1-0.dll\0";
+    put32(&mut unreviewed_apiset, 0x20c, 0x1140);
+    unreviewed_apiset[0x340..0x340 + api_set.len()].copy_from_slice(api_set);
+
+    for (label, source, expected_reason) in [
+        ("wrong-case", wrong_case, "unsupported-name"),
+        ("wrong-module", wrong_module, "unsupported-module"),
+        ("unreviewed-api-set", unreviewed_apiset, "unsupported-name"),
+    ] {
+        let observed = audit(&source).unwrap();
+        assert_eq!(
+            observed.recognized_win32_u32_handle, 0,
+            "R296_FALSE_RECOGNITION {label}"
+        );
+        assert_eq!(observed.unresolved_named, 1, "R296_GAP_COUNT {label}");
+        let gap = observed.first_gap.unwrap();
+        assert_eq!((gap.module_index, gap.thunk_index), (0, 0));
+        assert_eq!(gap.reason.label(), expected_reason, "{label}");
+        let file = TempInput::new(&source);
+        let out = cli(&file);
+        assert_eq!(out.status.code(), Some(0), "{label}");
+        let text = String::from_utf8_lossy(&out.stdout);
+        assert!(text.contains("contract_recognized_win32_u32_handle 0"));
+        assert!(text.contains("contract_boot_gate BLOCKED"));
+        assert!(text.contains("contract_title_executed 0"));
+        assert_eq!(fs::read(&file.0).unwrap(), source);
+    }
+
+    let mut ordinal = original;
+    put64(&mut ordinal, 0x2a0, (1u64 << 63) | 7);
+    put64(&mut ordinal, 0x2c0, (1u64 << 63) | 7);
+    let observed = audit(&ordinal).unwrap();
+    assert_eq!(observed.recognized_win32_u32_handle, 0);
+    assert_eq!(observed.symbols.named, 0);
+    assert_eq!(observed.symbols.ordinal, 2);
+    assert_eq!(observed.unresolved_ordinal, 2);
+    let gap = observed.first_gap.unwrap();
+    assert_eq!((gap.module_index, gap.thunk_index), (0, 0));
+    assert_eq!(gap.reason.label(), "unsupported-ordinal");
+    println!("R296_HANDLE_TO_PID_NEGATIVES_PASS cases=4");
+}
+
+#[test]
+fn r296_late_inconsistent_iat_does_not_publish_a_handle_contract() {
+    let mut source = fixture();
+    source[0x302..0x340].fill(0);
+    source[0x302..0x302 + b"GetProcessId\0".len()].copy_from_slice(b"GetProcessId\0");
+    // Break the second descriptor after the first recognized prototype.
+    put64(&mut source, 0x2e0, (1u64 << 63) | 9);
+    assert!(audit(&source).is_err());
+    let file = TempInput::new(&source);
+    let out = cli(&file);
+    assert_eq!(out.status.code(), Some(2));
+    let stdout = String::from_utf8_lossy(&out.stdout);
+    assert!(!stdout.contains("contract_recognized_win32_u32_handle"));
+    assert!(!stdout.contains("contract_boot_gate"));
+    assert_eq!(fs::read(&file.0).unwrap(), source);
+    println!("R296_LATE_INVALID_IAT_NO_RECEIPT_PASS");
+}

@@ -99,6 +99,8 @@ pub struct ImportContractAudit {
     pub recognized_win32_create_thread: usize,
     // R289: HANDLE WINAPI(void), a process-local pseudo handle. Metadata only.
     pub recognized_win32_handle_void: usize,
+    // R296: DWORD WINAPI GetProcessId(HANDLE), kernel32 only, metadata only.
+    pub recognized_win32_u32_handle: usize,
     pub unresolved_named: usize,
     pub unresolved_ordinal: usize,
     pub first_gap: Option<FirstContractGap>,
@@ -126,6 +128,7 @@ fn audit_import_contracts_with<R: Read + Seek>(
     let mut recognized_win32_bool_handle_bool = 0;
     let mut recognized_win32_create_thread = 0;
     let mut recognized_win32_handle_void = 0;
+    let mut recognized_win32_u32_handle = 0;
     let mut unresolved_named = 0;
     let mut unresolved_ordinal = 0;
     let mut first_gap = None;
@@ -147,6 +150,7 @@ fn audit_import_contracts_with<R: Read + Seek>(
                 ImportIdentity::Ordinal(_) => module_coverage[module_index].ordinal += 1,
             }
             let reviewed_id_module = reviewed_u32_void_module(module);
+            let kernel32_module = module.eq_ignore_ascii_case("kernel32.dll");
             let process_threads_api_set =
                 module.eq_ignore_ascii_case("api-ms-win-core-processthreads-l1-1-2.dll");
             let gap_reason = match identity {
@@ -170,6 +174,12 @@ fn audit_import_contracts_with<R: Read + Seek>(
                     // Pointer-width pseudo handle, not a DWORD ID. No guest
                     // handle table, IAT binding or title call is implied.
                     recognized_win32_handle_void += 1;
+                    None
+                }
+                ImportIdentity::Name("GetProcessId") if kernel32_module => {
+                    // DWORD WINAPI(HANDLE), not DWORD(void). R290 proves only
+                    // one reviewed synthetic host call; no guest IAT is bound.
+                    recognized_win32_u32_handle += 1;
                     None
                 }
                 ImportIdentity::Name(_) if !reviewed_id_module && !process_threads_api_set => {
@@ -220,6 +230,7 @@ fn audit_import_contracts_with<R: Read + Seek>(
             + recognized_win32_bool_handle_bool
             + recognized_win32_create_thread
             + recognized_win32_handle_void
+            + recognized_win32_u32_handle
     );
 
     debug_assert_eq!(
@@ -227,6 +238,7 @@ fn audit_import_contracts_with<R: Read + Seek>(
             + recognized_win32_bool_handle_bool
             + recognized_win32_create_thread
             + recognized_win32_handle_void
+            + recognized_win32_u32_handle
             + unresolved_named
             + unresolved_ordinal,
         symbols.named + symbols.ordinal
@@ -238,6 +250,7 @@ fn audit_import_contracts_with<R: Read + Seek>(
         recognized_win32_bool_handle_bool,
         recognized_win32_create_thread,
         recognized_win32_handle_void,
+        recognized_win32_u32_handle,
         unresolved_named,
         unresolved_ordinal,
         first_gap,

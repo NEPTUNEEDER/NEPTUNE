@@ -12,6 +12,19 @@ GPU translation or gameplay.
 
 **development workspace, not a playable release.**
 
+**R296 exact HANDLE-to-PID import contract (2026-12-03, INTEGRATION):**
+The existing R290 original synthetic Win64 IAT already calls
+GetCurrentProcess() -> HANDLE and GetProcessId(HANDLE) -> DWORD through
+a pinned kernel32 provider. The bounded read-only import audit now
+classifies that exact named GetProcessId prototype separately from
+DWORD(void) and HANDLE(void) for kernel32.dll only. Five synthetic
+negative cases reject wrong names/modules/ordinals and corrupt later
+IAT bytes. Test-first Windows RED observed E0609; exact-head GREEN CI
+is required before merge. This adds **no** title IAT binding, guest
+service implementation or title execution. GAME BOOT BLOCKED, actual
+gameplay/FPS and title soak NOT TESTED; ETA UNKNOWN.
+[Contract, negative cases and rollback](docs/R296-HANDLE-TO-PID-IMPORT-CONTRACT.md).
+
 **R294 FPSBox Present timestamp admission (2026-12-03, EXPERIMENTAL):**
 An original `PresentStampGate` accepts caller-provided monotonic integer
 microsecond timestamps. The first stamp only primes an epoch; equal,
