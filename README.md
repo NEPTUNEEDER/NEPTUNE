@@ -12,6 +12,18 @@ GPU translation or gameplay.
 
 **development workspace, not a playable release.**
 
+**R271 exact-main CI replay (2026-12-02, INVESTIGATION):**
+The R269 merge commit had no observed GitHub push workflow run,
+despite passing exact PR-head CI and owner-local full regression.
+The existing workflow now permits owner-initiated `workflow_dispatch`
+on a named ref with both unchanged publication and native Windows jobs.
+Source policy requires this trigger and rejects an omitted-trigger
+mutant. Owner Windows RED RepoRoot exit 1, GREEN SelfTest/RepoRoot,
+Rustfmt, strict Clippy, full Rust tests and build exit 0. Manual
+GitHub dispatch remains **NOT TESTED** until this trigger is merged
+to default `main`. Game boot remains **BLOCKED**.
+[R271 exact-main replay boundary](docs/R271-EXACT-MAIN-CI-REPLAY.md).
+
 **R269 exact native CI witness (2026-12-02, INVESTIGATION):**
 The R268 CI wildcard accepted an invalid cases=100 witness as cases=10.
 The owner Windows source-policy RED exited 1; exact case-sensitive
