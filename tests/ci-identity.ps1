@@ -30,6 +30,15 @@ function Assert-PrMergeIdentity {
     if ($Parents.Count -ne 2) { throw 'R231_PR_MERGE_PARENT_COUNT' }
     if ($Parents[1] -cne $SourceHead) { throw 'R231_PR_SOURCE_SECOND_PARENT_MISMATCH' }
 }
+function Assert-CanonicalIndexEol {
+    param([string[]]$Lines)
+    if ($Lines.Count -eq 0) { throw 'R236_EMPTY_INDEX_EOL_INVENTORY' }
+    foreach ($line in $Lines) {
+        if ($line -cnotmatch '^i/lf\s+') {
+            throw 'R236_NONCANONICAL_INDEX_EOL'
+        }
+    }
+}
 $wrong = if ($ExpectedCommit.StartsWith('0')) { '1' + $ExpectedCommit.Substring(1) } else { '0' + $ExpectedCommit.Substring(1) }
 Require-Rejection {
     Assert-Identity $wrong $ExpectedCommit $ExpectedRustVersion $ExpectedRustVersion $false
@@ -54,6 +63,17 @@ Require-Rejection {
     Assert-PrMergeIdentity 'bad-oid' @($baseHead, $prHead) $ExpectedCommit.Length
 } 'R231_PR_SOURCE_OID_INVALID'
 Write-Output 'R231_PR_MERGE_NEGATIVES_PASS cases=3'
+Assert-CanonicalIndexEol @('i/lf    w/lf    attr/text=auto eol=lf  README.md')
+Require-Rejection {
+    Assert-CanonicalIndexEol @('i/crlf  w/crlf  attr/text=auto eol=lf  README.md')
+} 'R236_NONCANONICAL_INDEX_EOL'
+Require-Rejection {
+    Assert-CanonicalIndexEol @('i/mixed w/mixed attr/text=auto eol=lf  README.md')
+} 'R236_NONCANONICAL_INDEX_EOL'
+$indexEol = @(& git ls-files --eol)
+if ($LASTEXITCODE -ne 0) { throw 'R236_INDEX_EOL_QUERY_FAILED' }
+Assert-CanonicalIndexEol $indexEol
+Write-Output "R236_CANONICAL_INDEX_EOL_PASS files=$($indexEol.Count) negatives=2"
 $sha = (& git rev-parse --verify HEAD | Out-String).Trim()
 if ($LASTEXITCODE -ne 0 -or $sha -notmatch '^(?:[a-fA-F0-9]{40}|[a-fA-F0-9]{64})$') { throw 'R214_NO_GIT_HEAD' }
 $line = (& rustc --version | Out-String).Trim()
