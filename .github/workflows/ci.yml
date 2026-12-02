@@ -402,6 +402,19 @@ jobs:
           }
           $d3d12Results | ForEach-Object { Write-Output $_ }
           Write-Output 'R240_NATIVE_D3D12_CI_PASS'
+      # R261: the original R240/R254 live DXGI fields are required by the
+      # bounded offline GPU-fence receipt. Never run a game in hosted CI.
+      - name: R261 bounded live DXGI telemetry differential
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $false
+          $live = @(& cargo.exe test --locked --offline --test r256_gpu_fence_trace r261_ -- --nocapture --test-threads=1)
+          if ($LASTEXITCODE -ne 0 -or (($live -join "`n") -notlike '*R261_LIVE_DXGI_FIELDS_REJECTED cases=4*') -or (($live -join "`n") -notlike '*R261_LIVE_OVERBUDGET_ALLOWED cases=1*')) {
+            throw 'R261_GPU_LIVE_CI_FAILED'
+          }
+          $live | ForEach-Object { Write-Output $_ }
+          Write-Output 'R261_GPU_LIVE_NATIVE_CI_PASS'
       # R250: validate the Rust CONTEXT memory layout against the actual
       # Win64 SDK and verify RtlVirtualUnwind with the registered live frame.
       - name: R250 native Win64 virtual unwind and SDK layout oracle
