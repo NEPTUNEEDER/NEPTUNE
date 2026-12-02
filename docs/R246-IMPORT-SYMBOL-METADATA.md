@@ -55,7 +55,15 @@ strict Clippy, cargo build and full cargo test finished with exit 0. Four
 owner-only hardware-dependent test cases remain ignored by the normal suite.
 Source-policy SelfTest PASS (including 15 native CI binding negatives);
 source-policy RepoRoot PASS; git diff --check PASS.
-No hosted R246 CI or independent review is claimed at this stage.
+PR #64 Actions run 46856374566 completed SUCCESS for publication-policy and
+windows-native. R231_PR_MERGE_SOURCE_BINDING_PASS observed exact PR
+source ac48de7cf230cb397d6949cd657b6bd49388357612e02e7d2cad91eb9efbb6d2
+and PR test-merge 61614734d616a05a4b76d024c530a82fa27df8b1f624049a002b256531f3a83e.
+Decoded Windows job 143374113630 ran tests/import_symbols.rs with 8/8
+passing, alongside the existing native loader/ABI/D3D12 fixture gates.
+No independent review (0 submissions) or merged-main CI is claimed.
+This evidence binds the earlier PR source. A later documentation-only head
+requires a fresh CI check before merge.
 
 Reproduce from a checkout of this source revision (Windows):
 

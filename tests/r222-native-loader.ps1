@@ -10,6 +10,8 @@ function Need($Condition, [string]$Label) {
 }
 $root = (Resolve-Path -LiteralPath $RepoRoot).Path
 $source = Join-Path $root 'tests\r222-native-loader.c'
+$def = Join-Path $root 'tests\r247-exports.def'
+Need (Test-Path -LiteralPath $def -PathType Leaf) 'R247_EXPORT_DEFINITION_MISSING'
 Need (Test-Path -LiteralPath $source -PathType Leaf) 'R222_ORACLE_C_SOURCE_MISSING'
 $vswhere = 'C:\Program Files (x86)\Microsoft Visual Studio\Installer\vswhere.exe'
 Need (Test-Path -LiteralPath $vswhere -PathType Leaf) 'R222_VSWHERE_MISSING'
@@ -33,7 +35,7 @@ try {
         $baseArgs = '/nologo /W4 /WX /Od /MD /TC /Z7 /GS'
         $dllCmd = 'call "' + $vcvars + '" >nul && cl.exe ' + $baseArgs +
             ' /DR222_BUILD_DLL /LD /Fo:r222-dll.obj /Fe:' + $dllName +
-            ' "' + $source + '" /link /INCREMENTAL:NO'
+            ' "' + $source + '" /link /INCREMENTAL:NO /DEF:"' + $def + '"'
         & $env:ComSpec /d /c $dllCmd
         Need ($LASTEXITCODE -eq 0) 'R222_MSVC_DLL_BUILD_FAILED'
         $hostCmd = 'call "' + $vcvars + '" >nul && cl.exe ' + $baseArgs +
@@ -51,7 +53,7 @@ try {
         Write-Output ('R222_HOST_SHA256=' + $hostHash)
         $actual = @(& $hostExe $dll)
         Need ($LASTEXITCODE -eq 0) 'R222_NATIVE_LOADER_FAILED'
-        foreach ($marker in @('R222_LOADER_IMPORT_BINDING_PASS', 'R222_TLS_ATTACH_ORDER_PASS', 'R222_STATIC_TLS_THREAD_ISOLATION_PASS', 'R222_MISSING_EXPORT_NEGATIVE_PASS')) {
+        foreach ($marker in @('R222_LOADER_IMPORT_BINDING_PASS', 'R222_TLS_ATTACH_ORDER_PASS', 'R222_STATIC_TLS_THREAD_ISOLATION_PASS', 'R222_MISSING_EXPORT_NEGATIVE_PASS', 'R247_WIN64_ORDINAL_ABI_PASS', 'R247_WIN64_FORWARDER_PASS')) {
             Need ($actual -ccontains $marker) ('R222_NATIVE_MARKER_MISSING ' + $marker)
         }
         $actual | ForEach-Object { Write-Output $_ }
@@ -72,7 +74,7 @@ try {
         $mutantDll = Join-Path $scratch 'r222-mutant.dll'
         $mutantCmd = 'call "' + $vcvars + '" >nul && cl.exe ' + $baseArgs +
             ' /DR222_BUILD_DLL /LD /Fo:r222-mutant.obj /Fe:r222-mutant.dll' +
-            ' "' + $mutantSource + '" /link /INCREMENTAL:NO'
+            ' "' + $mutantSource + '" /link /INCREMENTAL:NO /DEF:"' + $def + '"'
         & $env:ComSpec /d /c $mutantCmd
         Need ($LASTEXITCODE -eq 0 -and (Test-Path -LiteralPath $mutantDll -PathType Leaf)) 'R222_NATIVE_MUTANT_BUILD_FAILED'
         $mutantOut = Join-Path $scratch 'r222-mutant.stdout'
@@ -85,6 +87,31 @@ try {
         } finally { $ErrorActionPreference = $savedEap }
         Need ($mutantExit -eq 2 -and ((Get-Content -LiteralPath $mutantErr -Raw) -match 'R222_FAIL=TLS/DllMain process attach order')) 'R222_NATIVE_MUTANT_NOT_CAUGHT'
         Write-Output 'R222_NATIVE_EVENT_ORDER_MUTANT_REJECTED'
+
+        # R247 named forwarder-alias mutation: scratch DEF only.
+        $defSource = [IO.File]::ReadAllText($def)
+        $anchor = 'r247_forwarded_pid=KERNEL32.GetCurrentProcessId'
+        Need ($defSource.Split(@($anchor), [StringSplitOptions]::None).Length -eq 2) 'R247_FORWARDER_ANCHOR_DRIFT'
+        $mutDef = Join-Path $scratch 'r247-bad-forwarder.def'
+        [IO.File]::WriteAllText($mutDef, $defSource.Replace($anchor, 'r247_wrong_forwarded_pid=KERNEL32.GetCurrentProcessId'), [Text.UTF8Encoding]::new($false))
+        $badDll = Join-Path $scratch 'r247-bad-forwarder.dll'
+        $badCmd = 'call "' + $vcvars + '" >nul && cl.exe ' + $baseArgs +
+            ' /DR222_BUILD_DLL /LD /Fo:r247-bad.obj /Fe:r247-bad-forwarder.dll' +
+            ' "' + $source + '" /link /INCREMENTAL:NO /DEF:"' + $mutDef + '"'
+        & $env:ComSpec /d /c $badCmd
+        Need ($LASTEXITCODE -eq 0 -and (Test-Path -LiteralPath $badDll -PathType Leaf)) 'R247_FORWARDER_MUTANT_BUILD_FAILED'
+        $badOut = Join-Path $scratch 'r247-bad-forwarder.stdout'
+        $badErr = Join-Path $scratch 'r247-bad-forwarder.stderr'
+        $savedEap = $ErrorActionPreference
+        try {
+            $ErrorActionPreference = 'Continue'
+            & $hostExe $badDll 1> $badOut 2> $badErr
+            $badExit = $LASTEXITCODE
+        } finally { $ErrorActionPreference = $savedEap }
+        Need ($badExit -eq 2 -and
+            ((Get-Content -LiteralPath $badErr -Raw) -match 'R222_FAIL=R247_FORWARDED_EXPORT')) 'R247_FORWARDER_MUTANT_NOT_REJECTED'
+        Need ((Get-Content -LiteralPath $badOut -Raw) -notmatch 'R247_WIN64_FORWARDER_PASS') 'R247_FORWARDER_FALSE_PASS'
+        Write-Output 'R247_FORWARDER_MUTANT_REJECTED'
 
         $env:R222_NATIVE_DLL_PATH = $dll
         $env:CARGO_TARGET_DIR = Join-Path $scratch 'cargo-target'
