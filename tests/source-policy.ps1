@@ -36,6 +36,14 @@ function Assert-PlainText([byte[]]$Bytes, [string]$Path) {
 function Assert-NativeCi([string]$Workflow) {
     # Normalize CRLF before the line-anchored gate checks on Windows.
     $Workflow = $Workflow.Replace("`r`n", "`n")
+    # R275: required PR status contexts cannot be satisfied by manual runs.
+    # Refuse disabled, moved or mistargeted main push/PR event triggers.
+    foreach ($trigger in @('push', 'pull_request')) {
+        $pattern = '(?m)^  ' + $trigger + ':\n    branches: \[main\]$'
+        if ([regex]::Matches($Workflow, $pattern).Count -ne 1) {
+            throw 'R275_DEFAULT_BRANCH_EVENT_REQUIRED'
+        }
+    }
     # R271: keep one operator-triggered exact-main replay entry point.
     if ([regex]::Matches($Workflow, '(?m)^  workflow_dispatch:$').Count -ne 1) {
         throw 'R271_EXACT_MAIN_DISPATCH_REQUIRED'
@@ -794,6 +802,10 @@ if ($SelfTest) {
     if (-not $caught) { throw 'R211_BINARY_MUTANT_ACCEPTED' }
     # R216: remove each material native gate and require fail-closed behavior.
     $nativeFixture = @(
+        '  push:'
+        '    branches: [main]'
+        '  pull_request:'
+        '    branches: [main]'
         '  workflow_dispatch:'
         '  windows-native:'
         '    needs: publication-policy'
@@ -1069,6 +1081,26 @@ if ($SelfTest) {
     }
     if (-not $caught) { throw 'R271_MANUAL_DISPATCH_FAIL_OPEN' }
     Write-Output 'R271_MANUAL_DISPATCH_NEGATIVE_PASS cases=1'
+    # R275: manual workflow success is not a PR merge-context status.
+    # Both default-branch push and pull_request triggers are mandatory.
+    $separator = [Environment]::NewLine
+    $requiredEvents = @(
+        ('  push:' + $separator + '    branches: [main]')
+        ('  pull_request:' + $separator + '    branches: [main]')
+    )
+    foreach ($event in $requiredEvents) {
+        if (-not $nativeFixture.Contains($event)) { throw 'R275_CI_EVENT_FIXTURE_DRIFT' }
+        foreach ($mutation in @('', $event.Replace('[main]', '[dev]'))) {
+            $mutant = $nativeFixture.Replace($event, $mutation)
+            if ($mutant -ceq $nativeFixture) { throw 'R275_EVENT_MUTANT_NOT_APPLIED' }
+            $caught = $false
+            try { Assert-NativeCi $mutant } catch {
+                $caught = $_.Exception.Message -ceq 'R275_DEFAULT_BRANCH_EVENT_REQUIRED'
+            }
+            if (-not $caught) { throw 'R275_EVENT_TRIGGER_FAIL_OPEN' }
+        }
+    }
+    Write-Output 'R275_DEFAULT_BRANCH_EVENT_NEGATIVES_PASS cases=4'
     # R252 test-first: losing a mandatory R250 marker or its assertion must fail.
     $r252Mutations = @(
         '              ''R250_TWO_IMPORT_WIN64_ABI_PASS cases=6'','
