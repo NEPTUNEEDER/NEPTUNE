@@ -3,6 +3,16 @@
 Snapshot: 2026-12-03. Destination: NEPTUNEEDER/NEPTUNE. Default branch: main.
 Calendar deadline: UNKNOWN. No gameplay ETA is supported by current evidence.
 
+R284 (2026-12-03) DXBC part header and payload bounds in original
+source-keyed shader cache. RED owner Windows synthetic malformed
+part-offset fixture exited1. GREEN 2/2 forged part-offset and
+oversized payload negatives passed. Source-policy exact CI
+witness RED exit1 before workflow fix; SelfTest/RepoRoot exit0
+after fix with 14 R271 negative mutants. Hosted exact-HEAD
+CI NOT TESTED until PR run. GAME entry BLOCKED; gameplay,
+FPS and title soak NOT TESTED. ETA UNKNOWN.
+[R284 evidence](R284-DXBC-PART-BOUNDS.md).
+
 R282 (2026-12-03): incorporate concurrently updated main
 654631d into existing R281 integration 56e89ab. Main adds
 R280 public Win64 CreateThread prototype metadata, no

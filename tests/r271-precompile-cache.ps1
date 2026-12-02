@@ -82,6 +82,38 @@ try {
     }
     Write-Output 'R280_DXBC_CONTAINER_SIZE_NEGATIVE_PASS cases=1'
 
+    # R284: matching digest, magic, size and table count still admit
+    # a part header offset beyond the container's readable bytes.
+    $offsetBytes = [IO.File]::ReadAllBytes($sizeRebuild.Path)
+    if ($offsetBytes.Length -lt 40) { throw 'R284_DXBC_PART_TABLE_MISSING' }
+    $firstOffset = [BitConverter]::ToUInt32($offsetBytes, 32)
+    if (([uint64]$firstOffset + 8) -gt [uint64]$offsetBytes.Length) {
+        throw 'R284_BASELINE_PART_OFFSET_INVALID'
+    }
+    [BitConverter]::GetBytes([uint32]($offsetBytes.Length - 4)).CopyTo($offsetBytes, 32)
+    [IO.File]::WriteAllBytes($sizeRebuild.Path, $offsetBytes)
+    $digest = (Get-FileHash -LiteralPath $sizeRebuild.Path -Algorithm SHA256).Hash
+    [IO.File]::WriteAllText($manifest, $digest + [Environment]::NewLine, [Text.Encoding]::ASCII)
+    $offsetRebuild = Compile $source
+    if ($offsetRebuild.Output -cnotcontains 'R271_DXIL_PRECOMPILE_REPAIRED_PASS' -or
+        $offsetRebuild.Hash -cne $first.Hash) {
+        throw 'R284_DXBC_PART_OFFSET_FORGED_ACCEPTED'
+    }
+
+    # A valid offset with an oversized part payload must also be rejected.
+    $lengthBytes = [IO.File]::ReadAllBytes($offsetRebuild.Path)
+    $firstOffset = [BitConverter]::ToUInt32($lengthBytes, 32)
+    [BitConverter]::GetBytes([uint32]$lengthBytes.Length).CopyTo($lengthBytes, [int]$firstOffset + 4)
+    [IO.File]::WriteAllBytes($offsetRebuild.Path, $lengthBytes)
+    $digest = (Get-FileHash -LiteralPath $offsetRebuild.Path -Algorithm SHA256).Hash
+    [IO.File]::WriteAllText($manifest, $digest + [Environment]::NewLine, [Text.Encoding]::ASCII)
+    $lengthRebuild = Compile $source
+    if ($lengthRebuild.Output -cnotcontains 'R271_DXIL_PRECOMPILE_REPAIRED_PASS' -or
+        $lengthRebuild.Hash -cne $first.Hash) {
+        throw 'R284_DXBC_PART_LENGTH_FORGED_ACCEPTED'
+    }
+    Write-Output 'R284_DXBC_PART_BOUNDS_NEGATIVES_PASS cases=2'
+
     # Source mutation must create a fresh key, not reuse unrelated compiled bytes.
     Add-Content -LiteralPath $source -Value '// R271 independent comment mutation'
     $changed = Compile $source
