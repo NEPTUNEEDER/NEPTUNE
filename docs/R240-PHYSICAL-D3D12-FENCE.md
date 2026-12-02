@@ -162,3 +162,64 @@ Preserve protected R50, GAME, legacy project and sibling worktrees.
 
 NEXT SAFE ACTION: prove the R240 compile-only strict Windows SDK gate
 in source-bound GitHub PR CI, then verify exact main SHA after integration.
+
+
+## R240 verified integration closure (2026-12-02)
+
+The source-stage NOT TESTED statement above is historical. This closure
+adds independent, exact-source GitHub Actions observations after merge;
+the original physical owner fixture remains separate from hosted CI.
+
+- PR #52: https://github.com/NEPTUNEEDER/NEPTUNE/pull/52
+- Exact source branch HEAD:
+  f44afc6e8fa6e779a0ce1c6a9cb70f97993cf6acf03acdb6261995948729181e.
+- Exact PR workflow: https://github.com/NEPTUNEEDER/NEPTUNE/actions/runs/46845224437
+  publication-policy SUCCESS; windows-native SUCCESS.
+- Synthetic PR merge SHA:
+  5dc25229414415a101424330b51744eb1f510e3ab21327effaef1b0ede98730a.
+- Source binding in raw PR windows-native log:
+  R231_PR_MERGE_SOURCE_BINDING_PASS
+  source=f44afc6e8fa6e779a0ce1c6a9cb70f97993cf6acf03acdb6261995948729181e
+  parents=2.
+- Squash-merged main commit:
+  e1d21537c4918a18c23d24883e60263e5193ac43842c8570501d2c8771f9a30c.
+- Exact post-merge workflow:
+  https://github.com/NEPTUNEEDER/NEPTUNE/actions/runs/46845635415
+  publication-policy SUCCESS; windows-native SUCCESS.
+- Decoded raw main logs:
+  R214_CI_IDENTITY_PASS sha=e1d21537c4918a18c23d24883e60263e5193ac43842c8570501d2c8771f9a30c
+  R231_PUSH_CHECKOUT_IDENTITY_PASS source=e1d21537c4918a18c23d24883e60263e5193ac43842c8570501d2c8771f9a30c
+  R240_NATIVE_CI_CONTRACT_NEGATIVES_PASS cases=4
+  R240_FENCE_REMOVAL_SENTINEL_REJECTED
+  R240_FIRST_DIFFERENCE_MUTANT_REJECTED byte=127
+  R240_NATIVE_CPP_SELFTEST_PASS
+  R240_NATIVE_D3D12_CI_PASS.
+- No human independent PR review was returned by GitHub at merge time.
+- Owner physical GPU and CI validation distinguish real execution from
+  synthetic runner selftest. No gameplay, shader lifting, GPU
+  MakeResident/Evict, DXGI->BudgetGate live allocation or long soak.
+- Source/classification remains INVESTIGATION; production release
+  source/provenance gate remains BLOCKED, completion ETA UNKNOWN.
+- A scoped 1,027-file generated Rust incremental cache removal on R240's
+  clean isolated worktree reclaimed 59,052,032 physical D: bytes
+  (7,083,401,216 -> 7,142,453,248 free at cleanup).
+  Protected R50, GAME, native inspector and sibling worktrees preserved.
+- GitHub Description was updated through owner gh CLI to label native
+  D3D12 copy/fence evidence and unverified gameplay/FPS. Topics readback
+  confirmed 20 items: d3d12 added in place of tls-callbacks,
+  other 19 items kept. Initial topics API JSON request failed HTTP 400,
+  then the gh API repeated -f names[] request succeeded with readback.
+
+VERDICT: R240 original bounded native GPU resource-fence differential PASS
+on owner RTX 4060 and source-bound PR/main CI.
+NOT TESTED: actual game boot, frame present, frame pacing/FPS, shader
+translation, GPU residency/eviction, cross-GPU and long soak.
+Production release: BLOCKED.
+
+Rollback: a reviewed revert of integrated e1d21537... if reverting the
+original R240 fixture; this later closure is documentation-only and may
+be reverted independently. No history rewrite or force-reset.
+NEXT SAFE ACTION: implement and verify one bounded native GPU fence
+completion failure/timeout counterexample in an isolated owner fixture;
+only expand GPU memory admission when same-process budget accounting
+and real resource lifetime invariants are established.
