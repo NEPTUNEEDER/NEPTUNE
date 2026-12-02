@@ -3,6 +3,15 @@
 Snapshot: 2026-12-03. Destination: NEPTUNEEDER/NEPTUNE. Default branch: main.
 Calendar deadline: UNKNOWN. No gameplay ETA is supported by current evidence.
 
+R289 (2026-12-03, integration candidate): require --workspace on
+Clippy, Rust regressions and native build, with three synthetic negative
+mutations of those flags. Clean source reference and isolated R288
+exposed a Cargo default-members coverage gap; the 9-crate source
+migration is still BLOCKED on upstream rights/provenance verification
+(GitHub HTTP 451). Do not use this CI fix as gameplay evidence.
+[Evidence](R289-WORKSPACE-CI.md).
+
+
 R287 (2026-12-03): source-bound native metadata CLI gate.
 Existing main already contains R283 coverage, R284 HLE-family
 triage and R285 strict DXBC overlap rejection. The new native
