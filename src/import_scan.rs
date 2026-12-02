@@ -327,7 +327,7 @@ pub fn scan_first_hop_coverage<R: Read + Seek>(
         });
     }
     let table_rva = u32_at(&header, optional + 120)?;
-    for module in 0..modules.len() {
+    for (module, module_name) in modules.iter().enumerate() {
         let desc_rva = table_rva
             .checked_add((module * IMPORT_DESCRIPTOR_BYTES) as u32)
             .ok_or_else(|| malformed("import descriptor RVA overflow"))?;
@@ -424,7 +424,7 @@ pub fn scan_first_hop_coverage<R: Read + Seek>(
                     info.image_size,
                     &sections,
                     name_rva,
-                    &modules[module],
+                    module_name,
                 )? {
                     host_candidates += 1;
                 }
