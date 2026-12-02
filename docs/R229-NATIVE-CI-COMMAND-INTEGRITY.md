@@ -85,8 +85,9 @@ This is baseline CI, not R229 CI.
 
 The policy is a bounded text contract, not a general YAML interpreter.
 It does not establish that every action in a future workflow will be safe.
-GitHub R229 branch CI and independent team review require exact-head
-verification. Native game code, D3D12 execution, shader parity, GPU
+GitHub R229 PR #26 exact-head 46775599845 completed SUCCESS for both
+publication-policy and windows-native at d0228616. Independent human review
+still requires a reviewer submission. Native game code, D3D12 execution, shader parity, GPU
 residency, FPS HUD, and long soak remain untested on this repository.
 Inherited code/history provenance remains BLOCKED.
 
