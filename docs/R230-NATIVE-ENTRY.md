@@ -64,7 +64,7 @@ Observed owner-local: test/native-entry 4/4 PASS including 4,096 repeated alloca
 ## RED evidence
 
 - Commit 8e711ae4946f39ffe840f6f77b05ddec165e6ddd5f3de08f41b387a91de5918b: test had unresolved `neptune_pe::native_entry` (compiler E0432, exit 101).
-- Commit 53ffa5672fd1d7f5ac9f04700b6921cf1b567843ece3aed570a6d8e5bc4c5217: source-policy introduced two required R230 workflow controls before workflow change. Owner machine SelfTest rejects all eight removal mutants; actual source-policy fails with `R211_NATIVE_CI_INCOMPLETE ... R230 native x64 machine code differential` exit 1 until workflow execution is added.
+- Commit 53ffa5672fd1d7f5ac9f04700b6921cf1b567843ece3aed570a6d8e5bc4c5217: source-policy introduced two required R230 workflow controls before workflow change. Owner machine SelfTest initially rejected eight removal mutants; after R228 source reconciliation, it rejects nine; actual source-policy fails with `R211_NATIVE_CI_INCOMPLETE ... R230 native x64 machine code differential` exit 1 until workflow execution is added.
 - The correction adds an explicit Windows R230 step with mandatory observed output markers for four-argument-register/fifth-stack-argument, stack alignment, scalar argument-order negative, 4,096 private-page lifetime cycles, and one-opcode native mutant.
 
 ## Risks and blockers

@@ -47,6 +47,7 @@ function Assert-NativeCi([string]$Workflow) {
         '(?m)^      - name: Native Rust regression tests$'
         '(?m)^      - name: Cross-format Git blob SHA-1 and SHA-256$'
         '(?m)^      - name: Native executable build$'
+        '(?m)^      - name: R228 bounded native import scan$'
         '(?m)^      - name: Native executable positive and negative$',
         '(?m)^      - name: R222 native Windows import TLS differential$',
         '(?m)^          \$observed = @\(& \$script -RepoRoot \$env:GITHUB_WORKSPACE\)$',
@@ -95,6 +96,7 @@ if ($SelfTest) {
         '      - name: Native Rust regression tests'
         '      - name: Cross-format Git blob SHA-1 and SHA-256'
         '      - name: Native executable build'
+        '      - name: R228 bounded native import scan'
         '      - name: Native executable positive and negative'
         '      - name: R222 native Windows import TLS differential'
         '          $observed = @(& $script -RepoRoot $env:GITHUB_WORKSPACE)'
@@ -102,13 +104,13 @@ if ($SelfTest) {
         '          $entryResults = @(& cargo.exe test --locked --offline --test native_entry -- --nocapture --test-threads=1)'
     ) -join [Environment]::NewLine
     Assert-NativeCi $nativeFixture
-    foreach ($drop in @('    needs: publication-policy', '      - name: Native Rust regression tests', '      - name: Cross-format Git blob SHA-1 and SHA-256', '      - name: Native executable positive and negative', '      - name: R222 native Windows import TLS differential', '          $observed = @(& $script -RepoRoot $env:GITHUB_WORKSPACE)', '      - name: R230 native x64 machine code differential', '          $entryResults = @(& cargo.exe test --locked --offline --test native_entry -- --nocapture --test-threads=1)')) {
+    foreach ($drop in @('    needs: publication-policy', '      - name: Native Rust regression tests', '      - name: Cross-format Git blob SHA-1 and SHA-256', '      - name: R228 bounded native import scan', '      - name: Native executable positive and negative', '      - name: R222 native Windows import TLS differential', '          $observed = @(& $script -RepoRoot $env:GITHUB_WORKSPACE)', '      - name: R230 native x64 machine code differential', '          $entryResults = @(& cargo.exe test --locked --offline --test native_entry -- --nocapture --test-threads=1)')) {
         $mutant = $nativeFixture.Replace($drop, '')
         $caught = $false
         try { Assert-NativeCi $mutant } catch { $caught = $_.Exception.Message -like 'R211_NATIVE_CI_INCOMPLETE *' }
         if (-not $caught) { throw ('R216_MISSING_NATIVE_GATE_ACCEPTED ' + $drop) }
     }
-    Write-Output 'R230_NATIVE_CI_CONTRACT_NEGATIVES_PASS cases=8'
+    Write-Output 'R230_NATIVE_CI_CONTRACT_NEGATIVES_PASS cases=9'
     Write-Output 'R211_POLICY_SELFTEST_PASS'
     Write-Output 'R211_RESTRICTED_PATH_NEGATIVES_PASS'
     Write-Output 'R211_BINARY_MUTANT_REJECTED'

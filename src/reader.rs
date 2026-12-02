@@ -29,7 +29,7 @@ fn malformed(reason: &'static str) -> InspectError {
     InspectError::Format(PeError::Malformed(reason))
 }
 
-fn read_at<R: Read + Seek>(
+pub(crate) fn read_at<R: Read + Seek>(
     reader: &mut R,
     length: u64,
     offset: u64,
