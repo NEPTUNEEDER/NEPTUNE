@@ -41,6 +41,9 @@ try {
         'Sig[7].Value=c0000409'
         'Sig[8].Name=Exception Data'
         'Sig[8].Value=0000000000000007'
+        # Real WER reports contain unrelated 9 KiB lines. They must not
+        # invalidate a bounded report when the Sig fields are well-formed.
+        ('UnrelatedDiagnostic=' + ('X' * 8192))
     )
     foreach ($name in @('AppCrash_victory_alpha', 'AppCrash_victory_beta')) {
         $folder = Join-Path $root $name
