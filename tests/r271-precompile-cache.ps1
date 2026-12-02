@@ -59,6 +59,29 @@ try {
     $badCode = $LASTEXITCODE
     if ($badCode -eq 0) { throw 'R271_OVERSIZED_SHADER_ACCEPTED' }
     Write-Output 'R271_DXIL_PRECOMPILE_NEGATIVES_PASS cases=2'
+
+    # R272: an external HLSL include is not part of the R271 source-only
+    # content key. Until include dependencies are hashed, reject directives.
+    $includeSource = Join-Path $scratch 'body.hlsl'
+    Copy-Item -LiteralPath $shader -Destination $includeSource -ErrorAction Stop
+    $wrapper = Join-Path $scratch 'wrapper.hlsl'
+    [IO.File]::WriteAllText($wrapper, '#include "body.hlsl"' + [Environment]::NewLine)
+    $withMacro = Join-Path $scratch 'macro.hlsl'
+    [IO.File]::WriteAllText(
+        $withMacro, '#define R272_TEST_MACRO 1' + [Environment]::NewLine +
+        [IO.File]::ReadAllText($shader))
+    foreach ($blockedSource in @($wrapper, $withMacro)) {
+        $countBefore = @(Get-ChildItem -LiteralPath $cache -Filter '*.dxil' -File).Count
+        $lines = @(& pwsh -NoProfile -NonInteractive -File $compiler -ShaderPath $blockedSource -CacheRoot $cache 2>&1 |
+            ForEach-Object { $_.ToString() })
+        $status = $LASTEXITCODE
+        if ($status -eq 0 -or
+            (-not (($lines -join [Environment]::NewLine).Contains('R272_UNTRACKED_PREPROCESSOR_REJECTED'))) -or
+            @(Get-ChildItem -LiteralPath $cache -Filter '*.dxil' -File).Count -ne $countBefore) {
+            throw ('R272_SOURCE_DIRECTIVE_FAIL_OPEN ' + (Split-Path $blockedSource -Leaf))
+        }
+    }
+    Write-Output 'R272_SOURCE_PREPROCESSOR_NEGATIVES_PASS cases=2'
     Write-Output 'R271_DXIL_PRECOMPILE_TEST_PASS'
 } finally {
     if (Test-Path -LiteralPath $scratch) {
