@@ -1,5 +1,23 @@
 NEPTUNE TASK LEDGER
 
+Revision ID: R297-OWNER-RUNNER-POSTHASH
+Classification: INTEGRATION / fail-closed original PowerShell
+Source baseline: 4d96dc765d2963b5f5d782cfc7574f48be64f75cc74f45d489aceb752a056773
+Local old R272 CLI coverage exit2 (revision mismatch), fixed by exact-main build
+Native CLI SHA256: 00AB5EF03818C8E09A77CDD4D8CE967A3E94479B386F20C12D60FF4E763FDF9E
+Real owner read-only GAME: 68 modules / 587 imports / 5 reviewed / 582 unresolved
+First gap module1 thunk4; host export present; guest ABI/bindings 0
+TITLE unchanged; run-verified exit2; guest executed 0
+RED 274dbb6: synthetic runner self-mutates but admission returned exit0 PASS
+GREEN c756a41: runner SHA postcheck prevents false success marker
+Owner negative R288/R297, source-policy, cargo fmt/clippy/tests PASS
+Host owner positive five metadata probes PASS; runner & title hashes unchanged
+Final-head GitHub Windows CI: required before main integration
+Boot BLOCKED; gameplay/FPS/title soak NOT TESTED; ETA UNKNOWN
+Evidence: docs/R297-OWNER-RUNNER-INTEGRITY.md
+Rollback: targeted R297 revert; preserve R50/GAME/ref/dev/history
+----------------------------------------
+
 Revision ID: R288-OWNER-TITLE-ADMISSION
 Classification: INVESTIGATION / EXPERIMENTAL
 Parent main: 2fd8cc133dabb7799768907040b889761479d7f13c8d9540ffdda3b4cf60b5a5
