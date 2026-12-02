@@ -48,7 +48,10 @@ fn r293_full_ring_wrap_and_large_destination_are_bounded() {
 
     let mut last = [0u32; 3];
     assert_eq!(ring.copy_recent_into(&mut last), 3);
-    assert_eq!(last, [(FRAME_CAPACITY - 1) as u32, FRAME_CAPACITY as u32, 99_999]);
+    assert_eq!(
+        last,
+        [(FRAME_CAPACITY - 1) as u32, FRAME_CAPACITY as u32, 99_999]
+    );
 }
 
 #[test]
@@ -63,13 +66,32 @@ fn r293_multiwrap_history_matches_independent_queue() {
             history.pop_front();
         }
         if i % 257 == 0 || i == FRAME_CAPACITY * 3 + 28 {
-            for &capacity in &[0, 1, 7, 64, 511, FRAME_CAPACITY - 1, FRAME_CAPACITY, FRAME_CAPACITY + 1] {
+            for &capacity in &[
+                0,
+                1,
+                7,
+                64,
+                511,
+                FRAME_CAPACITY - 1,
+                FRAME_CAPACITY,
+                FRAME_CAPACITY + 1,
+            ] {
                 let mut buf = vec![u32::MAX; capacity];
                 let count = ring.copy_recent_into(&mut buf);
                 let expected_count = capacity.min(history.len());
-                let expected: Vec<u32> = history.iter().rev().take(expected_count).rev().copied().collect();
+                let expected: Vec<u32> = history
+                    .iter()
+                    .rev()
+                    .take(expected_count)
+                    .rev()
+                    .copied()
+                    .collect();
                 assert_eq!(count, expected_count, "step={i}, capacity={capacity}");
-                assert_eq!(&buf[..count], expected.as_slice(), "step={i}, capacity={capacity}");
+                assert_eq!(
+                    &buf[..count],
+                    expected.as_slice(),
+                    "step={i}, capacity={capacity}"
+                );
                 assert!(buf[count..].iter().all(|&v| v == u32::MAX));
             }
         }
