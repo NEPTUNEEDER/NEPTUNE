@@ -208,6 +208,11 @@ fn synthetic_imports_classify_four_distinct_first_hop_cases() {
         ("total-mismatch", " echo symbols_total 3\r\n", " echo symbols_total 4\r\n"),
         ("executed", " echo symbols_executed 0\r\n", " echo symbols_executed 1\r\n"),
         (
+            "aggregate-budget",
+            " echo symbols_named 2\r\n echo symbols_ordinal 1\r\n echo symbols_total 3\r\n",
+            " echo symbols_named 8192\r\n echo symbols_ordinal 1\r\n echo symbols_total 8193\r\n",
+        ),
+        (
             "extra-line",
             " echo symbols_total 3\r\n",
             " echo symbols_total 3\r\n echo symbols_unexpected 99\r\n",
