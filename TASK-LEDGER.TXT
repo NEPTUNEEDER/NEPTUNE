@@ -61,7 +61,12 @@ Test Commands and Results:
   PASS publication-policy and windows-native; decoded R259_NATIVE_DXIL_CI_PASS.
 - Hosted DXIL SHA-256: 6B049218467EB6FC3C963D97771464913D3C404253C72117F8D7E3B8FE0C8283.
   Different SDK DXC output is recorded separately from owner DXIL.
-- Post-main exact-source CI: NOT TESTED at this snapshot.
+- PR #91 final exact-head Actions 46896118416 on 7a7bbe8b5226402d6c3583c764f0e20c2180940667bd64371c7b4d6369ef2057:
+  PASS publication-policy and windows-native including R259 native DXIL step.
+- Squash merged main commit d00af6b4edc6cf7c9f1721153270e740cecc2cfad6a569da9ae7c00a57958967.
+- Post-main Actions 46896577979: PASS both required jobs; decoded native log
+  includes R259_NATIVE_DXIL_CI_PASS, scalar oracle, bad-argument and
+  missing-DXIL negative markers. Hosted GPU dispatch remains NOT TESTED.
 
 Failed Tests and Expected RED:
 - Harness before C++ implementation: expected FAIL exit 1 R259_NATIVE_SOURCE_MISSING.

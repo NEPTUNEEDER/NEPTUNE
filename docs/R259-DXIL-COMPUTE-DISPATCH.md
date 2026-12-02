@@ -1,6 +1,6 @@
 # R259 synthetic DXIL compute dispatch
 
-Status: INVESTIGATION. Owner RTX 4060 physical fixture PASS. Exact-source PR CI 46894805324 PASS for hosted compile/selftest. Post-main CI NOT TESTED at this source snapshot. Title graphics translation, rendering, gameplay and release remain BLOCKED or NOT TESTED as applicable.
+Status: INVESTIGATION integrated to main for the bounded synthetic fixture. Owner RTX 4060 physical fixture PASS. PR CI 46896118416 and post-main CI 46896577979 PASS for hosted compile/selftest and repository gates. Title graphics translation, rendering, gameplay and release remain BLOCKED or NOT TESTED as applicable.
 
 ## Boundary proved
 
@@ -22,6 +22,8 @@ The first owner-local test of the harness failed with `R259_NATIVE_SOURCE_MISSIN
 - Raw receipt: `D:\Projects\NEPTUNE\investigation\R259-DXIL-COMPUTE-EVIDENCE-20261202\physical-msvc-fix.txt`, SHA-256 `1868A627A74741BFEE57B25F44B8406BC4B5C1B682A8947946EFC3FE34F2C7B6`.
 
 Hosted PR CI initially failed twice at the R259 compiler step. The first run omitted compiler diagnostics, and the second still captured them inside the workflow before throwing. A third run exposed MSVC warning C4127 at the constant selftest `if`, treated as error under `/WX`. The code now uses `static_assert` for that compile-time invariant. [Corrected PR Actions 46894805324](https://github.com/NEPTUNEEDER/NEPTUNE/actions/runs/46894805324) completed SUCCESS for both `publication-policy` and `windows-native` on head `26f99ee9c1bf4be088ddcd793051206c96fc1939c6798156563e4c948e88b8ee`. Decoded native log includes `R259_NATIVE_DXIL_CI_PASS`, and hosted DXIL hash `6B049218467EB6FC3C963D97771464913D3C404253C72117F8D7E3B8FE0C8283`; the hosted DXC output differs from owner DXC output and is recorded separately. The hosted runner performed no physical GPU dispatch.
+
+After R261 main reconciliation, [PR Actions 46896118416](https://github.com/NEPTUNEEDER/NEPTUNE/actions/runs/46896118416) passed both required jobs on exact head `7a7bbe8b5226402d6c3583c764f0e20c2180940667bd64371c7b4d6369ef2057`. PR #91 was squash merged to main `d00af6b4edc6cf7c9f1721153270e740cecc2cfad6a569da9ae7c00a57958967`; [post-main Actions 46896577979](https://github.com/NEPTUNEEDER/NEPTUNE/actions/runs/46896577979) passed both required jobs, and decoded native log contained `R259_NATIVE_DXIL_CI_PASS`, the scalar oracle, bad-argument and missing-DXIL negative markers. These hosted checks do not execute on a physical RTX 4060.
 
 The existing R240 GPU copy/fence fixture was rerun first and passed four 4096-byte readback cycles. It already subsumed the independent R238 copy fixture, so R238 was retained as an investigation branch rather than merged as duplicate code. R259 advances the first physical compute PSO and dispatch boundary; it does not connect to the `neptune-pe` runtime or translate an Xbox shader.
 
