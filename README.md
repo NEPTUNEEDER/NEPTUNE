@@ -12,6 +12,15 @@ GPU translation or gameplay.
 
 **development workspace, not a playable release.**
 
+**R277 CI root-event guard (2026-12-03, INTEGRATION):**
+R275 tests still accepted a missing or duplicated root YAML `on:` block
+because it looked only for indented push/PR triggers. Owner-local
+R277 test-first RED `R277_EVENT_ROOT_FAIL_OPEN` exit1; bounded
+one-root check and two synthetic negatives now GREEN
+`R277_EVENT_ROOT_NEGATIVES_PASS cases=2`. Both source-policy modes PASS.
+Exact new-source hosted PR-context CI remains BLOCKED pending evidence.
+GTA VI guest execution remains BLOCKED; gameplay/FPS/soak NOT TESTED.
+
 **R276 CI and DXIL integration (2026-12-03, EXPERIMENTAL):**
 R271 original content-keyed DXIL precompile and R272 fail-closed
 HLSL preprocessor input guard are reconciled with current main R273.

@@ -3,6 +3,17 @@
 Snapshot: 2026-12-02. Destination: NEPTUNEEDER/NEPTUNE. Default branch: main.
 Calendar deadline: UNKNOWN. No gameplay ETA is supported by current evidence.
 
+R277 (2026-12-03) CI root event-map negative mutation coverage:
+After R275 the native source-policy accepted `on:` removal and a
+second root `on:` block despite retaining textual push/PR markers.
+Owner-local test-first RED R277_EVENT_ROOT_FAIL_OPEN exit1, GREEN
+R277_EVENT_ROOT_NEGATIVES_PASS cases=2 with exact one-root-event
+guard. Source-policy SelfTest and RepoRoot exit0. Source commit
+312f2f11aa62531d4f849469f171802287f7eb3cec62bbe5bd1b2a32393c123b.
+Hosted CI on new source, required PR merge context and title boot
+are NOT TESTED/BLOCKED. No calendar ETA.
+
+
 R276 (2026-12-03) isolated integration onto main 85d8d45:
 R271 source-keyed DXIL cache + R272 fail-closed HLSL dependencies +
 R273 source-bound Windows CI + R275 main push/PR trigger negatives.
