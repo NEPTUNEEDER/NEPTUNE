@@ -602,3 +602,144 @@ fn r249_cli_has_live_unwind_metadata_and_removes_it_before_release() {
     assert_eq!(fs::read(&path).unwrap(), original, "R249_SOURCE_MUTATED");
     println!("R249_NATIVE_UNWIND_REGISTRATION_PASS");
 }
+
+// R250 independent Windows-host IAT fixture. Original bytes, never from a title.
+fn r250_win32_pe() -> Vec<u8> {
+    let mut b = original_pe();
+    b[0x490..0x4a1].fill(0);
+    b[0x490..0x49d].copy_from_slice(b"KERNEL32.DLL\0");
+    b[0x4d2..0x4e6].copy_from_slice(b"GetCurrentProcessId\0");
+    b
+}
+
+#[test]
+fn r250_native_win32_export_through_exact_synthetic_iat() {
+    let source = r250_win32_pe();
+    let preserved = source.clone();
+    let got = neptune_pe::host_export::run_verified_win32_import_pe(&source)
+        .expect("R250 fixed guest Win64 caller and OS export");
+    assert_eq!(
+        got.value,
+        std::process::id(),
+        "R250_WIN32_PID_FIRST_DIFFERENCE"
+    );
+    assert_eq!(got.code_before, PAGE_READWRITE);
+    assert_eq!(got.code_after, PAGE_EXECUTE_READ);
+    assert_eq!(got.data_after, PAGE_READWRITE);
+    assert!(got.bound_iat_nonzero && got.released);
+    assert!(got.unwind_registered && got.unwind_removed);
+    assert_eq!(source, preserved, "R250_SOURCE_MUTATED");
+    println!("R250_WIN32_HOST_IAT_NATIVE_PASS");
+}
+
+#[test]
+fn r250_unreviewed_module_symbol_thunk_and_code_never_execute() {
+    let original = r250_win32_pe();
+    for (location, value, name) in [
+        (0x490, b'X', "unreviewed-module"),
+        (0x4d2, b'X', "unreviewed-symbol"),
+        (0x400, 0u8, "wrong-iat"),
+        (0x4b0, 0u8, "wrong-lookup"),
+        (0x200 + 14, 0u8, "unreviewed-opcode"),
+        (0x5ff, 0xcc, "unreviewed-overlay-tail"),
+    ] {
+        let mut bad = original.clone();
+        bad[location] = value;
+        assert_ne!(bad, original, "R250_BAD_NEGATIVE_CASE {name}");
+        assert!(
+            neptune_pe::host_export::run_verified_win32_import_pe(&bad).is_err(),
+            "R250_UNREVIEWED_HOST_IMPORT_ACCEPTED {name}"
+        );
+    }
+    let mut larger = original.clone();
+    larger.push(0);
+    assert!(neptune_pe::host_export::run_verified_win32_import_pe(&larger).is_err());
+    assert!(neptune_pe::host_export::run_verified_win32_import_pe(&original_pe()).is_err());
+    println!("R250_HOST_IMPORT_MUTANTS_REJECTED cases=8");
+}
+
+#[test]
+fn r250_cli_calls_known_win32_export_and_rejects_other_binaries() {
+    use std::{
+        fs,
+        process::{Command, Stdio},
+        time::SystemTime,
+    };
+    let nonce = SystemTime::now()
+        .duration_since(SystemTime::UNIX_EPOCH)
+        .unwrap()
+        .as_nanos();
+    let path = std::env::temp_dir().join(format!(
+        "neptune-r250-host-{}-{nonce}.pe",
+        std::process::id()
+    ));
+    struct Scratch(std::path::PathBuf);
+    impl Drop for Scratch {
+        fn drop(&mut self) {
+            let _ = fs::remove_file(&self.0);
+        }
+    }
+    let _scratch = Scratch(path.clone());
+    let original = r250_win32_pe();
+    {
+        use std::io::Write;
+        let mut file = fs::OpenOptions::new()
+            .create_new(true)
+            .write(true)
+            .open(&path)
+            .unwrap();
+        file.write_all(&original).unwrap();
+    }
+    let cli = env!("CARGO_BIN_EXE_neptune-pe");
+    let child = Command::new(cli)
+        .arg("run-win32-import-verified")
+        .arg(&path)
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .unwrap();
+    let expected_pid = child.id();
+    let output = child.wait_with_output().unwrap();
+    assert_eq!(
+        output.status.code(),
+        Some(0),
+        "R250_WIN32_CHILD_FAIL: {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let printed = String::from_utf8_lossy(&output.stdout);
+    assert!(
+        printed.contains(&format!("R250_WIN32_IAT_IMPORT_PASS pid={expected_pid} ")) &&
+        printed.contains("code_before=4 code_after=32 data_after=4 bound_iat=true released=true unwind_registered=true unwind_removed=true"),
+        "R250_NATIVE_IAT_FIRST_DIFFERENCE: {printed}"
+    );
+    assert_eq!(
+        fs::read(&path).unwrap(),
+        original,
+        "R250_NATIVE_INPUT_MUTATED"
+    );
+
+    let unrelated = Command::new(cli)
+        .arg("run-win32-import-verified")
+        .arg(cli)
+        .output()
+        .unwrap();
+    assert_eq!(unrelated.status.code(), Some(2));
+    assert!(
+        String::from_utf8_lossy(&unrelated.stderr)
+            .contains("R250_UNSUPPORTED_SOURCE_LENGTH_NO_EXECUTION")
+    );
+
+    let mut bad = original.clone();
+    bad[0x4d2] = b'X';
+    fs::write(&path, &bad).unwrap();
+    let rejected = Command::new(cli)
+        .arg("run-win32-import-verified")
+        .arg(&path)
+        .output()
+        .unwrap();
+    assert_eq!(rejected.status.code(), Some(2));
+    assert!(
+        String::from_utf8_lossy(&rejected.stderr).contains("R250_UNREVIEWED_IMPORT_NO_EXECUTION")
+    );
+    println!("R250_WIN32_HOST_IAT_CLI_PASS positives=1 negatives=2");
+}
