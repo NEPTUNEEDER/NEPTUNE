@@ -47,6 +47,9 @@ function Assert-NativeCi([string]$Workflow) {
     }
     # Static fail-closed contract. Execution is checked by a separate required CI job.
     $required = @(
+        '(?m)^      - name: R250 native Win64 virtual unwind and SDK layout oracle$',
+        '(?m)^          \$layout = @\(& pwsh -NoProfile -NonInteractive -File \./tests/r250-win64-context-layout\.ps1 -RepoRoot \$env:GITHUB_WORKSPACE\)$',
+        '(?m)^          \$native = @\(& cargo\.exe test --locked --offline --test import_bridge r250_cli_reconstructs_native_prolog_body_and_epilog -- --nocapture --test-threads=1\)$',
         '(?m)^  windows-native:$',
         '(?m)^    needs: publication-policy$'
         '(?m)^    runs-on: windows-2022$'
@@ -98,6 +101,8 @@ function Assert-NativeCi([string]$Workflow) {
         @{ Name = 'R236 native DXGI budget ABI selftest'; Run = '          $observedDxgi = @(& pwsh -NoProfile -NonInteractive -File ./tests/r236-dxgi-budget.ps1 -RepoRoot $env:GITHUB_WORKSPACE)' }
         @{ Name = 'R237 changing DXGI budget admission differential'; Run = '          $dynamicResults = @(& cargo.exe test --locked --offline --test dxgi_admission -- --nocapture --test-threads=1)' }
         @{ Name = 'R240 native D3D12 copy fence selftest'; Run = '          $d3d12Results = @(& pwsh -NoProfile -NonInteractive -File ./tests/r240-d3d12-lifetime.ps1 -RepoRoot $env:GITHUB_WORKSPACE)' }
+        @{ Name = 'R250 native Win64 virtual unwind and SDK layout oracle'; Run = '          $layout = @(& pwsh -NoProfile -NonInteractive -File ./tests/r250-win64-context-layout.ps1 -RepoRoot $env:GITHUB_WORKSPACE)' }
+        @{ Name = 'R250 native Win64 virtual unwind and SDK layout oracle'; Run = '          $native = @(& cargo.exe test --locked --offline --test import_bridge r250_cli_reconstructs_native_prolog_body_and_epilog -- --nocapture --test-threads=1)' }
     )) {
         $stepPattern = '(?ms)^      - name: ' + [regex]::Escape($gate.Name) + '\n.*?(?=^      - name:|\z)'
         $step = [regex]::Match($nativeJob.Value, $stepPattern)
@@ -166,6 +171,11 @@ function Assert-NativeCi([string]$Workflow) {
     $fenceMarker = '              ''R244_FAIL_CLOSED_DIFFERENTIAL_PASS negatives=4 positive=1'','
     if (-not $fenceStep.Success -or -not @($fenceStep.Value.Split([char]10) | Where-Object { $_ -ceq $fenceMarker }).Count) {
         throw 'R244_FAIL_CLOSED_MARKER_NOT_BOUND_TO_NATIVE_GATE'
+    }
+    $r250Step = [regex]::Match($nativeJob.Value, '(?ms)^      - name: R250 native Win64 virtual unwind and SDK layout oracle\n.*?(?=^      - name:|\z)')
+    if (-not $r250Step.Success -or
+        $r250Step.Value -cnotmatch "(?m)^          Write-Output 'R250_NATIVE_UNWIND_CI_PASS'$") {
+        throw 'R250_NATIVE_WITNESS_NOT_BOUND_TO_STEP'
     }
 }
 if ($SelfTest) {
@@ -256,6 +266,13 @@ if ($SelfTest) {
         '              ''R244_FAIL_CLOSED_DIFFERENTIAL_PASS negatives=4 positive=1'','
         '              ''R240_NATIVE_D3D12_CI_SELFTEST_PASS'''
         '          )'
+        '      - name: R250 native Win64 virtual unwind and SDK layout oracle'
+        '        shell: pwsh'
+        '        run: |'
+        '          $ErrorActionPreference = ''Stop'''
+        '          $layout = @(& pwsh -NoProfile -NonInteractive -File ./tests/r250-win64-context-layout.ps1 -RepoRoot $env:GITHUB_WORKSPACE)'
+        '          $native = @(& cargo.exe test --locked --offline --test import_bridge r250_cli_reconstructs_native_prolog_body_and_epilog -- --nocapture --test-threads=1)'
+        '          Write-Output ''R250_NATIVE_UNWIND_CI_PASS'''
     ) -join [Environment]::NewLine
     Assert-NativeCi $nativeFixture
     foreach ($drop in @('    needs: publication-policy', '      - name: Native Rust regression tests', '      - name: Cross-format Git blob SHA-1 and SHA-256', '      - name: R228 bounded native import scan', '      - name: Native executable positive and negative', '      - name: R222 native Windows import TLS differential', '          $observed = @(& $script -RepoRoot $env:GITHUB_WORKSPACE)', '      - name: R230 native x64 machine code differential', '          $entryResults = @(& cargo.exe test --locked --offline --test native_entry -- --nocapture --test-threads=1)', '      - name: R233 fixed synthetic PE entry differential', '          $mappedResults = @(& cargo.exe test --locked --offline --test mapped_entry -- --nocapture --test-threads=1)', '      - name: R234 fixed Win64 synthetic IAT callback differential', '          $bridgeResults = @(& cargo.exe test --locked --offline --test import_bridge -- --nocapture --test-threads=1)', '      - name: R235 bounded host work budget differential', '          $budgetResults = @(& cargo.exe test --locked --offline --test work_budget -- --nocapture --test-threads=1)')) {
@@ -368,6 +385,33 @@ if ($SelfTest) {
     try { Assert-NativeCi $skipped } catch { $caught = $true }
     if (-not $caught) { throw 'R240_SKIPPED_NATIVE_GATE_ACCEPTED' }
     Write-Output 'R240_NATIVE_CI_CONTRACT_NEGATIVES_PASS cases=4'
+    # R250 RED: removing, relocating or disabling the SDK/Rust oracle
+    # must make publication policy reject the workflow.
+    $r250Step = '      - name: R250 native Win64 virtual unwind and SDK layout oracle'
+    $r250Layout = '          $layout = @(& pwsh -NoProfile -NonInteractive -File ./tests/r250-win64-context-layout.ps1 -RepoRoot $env:GITHUB_WORKSPACE)'
+    $r250Rust = '          $native = @(& cargo.exe test --locked --offline --test import_bridge r250_cli_reconstructs_native_prolog_body_and_epilog -- --nocapture --test-threads=1)'
+    foreach ($drop in @($r250Step, $r250Layout, $r250Rust)) {
+        $mutant = $nativeFixture.Replace($drop, '')
+        $caught = $false
+        try { Assert-NativeCi $mutant } catch { $caught = $true }
+        if (-not $caught) { throw ('R250_MISSING_NATIVE_GATE_ACCEPTED ' + $drop) }
+    }
+    $moved = $nativeFixture.Replace($r250Layout, '')
+    $moved = $moved.Replace('      - name: Rust format', ($r250Layout + [Environment]::NewLine + '      - name: Rust format'))
+    $caught = $false
+    try { Assert-NativeCi $moved } catch { $caught = $true }
+    if (-not $caught) { throw 'R250_MISPLACED_NATIVE_GATE_ACCEPTED' }
+    $skipped = $nativeFixture.Replace($r250Step, ($r250Step + [Environment]::NewLine + '        if: false'))
+    $caught = $false
+    try { Assert-NativeCi $skipped } catch { $caught = $true }
+    if (-not $caught) { throw 'R250_SKIPPED_NATIVE_GATE_ACCEPTED' }
+    $r250Marker = "          Write-Output 'R250_NATIVE_UNWIND_CI_PASS'"
+    $withoutMarker = $nativeFixture.Replace($r250Marker, '')
+    if ($withoutMarker -ceq $nativeFixture) { throw 'R250_MARKER_FIXTURE_MISSING' }
+    $caught = $false
+    try { Assert-NativeCi $withoutMarker } catch { $caught = $true }
+    if (-not $caught) { throw 'R250_NATIVE_WITNESS_REMOVAL_ACCEPTED' }
+    Write-Output 'R250_NATIVE_CI_CONTRACT_NEGATIVES_PASS cases=6'
     # R242 test-first: static native CI gates must reject PowerShell early success
     # even when the required command remains as source text in its named step.
     $r242Transfers = @(
