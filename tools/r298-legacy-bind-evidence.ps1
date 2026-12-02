@@ -9,6 +9,25 @@ param(
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+# Bind the exact bytes consumed by the parser to the caller's SHA-256.
+# Two disk hashes alone do not catch a temporary replacement during ReadAllBytes.
+function Assert-R299PinnedBytes([byte[]]$Bytes, [string]$Before, [string]$Expected) {
+    if ($null -eq $Bytes -or $Bytes.Length -le 0 -or $Bytes.Length -gt 1048576) {
+        throw 'R299_SNAPSHOT_LENGTH_REJECTED'
+    }
+    $hasher = [Security.Cryptography.SHA256]::Create()
+    try {
+        $digest = [BitConverter]::ToString($hasher.ComputeHash($Bytes)).Replace('-', '')
+    } finally {
+        $hasher.Dispose()
+    }
+    if ($digest -cne $Before.ToUpperInvariant() -or
+        $digest -cne $Expected.ToUpperInvariant()) {
+        throw 'R299_PARSED_BYTES_HASH_MISMATCH'
+    }
+    return $digest
+}
+
 function Assert-R298Binding([string]$Transcript) {
     $lines = @($Transcript -split "`r?`n")
     $seen = 0
@@ -72,6 +91,29 @@ if ($SelfTest) {
         ($base -replace '1 hle', '999999999999999999999999999 hle')
         ('not executing (pass --execute to start the title)')
     )
+    # R299 negative: the parser input must match the hash-pinned byte snapshot.
+    # Disk hashes before and after a read cannot prove what bytes were read.
+    $raw = [Text.Encoding]::UTF8.GetBytes($base)
+    $hasher = [Security.Cryptography.SHA256]::Create()
+    try {
+        $pinned = [BitConverter]::ToString($hasher.ComputeHash($raw)).Replace('-', '')
+    } finally {
+        $hasher.Dispose()
+    }
+    if ((Assert-R299PinnedBytes $raw $pinned $pinned) -cne $pinned) {
+        throw 'R299_POSITIVE_BYTE_SNAPSHOT_FAILED'
+    }
+    $forged = [byte[]]$raw.Clone()
+    $forged[0] = 88
+    $rejected = $false
+    try { $null = Assert-R299PinnedBytes $forged $pinned $pinned }
+    catch { $rejected = $true }
+    if (-not $rejected) { throw 'R299_TRANSIENT_BYTES_ACCEPTED' }
+    $rejected = $false
+    try { $null = Assert-R299PinnedBytes $raw ('0' * 64) $pinned }
+    catch { $rejected = $true }
+    if (-not $rejected) { throw 'R299_PREHASH_DRIFT_ACCEPTED' }
+    Write-Output 'R299_PINNED_READ_NEGATIVES_PASS cases=2'
     $n = 0
     foreach ($candidate in $bad) {
         $rejected = $false
@@ -100,6 +142,7 @@ if ($before -cne $ExpectedLogSha256.ToUpperInvariant()) {
     throw 'R298_LOG_HASH_MISMATCH'
 }
 $bytes = [IO.File]::ReadAllBytes($leaf.FullName)
+$readSha = Assert-R299PinnedBytes $bytes $before $ExpectedLogSha256
 $strict = New-Object System.Text.UTF8Encoding($false, $true)
 $report = Assert-R298Binding ($strict.GetString($bytes))
 $after = (Get-FileHash -LiteralPath $leaf.FullName -Algorithm SHA256).Hash

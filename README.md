@@ -10,6 +10,22 @@ runtime. Historical NEPTUNE/VIctory work is retained for architectural
 reference; historical guest execution does not prove current-main boot,
 GPU translation or gameplay.
 
+**R299 owner Windows bind-byte integrity (2026-12-03, INTEGRATION):**
+The existing R298 read-only classifier now SHA-256 hashes the **exact
+byte array parsed** and matches both the prior disk digest and the owner's
+expected digest; before/after disk hashes alone could not prove that
+identity. On Windows PowerShell 5.1 the test-first RED exited 1 (missing
+helper); fixed GREEN exited 0 with 2 new mutation negatives, 6 existing
+negatives and the existing positive. The private pinned owner transcript
+then passed with 5 images / 134 HLE / 718 host / 72 title / 0 missing.
+A fresh legacy native bind-only replay also exited 0 with unchanged
+runner/title SHA-256. Guest entry, gameplay, FPS, graphics and long title
+soak remain NOT TESTED. Process-session root authority denied the
+unbounded launch path; no permission bypass or timeout-induced game kill
+was attempted. Current `main` is still the small `neptune-pe`, not the
+legacy full runtime.
+[Reproduce and rollback](docs/R299-PARSED-BIND-BYTE-IDENTITY.md).
+
 **R298 legacy full-runtime bind evidence (2026-12-03, owner Windows):**
 The owner retains a complete 9-crate Victory-derived NEPTUNE runtime in a
 separate source checkout. A fresh Rust 1.100 release build at original clean

@@ -1,6 +1,20 @@
 # NEPTUNE — Evidence-gated engineering timeline
 
 Snapshot: 2026-12-03. Destination: NEPTUNEEDER/NEPTUNE. Default branch: main.
+R299 (2026-12-03): exact parsed-byte identity for owner bind-only
+evidence. Test-first RED d67acb4 on owner WinPS5.1 exit1
+(Assert-R299PinnedBytes absent). Fix 0a37395 owner GREEN exit0
+on SHA256 586C9DD1DA63EAB9FB0BFBD1564BFB9F808BC7DC53FD1C53DBA07A8D4C2DEB7A.
+Eight synthetic negatives total and existing positive PASS.
+Original owner-private transcript SHA256 71074FA22BA2237D53DC28C503E8028E8127CD821D14F709EF90D06D57CA62D4
+classified PASS after fix, 5 images / 134 HLE / 718 host /
+72 title / 0 missing. Fresh owner title bind-only replay exit0,
+unmodified runner and title SHA256. Process session refused local_d
+and projects roots; no guest execution. GAME boot BLOCKED; FPS,
+gameplay and long title soak NOT TESTED. Final PR-head hosted CI
+required before merge. No calendar ETA supported.
+[Evidence](R299-PARSED-BIND-BYTE-IDENTITY.md).
+
 R298 (2026-12-03): owner Windows native full legacy loader bind.
 Clean historical source HEAD a4d6749a, Rust 1.100, offline release build
 PASS; 9,110,016-byte victory.exe SHA256 DE460C1F561D644F...
