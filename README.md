@@ -13,6 +13,17 @@ GPU translation or gameplay.
 **development workspace, not a playable release.**
 
 
+**R293 FPSBox chronological frame history (2026-12-03, EXPERIMENTAL):**
+`FrameRing::copy_recent_into` copies the newest bounded frame intervals in
+oldest-to-newest order into a caller-owned buffer, including 4096-slot
+wraparound. No heap allocation, sorting or GPU call in this readout.
+Deterministic tests check empty, truncation, reset and 8449-event scalar
+differential. Tests were committed before the fix; pre-fix RED NOT OBSERVED.
+Final-head hosted CI is required. This is a graph-data substrate, not an
+overlay or source of actual Present samples. Game boot BLOCKED; FPS/title
+soak NOT TESTED.
+[Code, test scope and rollback](docs/R293-FPSBOX-CHRONOLOGICAL.md).
+
 **R292 FPSBox bounded frame telemetry (2026-12-03, EXPERIMENTAL):**
 An original fixed-capacity 4096 x u32 frame interval ring is present in
 src/frame_timing.rs. It records O(1) with no heap allocation; an on-demand
