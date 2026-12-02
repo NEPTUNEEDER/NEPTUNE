@@ -227,6 +227,13 @@ pub struct ImportSymbolCounts {
     pub ordinal: usize,
 }
 
+/// A name-only candidate is NOT a resolved guest service or valid Xbox ABI.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct FirstHopCoverage {
+    pub imports: ImportSymbolCounts,
+    pub host_candidates: usize,
+}
+
 const MAX_THUNKS_PER_MODULE: usize = 4096;
 const MAX_TOTAL_SYMBOLS: usize = 8192;
 const MAX_SYMBOL_NAME: usize = 256;
@@ -237,9 +244,9 @@ fn valid_symbol_name<R: Read + Seek>(
     image_size: u32,
     sections: &[Section],
     name_rva: u32,
-) -> Result<String, InspectError> {
-    // Only the current validated symbol is retained. No import-name vector.
-    let mut ascii = String::new();
+) -> Result<([u8; MAX_SYMBOL_NAME], usize), InspectError> {
+    // Stack-backed per-symbol ASCII. No symbol heap allocation or retained list.
+    let mut ascii = [0u8; MAX_SYMBOL_NAME];
     for i in 0..MAX_SYMBOL_NAME {
         let rva = name_rva
             .checked_add(i as u32)
@@ -257,13 +264,13 @@ fn valid_symbol_name<R: Read + Seek>(
             return if i == 0 {
                 Err(malformed("empty import symbol name"))
             } else {
-                Ok(ascii)
+                Ok((ascii, i))
             };
         }
         if !(0x21..=0x7e).contains(&byte[0]) {
             return Err(malformed("invalid import symbol name"));
         }
-        ascii.push(char::from(byte[0]));
+        ascii[i] = byte[0];
     }
     Err(malformed("unterminated import symbol name"))
 }
@@ -275,7 +282,7 @@ pub(crate) enum ImportIdentity<'a> {
     Ordinal(u16),
 }
 
-/// Stream validated import identities with at most one transient symbol String.
+/// Stream validated import identities with one fixed stack-backed symbol buffer.
 /// Only a successful complete scan is a publishable contract observation.
 pub(crate) fn scan_import_symbols_with<R, F>(
     reader: &mut R,
@@ -416,10 +423,14 @@ where
                 let name_rva = symbol_rva
                     .checked_add(2)
                     .ok_or_else(|| malformed("import symbol name RVA overflow"))?;
-                let name =
+                let (name, length) =
                     valid_symbol_name(reader, file_size, info.image_size, &sections, name_rva)?;
                 summary.named += 1;
-                visitor(module, index, module_name, ImportIdentity::Name(&name));
+                // SAFETY: valid_symbol_name admits only printable single-byte ASCII.
+                // UTF-8 validation remains explicit instead of using unchecked conversion.
+                let name = std::str::from_utf8(&name[..length])
+                    .map_err(|_| malformed("invalid import symbol name"))?;
+                visitor(module, index, module_name, ImportIdentity::Name(name));
             }
         }
         if !terminated {
@@ -427,6 +438,27 @@ where
         }
     }
     Ok(summary)
+}
+
+/// R253 team first-hop view uses this same scanner instead of a second
+/// descriptor/thunk traversal. Only a literal name/module match is counted.
+pub fn scan_first_hop_coverage<R: Read + Seek>(
+    reader: &mut R,
+    file_size: u64,
+) -> Result<FirstHopCoverage, InspectError> {
+    let mut host_candidates = 0;
+    let imports = scan_import_symbols_with(reader, file_size, |_, _, module, identity| {
+        if let ImportIdentity::Name(name) = identity
+            && module.eq_ignore_ascii_case("kernel32.dll")
+            && matches!(name, "GetCurrentProcessId" | "GetCurrentThreadId")
+        {
+            host_candidates += 1;
+        }
+    })?;
+    Ok(FirstHopCoverage {
+        imports,
+        host_candidates,
+    })
 }
 
 /// Read-only bounded import thunk classification for unbound PE32+ imports.

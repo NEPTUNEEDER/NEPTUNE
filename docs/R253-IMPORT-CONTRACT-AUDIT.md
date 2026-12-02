@@ -165,3 +165,52 @@ r222-loader.log, r250-context.log, r240-physical.log
 
 Read-only module and contract classification is not a guest entry attempt.
 The accepted synthetic Win64 original fixtures are not title compatibility.
+
+
+## Final concurrent R253 reconciliation on owner Windows
+
+Concurrent team main 93404fbf18d7010ca8e7a273297dbd944809734f2f353f77d732d8f0aa08541c
+contains the original first-hop coverage CLI, fail-closed native CI step,
+tests, README and docs. Team R253 and contract-gap R253 now use ONE
+R228/R246 bounded descriptor+thunk scanner, without a second traversal
+implementation. The only transient name storage is a fixed stack
+array of 256 bytes. Both CLI modes redact names and report BLOCKED.
+
+The conflict-aware merge initially caused source-policy -RepoRoot to
+reject Git index stage-1 entries:
+R211_UNSUPPORTED_GIT_ENTRY. This is a correct CI fail-closed behavior,
+NOT an import parser defect. After resolving three conflict paths and
+staging the source, source-policy SelfTest and RepoRoot both returned 0.
+
+Combined exact-owner fixture evidence:
+- Team R253 first-hop positive/negative tests 9/9 PASS
+- R253 contract-gap tests 7/7 PASS, then an additional shared-parser
+  positive/late-invalid-ordinal differential test PASS
+- Combined original Win64 bridge and R251 title preflight still PASS
+- Full locked/offline Rust, fmt, strict Clippy, source policy, build PASS
+- Native R222 DLL/TLS/forwarder, R250 CONTEXT oracle/mutant PASS
+- Owner RTX4060 D3D12 R240 fence/readback/resource release PASS
+
+Original private GAME read-only outputs after reconciliation:
+R253_IMPORT_MODULES=68
+R253_IMPORT_NAMED=563
+R253_IMPORT_ORDINAL=24
+R253_HOST_CANDIDATES=0
+R253_TITLE_IMPORTS_VERIFIED=0
+R253_TITLE_EXECUTED=0
+R253_BOOT_GATE=BLOCKED
+contract_modules 68
+contract_named 563
+contract_ordinal 24
+contract_recognized_win32_u32_void 0
+contract_first_gap module=0 thunk=0 reason=unsupported-module
+contract_boot_gate BLOCKED
+contract_title_executed 0
+
+New original NEPTUNE CLI SHA-256:
+CC52FA8B49F0B54D0B3EDE2E0729DE0C4142F970E304FFEF18A2F38871B85E2B
+Game original SHA-256 and CLI SHA-256 before/after MATCHED.
+No game/title code executed. No load/host mapping or gameplay tested.
+
+Rollback: revert this final integration commit on a separate branch and
+rerun native source-bound CI. Never reset R50/GAME/team worktrees.

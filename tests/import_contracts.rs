@@ -254,3 +254,56 @@ fn r253_absent_import_directory_also_blocks_entry() {
     assert!(text.contains("contract_boot_gate BLOCKED"));
     println!("R253_EMPTY_IMPORT_TABLE_NO_BOOT_WITNESS_PASS");
 }
+
+#[test]
+fn r253_shared_parser_first_hop_and_contracts_agree_and_fail_closed() {
+    let source = fixture();
+    let file = TempInput::new(&source);
+    let run = |command: &str| {
+        Command::new(env!("CARGO_BIN_EXE_neptune-pe"))
+            .arg(command)
+            .arg(&file.0)
+            .output()
+            .unwrap()
+    };
+    let hop = run("first-hop");
+    let contracts = run("contracts");
+    assert_eq!(hop.status.code(), Some(0));
+    assert_eq!(contracts.status.code(), Some(0));
+    let a = String::from_utf8_lossy(&hop.stdout);
+    let b = String::from_utf8_lossy(&contracts.stdout);
+    for mark in [
+        "R253_IMPORT_MODULES=2",
+        "R253_IMPORT_NAMED=1",
+        "R253_IMPORT_ORDINAL=1",
+        "R253_HOST_CANDIDATES=1",
+        "R253_TITLE_IMPORTS_VERIFIED=0",
+        "R253_BOOT_GATE=BLOCKED",
+    ] {
+        assert!(a.lines().any(|line| line == mark), "missing {mark}: {a}");
+    }
+    for mark in [
+        "contract_modules 2",
+        "contract_named 1",
+        "contract_ordinal 1",
+        "contract_recognized_win32_u32_void 1",
+        "contract_first_gap module=1 thunk=0 reason=unsupported-ordinal",
+        "contract_boot_gate BLOCKED",
+    ] {
+        assert!(b.lines().any(|line| line == mark), "missing {mark}: {b}");
+    }
+    assert_eq!(fs::read(&file.0).unwrap(), source);
+
+    let mut bad = source;
+    put64(&mut bad, 0x2b0, (1u64 << 63) | (1u64 << 32) | 7);
+    put64(&mut bad, 0x2e0, (1u64 << 63) | (1u64 << 32) | 7);
+    fs::write(&file.0, &bad).unwrap();
+    let hop = run("first-hop");
+    let contract = run("contracts");
+    assert_eq!(hop.status.code(), Some(2));
+    assert_eq!(contract.status.code(), Some(2));
+    assert!(!String::from_utf8_lossy(&hop.stdout).contains("R253_IMPORT_MODULES="));
+    assert!(!String::from_utf8_lossy(&contract.stdout).contains("contract_modules"));
+    assert_eq!(fs::read(&file.0).unwrap(), bad);
+    println!("R253_SHARED_PARSER_DIFFERENTIAL_PASS positives=2 negatives=2");
+}
