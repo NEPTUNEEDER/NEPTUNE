@@ -39,6 +39,40 @@ R259 physical RTX 4060: adapter 10de:2882, DXIL compute PSO created, fence compl
 Full Rust: 219 passed / 0 failed / 5 ignored, 30 test summaries, exit 0. Rustfmt, strict Clippy and source-policy SelfTest / RepoRoot exit 0.
 No measured FPS, title frames or game-long-soak evidence.
 
+## R272 consecutive physical GPU repeat
+
+The owner executed 16 serial fresh native R259 process invocations on
+DESKTOP-VI6B955 using RTX 4060 (adapter 10de:2882) and this R272 source.
+Each invocation required cache HIT, SHA-verified cache consumption,
+scalar oracle (256 words), physical DXIL compute PSO, GPU fence completion,
+256-word GPU readback oracle, exact adapter ID and owned scratch cleanup.
+No native child failed. The outer PowerShell harness exited 0.
+
+```text
+R272_GPU_REPEAT_PASS iteration=1 ms=2993.6
+R272_GPU_REPEAT_PASS iteration=2 ms=2809.7
+R272_GPU_REPEAT_PASS iteration=3 ms=2821.2
+R272_GPU_REPEAT_PASS iteration=4 ms=2645.8
+R272_GPU_REPEAT_PASS iteration=5 ms=2746.5
+R272_GPU_REPEAT_PASS iteration=6 ms=2973.9
+R272_GPU_REPEAT_PASS iteration=7 ms=2889.6
+R272_GPU_REPEAT_PASS iteration=8 ms=2956.7
+R272_GPU_REPEAT_PASS iteration=9 ms=2920.6
+R272_GPU_REPEAT_PASS iteration=10 ms=2907.6
+R272_GPU_REPEAT_PASS iteration=11 ms=2700.7
+R272_GPU_REPEAT_PASS iteration=12 ms=2812.8
+R272_GPU_REPEAT_PASS iteration=13 ms=2648.8
+R272_GPU_REPEAT_PASS iteration=14 ms=2697.8
+R272_GPU_REPEAT_PASS iteration=15 ms=2665
+R272_GPU_REPEAT_PASS iteration=16 ms=2796.8
+R272_GPU_REPEAT_SUMMARY_PASS count=16 p50_ms=2809.7 p95_ms=2993.6 total_ms=44987.3
+```
+
+The measurements are end-to-end native fixture wall-clock process times
+including shell startup and native compilation, not GPU-only execution
+time, frame time, FPS, title boot or game soak. The 16-round sample is not
+evidence of a long-session renderer. No resident game GPU memory was used.
+
 ## Remaining boundary and rollback
 
 A verified transitive dependency graph is required before allowing `#include`, macro/preprocessor directives, or general game shader packs. The after-compile hash check catches observed source changes but cannot exclude an adversarial change-and-restore ABA during compilation. Do not call this a cryptographically authenticated cache or driver PSO cache.
