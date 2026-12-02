@@ -113,3 +113,67 @@ fn r292_extreme_duration_does_not_overflow_or_allocate() {
     // The production sample path stores only a fixed array plus indices.
     assert!(std::mem::size_of::<FrameRing>() <= 17_000);
 }
+
+
+#[test]
+fn r293_chronological_readout_empty_partial_and_reset() {
+    let mut ring = FrameRing::new();
+    let mut output = [u32::MAX; 8];
+    assert_eq!(ring.copy_recent_into(&mut output), 0);
+    assert_eq!(output, [u32::MAX; 8]);
+    assert_eq!(ring.copy_recent_into(&mut []), 0);
+
+    for us in [11, 22, 33, 44, 55] {
+        ring.record(us).unwrap();
+    }
+    assert_eq!(ring.copy_recent_into(&mut output[..3]), 3);
+    assert_eq!(&output[..3], &[33, 44, 55]);
+    assert_eq!(&output[3..], &[u32::MAX; 5]);
+    assert_eq!(ring.copy_recent_into(&mut output), 5);
+    assert_eq!(&output[..5], &[11, 22, 33, 44, 55]);
+    assert_eq!(&output[5..], &[u32::MAX; 3]);
+
+    let before = ring.snapshot().unwrap();
+    assert_eq!(ring.copy_recent_into(&mut []), 0);
+    assert_eq!(ring.record(0), Err(SampleError::ZeroInterval));
+    assert_eq!(ring.snapshot(), Some(before));
+
+    ring.reset();
+    assert_eq!(ring.copy_recent_into(&mut output), 0);
+    ring.record(77).unwrap();
+    assert_eq!(ring.copy_recent_into(&mut output), 1);
+    assert_eq!(output[0], 77);
+    println!("R293_FPSBOX_ORDERED_WINDOW_PASS empty=1 partial=1 reset=1");
+}
+
+#[test]
+fn r293_chronological_readout_wraparound_scalar_differential() {
+    let mut ring = FrameRing::new();
+    let mut history = std::collections::VecDeque::<u32>::new();
+    let total = FRAME_CAPACITY * 2 + 257;
+    for i in 0..total {
+        let sample = (i as u32).wrapping_mul(37).wrapping_add(1);
+        ring.record(sample).unwrap();
+        history.push_back(sample);
+        if history.len() > FRAME_CAPACITY {
+            history.pop_front();
+        }
+    }
+    let expected: Vec<u32> = history.iter().copied().collect();
+    let mut all = [0u32; FRAME_CAPACITY];
+    assert_eq!(ring.copy_recent_into(&mut all), FRAME_CAPACITY);
+    assert_eq!(all.as_slice(), expected.as_slice());
+    for window in [1, 2, 7, 64, 1024, FRAME_CAPACITY - 1, FRAME_CAPACITY] {
+        let mut output = vec![u32::MAX; window + 1];
+        let copied = ring.copy_recent_into(&mut output[..window]);
+        assert_eq!(copied, window);
+        assert_eq!(
+            &output[..window],
+            &expected[FRAME_CAPACITY - window..],
+            "R293_FIRST_DIFFERENCE_WINDOW={window}"
+        );
+        assert_eq!(output[window], u32::MAX, "R293_DESTINATION_OVERWRITE");
+    }
+    assert_eq!(ring.snapshot().unwrap().samples, FRAME_CAPACITY);
+    println!("R293_FPSBOX_WRAP_SCALAR_PASS events={total} windows=7");
+}
