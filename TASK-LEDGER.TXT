@@ -690,3 +690,23 @@ Rollback: revert scoped R290 implementation and CI commits from clean main;
   preserve GAME, refs, logs, R50 and all historical rollback points.
 Execution Receipts: local commands, raw log and hashes above. Hosted PR/main
   CI PENDING at this snapshot; signed receipt NOT GENERATED.
+
+R290 GitHub Verification Addendum (2026-12-03):
+- Clean documentation commit head 30069dbfcc6aea0af1bb963676cab8bec7c60ceda74e93b5485a750e9c4f0833.
+- Final clean-head local cargo test --workspace --locked --offline --
+  --test-threads=1: PASS 251, FAIL 0, ignored 5, 32 result summaries.
+  Raw log C:\Users\DEADBYTE\AppData\Local\Temp\NEPTUNE-R290-final-fulltest-20261203.txt
+  SHA-256 96CB19F2AC00A63FE86CE5DDE8960F068DE6111494911907051C97B359F6CAF3.
+- PR #156 pull_request Actions 46964315746 on exact 30069db:
+  publication-policy SUCCESS; windows-native SUCCESS. Hosted output includes
+  R290_NATIVE_PROCESS_HANDLE_ROUNDTRIP_PASS,
+  R290_PROCESS_HANDLE_NEGATIVES_PASS mutants=5,
+  R290_PROCESS_HANDLE_LIFETIMES_PASS serial=128 parallel=128, and
+  R290_PROCESS_HANDLE_NATIVE_CI_PASS cases=3.
+- PR #156 squash merge/main readback:
+  b238d146ae4e9682560b079a2999ac8da56419a3d55f8c30bf3ea27866d3eb01.
+- Independent main push Actions 46964961211 on exact b238d14:
+  publication-policy SUCCESS; windows-native SUCCESS.
+- GAME SHA-256 after merge still
+  E95020B2FA4A721DB3DF59FDECF75621730AC559D8835252F6C3B658D5A08993.
+- This is a remote execution receipt; signed receipt NOT GENERATED.
