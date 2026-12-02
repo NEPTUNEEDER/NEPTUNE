@@ -237,7 +237,9 @@ fn valid_symbol_name<R: Read + Seek>(
     image_size: u32,
     sections: &[Section],
     name_rva: u32,
-) -> Result<(), InspectError> {
+) -> Result<String, InspectError> {
+    // Only the current validated symbol is retained. No import-name vector.
+    let mut ascii = String::new();
     for i in 0..MAX_SYMBOL_NAME {
         let rva = name_rva
             .checked_add(i as u32)
@@ -255,22 +257,35 @@ fn valid_symbol_name<R: Read + Seek>(
             return if i == 0 {
                 Err(malformed("empty import symbol name"))
             } else {
-                Ok(())
+                Ok(ascii)
             };
         }
         if !(0x21..=0x7e).contains(&byte[0]) {
             return Err(malformed("invalid import symbol name"));
         }
+        ascii.push(char::from(byte[0]));
     }
     Err(malformed("unterminated import symbol name"))
 }
 
-/// Read-only bounded import thunk classification for unbound PE32+ imports.
-/// A positive result is a metadata observation, NOT export resolution or boot.
-pub fn scan_import_symbols<R: Read + Seek>(
+/// Validated import borrowed only until the next callback.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum ImportIdentity<'a> {
+    Name(&'a str),
+    Ordinal(u16),
+}
+
+/// Stream validated import identities with at most one transient symbol String.
+/// Only a successful complete scan is a publishable contract observation.
+pub(crate) fn scan_import_symbols_with<R, F>(
     reader: &mut R,
     file_size: u64,
-) -> Result<ImportSymbolCounts, InspectError> {
+    mut visitor: F,
+) -> Result<ImportSymbolCounts, InspectError>
+where
+    R: Read + Seek,
+    F: FnMut(usize, usize, &str, ImportIdentity<'_>),
+{
     // Reuse the validated descriptor termination, name, overlap and count gate.
     let modules = scan_import_names(reader, file_size)?;
     let mut summary = ImportSymbolCounts {
@@ -304,7 +319,7 @@ pub fn scan_import_symbols<R: Read + Seek>(
         });
     }
     let table_rva = u32_at(&header, optional + 120)?;
-    for module in 0..modules.len() {
+    for (module, module_name) in modules.iter().enumerate() {
         let desc_rva = table_rva
             .checked_add((module * IMPORT_DESCRIPTOR_BYTES) as u32)
             .ok_or_else(|| malformed("import descriptor RVA overflow"))?;
@@ -380,6 +395,12 @@ pub fn scan_import_symbols<R: Read + Seek>(
                     return Err(malformed("invalid ordinal import thunk bits"));
                 }
                 summary.ordinal += 1;
+                visitor(
+                    module,
+                    index,
+                    module_name,
+                    ImportIdentity::Ordinal(value as u16),
+                );
             } else {
                 let symbol_rva =
                     u32::try_from(value).map_err(|_| malformed("import symbol RVA width"))?;
@@ -395,8 +416,10 @@ pub fn scan_import_symbols<R: Read + Seek>(
                 let name_rva = symbol_rva
                     .checked_add(2)
                     .ok_or_else(|| malformed("import symbol name RVA overflow"))?;
-                valid_symbol_name(reader, file_size, info.image_size, &sections, name_rva)?;
+                let name =
+                    valid_symbol_name(reader, file_size, info.image_size, &sections, name_rva)?;
                 summary.named += 1;
+                visitor(module, index, module_name, ImportIdentity::Name(&name));
             }
         }
         if !terminated {
@@ -404,4 +427,13 @@ pub fn scan_import_symbols<R: Read + Seek>(
         }
     }
     Ok(summary)
+}
+
+/// Read-only bounded import thunk classification for unbound PE32+ imports.
+/// A positive result is a metadata observation, NOT export resolution or boot.
+pub fn scan_import_symbols<R: Read + Seek>(
+    reader: &mut R,
+    file_size: u64,
+) -> Result<ImportSymbolCounts, InspectError> {
+    scan_import_symbols_with(reader, file_size, |_, _, _, _| {})
 }

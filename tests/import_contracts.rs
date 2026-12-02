@@ -1,0 +1,256 @@
+//! R253 original read-only import contract evidence. No Xbox/game bytes.
+use std::{
+    fs::{self, OpenOptions},
+    io::Write,
+    process::Command,
+    time::{SystemTime, UNIX_EPOCH},
+};
+
+const OPT: usize = 0x98;
+const SEC: usize = 0x188;
+fn put16(b: &mut [u8], at: usize, value: u16) {
+    b[at..at + 2].copy_from_slice(&value.to_le_bytes());
+}
+fn put32(b: &mut [u8], at: usize, value: u32) {
+    b[at..at + 4].copy_from_slice(&value.to_le_bytes());
+}
+fn put64(b: &mut [u8], at: usize, value: u64) {
+    b[at..at + 8].copy_from_slice(&value.to_le_bytes());
+}
+
+// Two original descriptors. KERNEL32 by-name U32(void), USER32 ordinal #7.
+// Keep all import lookup/IAT bytes identical and terminated.
+fn fixture() -> Vec<u8> {
+    let mut b = vec![0u8; 0x600];
+    b[0..2].copy_from_slice(b"MZ");
+    put32(&mut b, 0x3c, 0x80);
+    b[0x80..0x84].copy_from_slice(b"PE\0\0");
+    put16(&mut b, 0x84, 0x8664);
+    put16(&mut b, 0x86, 1);
+    put16(&mut b, 0x94, 0xf0);
+    put16(&mut b, OPT, 0x20b);
+    put32(&mut b, OPT + 16, 0x1000);
+    put32(&mut b, OPT + 32, 0x1000);
+    put32(&mut b, OPT + 36, 0x200);
+    put32(&mut b, OPT + 56, 0x2000);
+    put32(&mut b, OPT + 60, 0x200);
+    put32(&mut b, OPT + 108, 16);
+    put32(&mut b, OPT + 120, 0x1000);
+    put32(&mut b, OPT + 124, 60);
+    b[SEC..SEC + 6].copy_from_slice(b".idata");
+    put32(&mut b, SEC + 8, 0x400);
+    put32(&mut b, SEC + 12, 0x1000);
+    put32(&mut b, SEC + 16, 0x400);
+    put32(&mut b, SEC + 20, 0x200);
+    put32(&mut b, 0x200, 0x10c0);
+    put32(&mut b, 0x20c, 0x1080);
+    put32(&mut b, 0x210, 0x10a0);
+    put32(&mut b, 0x214, 0x10e0);
+    put32(&mut b, 0x220, 0x1090);
+    put32(&mut b, 0x224, 0x10b0);
+    b[0x280..0x28d].copy_from_slice(b"KERNEL32.dll\0");
+    b[0x290..0x29b].copy_from_slice(b"USER32.dll\0");
+    put64(&mut b, 0x2a0, 0x1100);
+    put64(&mut b, 0x2c0, 0x1100);
+    put64(&mut b, 0x2b0, (1u64 << 63) | 7);
+    put64(&mut b, 0x2e0, (1u64 << 63) | 7);
+    put16(&mut b, 0x300, 0x13);
+    let name = b"GetCurrentProcessId\0";
+    b[0x302..0x302 + name.len()].copy_from_slice(name);
+    b
+}
+
+struct TempInput(std::path::PathBuf);
+impl TempInput {
+    fn new(source: &[u8]) -> Self {
+        let nonce = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap()
+            .as_nanos();
+        let path =
+            std::env::temp_dir().join(format!("neptune-r253-{}-{nonce}.pe", std::process::id()));
+        let mut f = OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .open(&path)
+            .unwrap();
+        f.write_all(source).unwrap();
+        Self(path)
+    }
+}
+impl Drop for TempInput {
+    fn drop(&mut self) {
+        let _ = fs::remove_file(&self.0);
+    }
+}
+fn cli(input: &TempInput) -> std::process::Output {
+    Command::new(env!("CARGO_BIN_EXE_neptune-pe"))
+        .arg("contracts")
+        .arg(&input.0)
+        .output()
+        .unwrap()
+}
+
+#[test]
+fn r253_cli_reports_first_unresolved_thunk_and_blocks_title_entry() {
+    let original = fixture();
+    let file = TempInput::new(&original);
+    let out = cli(&file);
+    assert_eq!(
+        out.status.code(),
+        Some(0),
+        "R253_MISSING_CONTRACT_AUDIT_CLI stdout={} stderr={}",
+        String::from_utf8_lossy(&out.stdout),
+        String::from_utf8_lossy(&out.stderr)
+    );
+    let text = String::from_utf8_lossy(&out.stdout);
+    for field in [
+        "contract_modules 2",
+        "contract_named 1",
+        "contract_ordinal 1",
+        "contract_recognized_win32_u32_void 1",
+        "contract_unresolved_named 0",
+        "contract_unresolved_ordinal 1",
+        "contract_first_gap module=1 thunk=0 reason=unsupported-ordinal",
+        "contract_boot_gate BLOCKED",
+        "contract_title_executed 0",
+    ] {
+        assert!(
+            text.lines().any(|line| line == field),
+            "missing {field}: {text}"
+        );
+    }
+    assert!(!text.contains("KERNEL32") && !text.contains("GetCurrentProcessId"));
+    assert_eq!(fs::read(&file.0).unwrap(), original);
+    println!("R253_CONTRACT_FIRST_GAP_CLI_PASS");
+}
+
+#[test]
+fn r253_cli_must_not_emit_contract_counts_from_inconsistent_iat() {
+    let mut mutant = fixture();
+    put64(&mut mutant, 0x2c0, 0x1120);
+    let file = TempInput::new(&mutant);
+    let out = cli(&file);
+    assert_eq!(out.status.code(), Some(2), "R253_MALFORMED_GUEST_ADMITTED");
+    let stdout = String::from_utf8_lossy(&out.stdout);
+    assert!(!stdout.contains("contract_modules") && !stdout.contains("contract_boot_gate"));
+    assert!(String::from_utf8_lossy(&out.stderr).contains("bound or inconsistent import thunk"));
+    assert_eq!(fs::read(&file.0).unwrap(), mutant);
+    println!("R253_MALFORMED_IAT_NO_PARTIAL_RECEIPT_PASS");
+}
+
+fn audit(source: &[u8]) -> Result<neptune_pe::import_contract::ImportContractAudit, String> {
+    use std::io::Cursor;
+    neptune_pe::import_contract::audit_import_contracts(
+        &mut Cursor::new(source),
+        source.len() as u64,
+    )
+    .map_err(|err| err.to_string())
+}
+
+#[test]
+fn r253_known_win32_prototype_never_equates_to_boot_eligibility() {
+    // Remove the USER32 ordinal descriptor to leave only an exact reviewed
+    // DWORD WINAPI(void) Win32 prototype.
+    let mut b = fixture();
+    put32(&mut b, OPT + 124, 40);
+    b[0x214..0x228].fill(0);
+    let before = b.clone();
+    let observed = audit(&b).unwrap();
+    assert_eq!(observed.symbols.modules, 1);
+    assert_eq!(observed.symbols.named, 1);
+    assert_eq!(observed.symbols.ordinal, 0);
+    assert_eq!(observed.recognized_win32_u32_void, 1);
+    assert_eq!(observed.unresolved_named, 0);
+    assert_eq!(observed.unresolved_ordinal, 0);
+    assert_eq!(observed.first_gap, None);
+    let path = TempInput::new(&b);
+    let out = cli(&path);
+    assert_eq!(out.status.code(), Some(0));
+    let stdout = String::from_utf8_lossy(&out.stdout);
+    assert!(stdout.contains("contract_first_gap none"));
+    assert!(stdout.contains("contract_boot_gate BLOCKED"));
+    assert!(!stdout.contains("contract_boot_gate PASS"));
+    assert_eq!(fs::read(&path.0).unwrap(), before);
+    println!("R253_KNOWN_WIN32_PROTOTYPE_BOOT_STILL_BLOCKED_PASS");
+}
+
+#[test]
+fn r253_case_sensitive_symbol_and_case_insensitive_dll_are_distinct() {
+    use neptune_pe::import_contract::GapReason;
+    let original = fixture();
+    let mut dll_case = original.clone();
+    dll_case[0x280] = b'k';
+    assert_eq!(audit(&dll_case).unwrap().recognized_win32_u32_void, 1);
+
+    let mut symbol_case = original.clone();
+    symbol_case[0x302] = b'g';
+    let summary = audit(&symbol_case).unwrap();
+    assert_eq!(summary.recognized_win32_u32_void, 0);
+    assert_eq!(summary.unresolved_named, 1);
+    let first = summary.first_gap.unwrap();
+    assert_eq!((first.module_index, first.thunk_index), (0, 0));
+    assert_eq!(first.reason, GapReason::UnsupportedName);
+
+    let mut dll_unknown = original.clone();
+    dll_unknown[0x280] = b'X';
+    let summary = audit(&dll_unknown).unwrap();
+    assert_eq!(summary.recognized_win32_u32_void, 0);
+    assert_eq!(
+        summary.first_gap.unwrap().reason,
+        GapReason::UnsupportedModule
+    );
+    assert_eq!(original, fixture());
+    println!("R253_DLL_CASE_AND_SYMBOL_CASE_DIFFERENTIAL_PASS");
+}
+
+#[test]
+fn r253_second_export_prototype_is_recognized_without_binding() {
+    let mut b = fixture();
+    b[0x302..0x340].fill(0);
+    let name = b"GetCurrentThreadId\0";
+    b[0x302..0x302 + name.len()].copy_from_slice(name);
+    let summary = audit(&b).unwrap();
+    assert_eq!(summary.recognized_win32_u32_void, 1);
+    assert_eq!(summary.unresolved_ordinal, 1);
+    let first = summary.first_gap.unwrap();
+    assert_eq!((first.module_index, first.thunk_index), (1, 0));
+    println!("R253_SECOND_KNOWN_WIN32_PROTOTYPE_PASS");
+}
+
+#[test]
+fn r253_late_invalid_ordinal_discards_prior_recognized_name() {
+    let mut b = fixture();
+    // The first valid name would be recognized; the later ordinal is corrupt.
+    put64(&mut b, 0x2b0, (1u64 << 63) | (1u64 << 32) | 7);
+    put64(&mut b, 0x2e0, (1u64 << 63) | (1u64 << 32) | 7);
+    let original = b.clone();
+    assert!(audit(&b).unwrap_err().contains("invalid ordinal"));
+    let path = TempInput::new(&b);
+    let out = cli(&path);
+    assert_eq!(out.status.code(), Some(2));
+    let stdout = String::from_utf8_lossy(&out.stdout);
+    assert!(!stdout.contains("contract_recognized"));
+    assert!(!stdout.contains("contract_boot_gate"));
+    assert_eq!(fs::read(&path.0).unwrap(), original);
+    println!("R253_LATE_INVALID_ORDINAL_NO_PARTIAL_RECEIPT_PASS");
+}
+
+#[test]
+fn r253_absent_import_directory_also_blocks_entry() {
+    let mut b = fixture();
+    put32(&mut b, OPT + 120, 0);
+    put32(&mut b, OPT + 124, 0);
+    let summary = audit(&b).unwrap();
+    assert_eq!(summary.symbols.modules, 0);
+    assert_eq!(summary.symbols.named + summary.symbols.ordinal, 0);
+    assert_eq!(summary.first_gap, None);
+    let path = TempInput::new(&b);
+    let out = cli(&path);
+    assert_eq!(out.status.code(), Some(0));
+    let text = String::from_utf8_lossy(&out.stdout);
+    assert!(text.contains("contract_modules 0"));
+    assert!(text.contains("contract_first_gap none"));
+    assert!(text.contains("contract_boot_gate BLOCKED"));
+    println!("R253_EMPTY_IMPORT_TABLE_NO_BOOT_WITNESS_PASS");
+}
