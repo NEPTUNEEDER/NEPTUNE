@@ -83,3 +83,31 @@ This document initially records owner verification; exact PR and post-merge host
 Rollback: reviewed targeted revert of the eventual R244 main integration commit on a new branch, rerun exact post-revert main Windows CI. Preserve R50, GAME and sibling worktrees. No force-reset.
 
 NEXT SAFE ACTION: verify the exact PR synthetic merge and main Windows hosted jobs against the committed R244 source.
+
+## Hosted integration closure — verified 2026-12-02
+
+The historical NOT TESTED hosting statement above described the initial source-stage snapshot. The following evidence was obtained independently afterward.
+
+- Source code commit: a0add91e17a53ff80a218c358809d844db39ac4cc151657e04065c33aa0e15e8
+- CI and original evidence commit: e26ad986caf9415d3a20c445809d81139f521f3ea5e2799622379198ecc41438
+- PR #60: https://github.com/NEPTUNEEDER/NEPTUNE/pull/60
+- Exact PR Windows Actions: https://github.com/NEPTUNEEDER/NEPTUNE/actions/runs/46854075090
+- PR synthetic merge SHA-256: 371d672085ab9421903639fb669405ff6464dbac667a7693ca085deee6ce0998
+- Raw Git synthetic commit parents: 6363be7a5c94a1cdd7f39348073f524ae95d7ae64516ca4e7bf93f4f6ff82fbc (main) and e26ad986caf9415d3a20c445809d81139f521f3ea5e2799622379198ecc41438 (PR head).
+- PR publication-policy SUCCESS, windows-native SUCCESS.
+- PR raw native markers: R214_CI_IDENTITY_PASS sha=371d672..., R231_PR_MERGE_SOURCE_BINDING_PASS source=e26ad986... parents=2, R244_FAIL_CLOSED_DIFFERENTIAL_PASS negatives=4 positive=1, R240_NATIVE_D3D12_CI_PASS.
+- Squash-merged main SHA-256: e27a291d7db5662a2eb21e9982b8b5775a72930377c41b030e63ba2d2611e2b3
+- Exact main Windows Actions: https://github.com/NEPTUNEEDER/NEPTUNE/actions/runs/46854497545
+- Main publication-policy SUCCESS and windows-native SUCCESS; decoded logs confirmed R211_EXACT_SOURCE_HEAD, R244_NATIVE_CI_MARKER_NEGATIVES_PASS cases=2, R214_CI_IDENTITY_PASS and R231_PUSH_CHECKOUT_IDENTITY_PASS all binding to e27a291d..., four injected failure exits 54, one safe release, and R240_NATIVE_D3D12_CI_PASS.
+- There was no independent human PR review at integration. This was allowed by the current unprotected main and explicit owner integration request.
+- GitHub repository Description was updated and read back: Experimental Win64 PE32+, CPU budget admission and RTX 4060 D3D12 copy/fence fail-closed tests; title boot, gameplay and FPS unverified.
+- Twenty existing relevant repository Topics were preserved; default branch remains main.
+- Within only the clean, owned R244 investigation worktree, generated target/debug/incremental cache cleanup reclaimed 59,043,840 physical D: bytes (6,676,267,008 -> 6,735,310,848 free), 1,027 generated files; source and protected GAME untouched.
+
+R244 local native failure simulation, original owner physical GPU success path and exact PR/main CI: PASS.
+Actual GPU timeout and device removal, unmodified proprietary game execution, Xbox D3D12.x command lowering, shader/VRAM residency, frames/FPS and long soak: NOT TESTED.
+Production release due to unresolved inherited source provenance: BLOCKED.
+
+Rollback now: reviewed revert of e27a291d7db5662a2eb21e9982b8b5775a72930377c41b030e63ba2d2611e2b3 from a new integration branch, then require exact main CI; no force reset.
+
+NEXT SAFE ACTION: implement same-process D3D12 resource admission with a bounded, synthetic headroom oracle before linking a real allocation; use current R235/R237 BudgetGate and never reclassify CPU-side budget samples as live GPU residency.
