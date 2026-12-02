@@ -1,6 +1,19 @@
 NEPTUNE TASK LEDGER
 ===================
 
+Revision R285 — fail-closed DXBC cache part spans
+Date: 2026-12-03 Asia/Bangkok
+Base: ff926961d52491fbef302b95852de64a533ace0b858e262ba7a22c92edcff7be
+RED duplicate offset with matching forged SHA256: exit1
+GREEN duplicate and overlapping spans: 2/2, exit0
+Source-policy RED missing R285 witness, exit1
+Source-policy GREEN SelfTest/RepoRoot exit0, CI mutants=14
+Hosted exact HEAD CI pending verification
+Title boot BLOCKED; gameplay/FPS/title soak NOT TESTED
+Evidence: docs/R285-DXBC-OVERLAP.md
+Rollback: targeted revert of R285 commits, preserve R50/GAME/ref
+----------------------------------------
+
 Revision R284 — DXBC part bounds cache admission
 Date: 2026-12-03 Asia/Bangkok
 Class: EXPERIMENTAL correctness + CI

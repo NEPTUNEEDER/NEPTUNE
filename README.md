@@ -12,13 +12,26 @@ GPU translation or gameplay.
 
 **development workspace, not a playable release.**
 
+**R285 DXBC cache overlap rejection (2026-12-03, EXPERIMENTAL):**
+RED synthetic cache accepted duplicate DXBC part offsets with a matching
+SHA-256 manifest (exit 1). The original source-only precompile path now
+rejects duplicate and overlapping part spans. Focused test GREEN 2/2,
+source-policy SelfTest/RepoRoot PASS with CI deletion controls.
+Owner RTX 4060 synthetic hardware replay passed four 4096-byte D3D12
+copies and 256-word DXIL compute readback. Authorized GAME run-verified
+rejected exit 2, with source SHA unchanged. [Owner hardware receipt](docs/R285-OWNER-HARDWARE.md).
+Exact-HEAD R285 hosted CI NOT TESTED at this checkpoint. GAME boot BLOCKED;
+gameplay/FPS/title soak NOT TESTED. [R285 evidence](docs/R285-DXBC-OVERLAP.md).
+
 **R284 DXBC part bounds (2026-12-03, EXPERIMENTAL):**
 A forged cache preserved DXBC magic, declared container size and matching
 SHA-256 but moved a part offset beyond its readable header. Owner test-first
 RED exit1; bounding each part header and payload then rejected both the
 offset and length mutants (two negative cases). Source policy RED then GREEN,
-14 native CI deletion mutants. Exact-HEAD hosted CI NOT TESTED at this
-checkpoint. Title boot BLOCKED; gameplay/FPS/title soak NOT TESTED.
+14 native CI deletion mutants. Exact-HEAD PR #141 hosted
+publication-policy and windows-native succeeded, and GitHub confirmed
+the squash merge ff926961 on main. Title boot BLOCKED;
+gameplay/FPS/title soak NOT TESTED.
 [R284 evidence](docs/R284-DXBC-PART-BOUNDS.md).
 
 **R284 read-only import family triage (2026-12-03, EXPERIMENTAL):**
