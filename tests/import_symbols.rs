@@ -281,3 +281,86 @@ fn r253_first_hop_coverage_is_redacted_and_never_admits_guest_execution() {
     assert!(!String::from_utf8_lossy(&corrupt.stdout).contains("R253_"));
     println!("R253_FIRST_HOP_REDACTED_CANDIDATE_PASS positives=1 negatives=2");
 }
+
+#[test]
+fn r255_first_non_candidate_location_is_redacted_and_never_admits_guest_code() {
+    use std::{fs, process::Command, time::{SystemTime, UNIX_EPOCH}};
+    let nonce = SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_nanos();
+    let path = std::env::temp_dir().join(format!(
+        "neptune-r255-original-{}-{nonce}.exe", std::process::id()
+    ));
+    struct Cleanup(std::path::PathBuf);
+    impl Drop for Cleanup {
+        fn drop(&mut self) { let _ = fs::remove_file(&self.0); }
+    }
+    let _cleanup = Cleanup(path.clone());
+    let cli = env!("CARGO_BIN_EXE_neptune-pe");
+    let run = |src: &[u8]| {
+        fs::write(&path, src).unwrap();
+        let out = Command::new(cli).arg("first-uncovered").arg(&path).output().unwrap();
+        assert_eq!(fs::read(&path).unwrap(), src, "R255_INPUT_MUTATED");
+        out
+    };
+    let assert_lines = |out: &std::process::Output, expected: &[&str]| {
+        assert_eq!(
+            out.status.code(), Some(0),
+            "R255_CLI_NOT_IMPLEMENTED stderr={}",
+            String::from_utf8_lossy(&out.stderr)
+        );
+        let report = String::from_utf8_lossy(&out.stdout);
+        for witness in expected {
+            assert!(report.lines().any(|line| line == *witness), "missing {witness}: {report}");
+        }
+        for private in ["KERNEL32", "USER32", "ExitProcess", "GetCurrentProcessId"] {
+            assert!(!report.contains(private), "R255_PRIVATE_IMPORT_DISCLOSED");
+        }
+        for fail_closed in [
+            "R255_VERIFIED_GUEST_BINDINGS=0",
+            "R255_TITLE_EXECUTED=0",
+            "R255_BOOT_GATE=BLOCKED",
+        ] {
+            assert!(report.lines().any(|line| line == fail_closed), "{report}");
+        }
+    };
+    let mut pinned = fixture();
+    pinned[0x302..0x332].fill(0);
+    pinned[0x302..0x316].copy_from_slice(b"GetCurrentProcessId\0");
+    assert_lines(&run(&pinned), &[
+        "R255_IMPORT_TOTAL=2",
+        "R255_HOST_CANDIDATES=1",
+        "R255_NON_CANDIDATES=1",
+        "R255_FIRST_MODULE_INDEX=1",
+        "R255_FIRST_THUNK_INDEX=0",
+        "R255_FIRST_KIND=ordinal",
+    ]);
+    assert_lines(&run(&fixture()), &[
+        "R255_NON_CANDIDATES=2",
+        "R255_FIRST_MODULE_INDEX=0",
+        "R255_FIRST_THUNK_INDEX=0",
+        "R255_FIRST_KIND=named",
+    ]);
+    let mut wrong_module = pinned.clone();
+    put32(&mut wrong_module, 0x20c, 0x1090);
+    assert_lines(&run(&wrong_module), &[
+        "R255_HOST_CANDIDATES=0",
+        "R255_NON_CANDIDATES=2",
+        "R255_FIRST_MODULE_INDEX=0",
+        "R255_FIRST_KIND=named",
+    ]);
+    let mut empty = pinned.clone();
+    put32(&mut empty, OPT + 120, 0);
+    put32(&mut empty, OPT + 124, 0);
+    assert_lines(&run(&empty), &[
+        "R255_IMPORT_TOTAL=0",
+        "R255_NON_CANDIDATES=0",
+        "R255_FIRST_MODULE_INDEX=NONE",
+        "R255_FIRST_THUNK_INDEX=NONE",
+        "R255_FIRST_KIND=NONE",
+    ]);
+    let mut malformed = pinned;
+    put64(&mut malformed, 0x2a0, 0x1120);
+    let bad = run(&malformed);
+    assert_eq!(bad.status.code(), Some(2), "R255_MALFORMED_IAT_ACCEPTED");
+    assert!(!String::from_utf8_lossy(&bad.stdout).contains("R255_"));
+    println!("R255_FIRST_NON_CANDIDATE_DIFFERENTIAL_PASS cases=5");
+}
