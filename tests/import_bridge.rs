@@ -835,3 +835,133 @@ fn r251_cli_two_real_win32_imports_execute_on_exact_synthetic_pe() {
     assert_eq!(fs::read(&path).unwrap(), source, "R251_GUEST_FILE_MUTATED");
     println!("R251_TWO_NATIVE_WIN32_IAT_PASS");
 }
+
+#[test]
+fn r251_missing_second_import_and_mutated_code_are_rejected() {
+    use std::{fs, process::Command, time::SystemTime};
+    let exact = r251_two_win32_pe();
+    let pristine = exact.clone();
+    // Every mutation targets a different part of the two-import contract.
+    let mutants = [
+        (0x408, 0, "second-IAT"),
+        (0x4b8, 0, "second-ILT"),
+        (0x4f2, b'X', "second-symbol"),
+        (0x4d2, b'X', "first-symbol"),
+        (0x44c, 0, "module-name-RVA"),
+        (0x451, 0, "first-thunk-RVA"),
+        (0x216, 0xcc, "second-LEA-code"),
+        (0x5ff, 1, "unregistered-overlay"),
+    ];
+    for (offset, value, name) in mutants {
+        let mut bad = exact.clone();
+        bad[offset] = value;
+        assert!(bad != exact, "R251_BAD_MUTATION {name}");
+        let error = neptune_pe::host_export::run_verified_two_win32_import_pe(&bad)
+            .expect_err("R251_MUTANT_REACHED_NATIVE_EXECUTION");
+        assert_eq!(error.kind(), std::io::ErrorKind::PermissionDenied, "{name}");
+    }
+    let nonce = SystemTime::now()
+        .duration_since(SystemTime::UNIX_EPOCH)
+        .unwrap()
+        .as_nanos();
+    let path = std::env::temp_dir().join(format!(
+        "neptune-r251-negative-{}-{nonce}.pe",
+        std::process::id()
+    ));
+    struct Cleanup(std::path::PathBuf);
+    impl Drop for Cleanup {
+        fn drop(&mut self) {
+            let _ = fs::remove_file(&self.0);
+        }
+    }
+    let _clean = Cleanup(path.clone());
+    let mut wrong = exact.clone();
+    wrong[0x4f2] = b'X';
+    fs::write(&path, &wrong).unwrap();
+    let output = Command::new(env!("CARGO_BIN_EXE_neptune-pe"))
+        .arg("run-win32-two-verified")
+        .arg(&path)
+        .output()
+        .unwrap();
+    assert_eq!(
+        output.status.code(),
+        Some(2),
+        "R251_MUTANT_CLI_DID_NOT_REJECT"
+    );
+    assert!(
+        String::from_utf8_lossy(&output.stderr).contains("R251_UNREVIEWED_IMPORT_NO_EXECUTION")
+    );
+    assert_eq!(fs::read(&path).unwrap(), wrong);
+    let blocked = Command::new(env!("CARGO_BIN_EXE_neptune-pe"))
+        .arg("run-win32-two-verified")
+        .arg(env!("CARGO_BIN_EXE_neptune-pe"))
+        .output()
+        .unwrap();
+    assert_eq!(
+        blocked.status.code(),
+        Some(2),
+        "R251_LARGE_BINARY_WAS_NOT_REJECTED"
+    );
+    assert!(
+        String::from_utf8_lossy(&blocked.stderr)
+            .contains("R251_UNSUPPORTED_SOURCE_LENGTH_NO_EXECUTION")
+    );
+    assert_eq!(exact, pristine);
+    println!("R251_FAIL_CLOSED_NEGATIVE_PASS mutants=8 cli_negatives=2");
+}
+
+#[test]
+fn r251_both_native_imports_retain_unwind_and_page_ownership() {
+    let source = r251_two_win32_pe();
+    let original = source.clone();
+    let result = neptune_pe::host_export::run_verified_two_win32_import_pe(&source)
+        .expect("R251 expected two real native exports");
+    assert_eq!(result.process_id, std::process::id());
+    assert_ne!(result.thread_id, 0);
+    assert_eq!(
+        result.call.value,
+        result.process_id.wrapping_add(result.thread_id)
+    );
+    assert_eq!(result.call.bound_slots, 2);
+    assert!(result.call.bound_iat_nonzero);
+    assert_eq!(result.call.code_before, PAGE_READWRITE);
+    assert_eq!(result.call.code_after, PAGE_EXECUTE_READ);
+    assert_eq!(result.call.data_after, PAGE_READWRITE);
+    assert!(result.call.unwind_registered && result.call.unwind_removed);
+    assert!(result.call.released);
+    assert_eq!(source, original);
+    println!("R251_TWO_IMPORT_UNWIND_WX_OWNER_PASS");
+}
+
+#[test]
+fn r251_synthetic_native_repeated_and_parallel_lifetimes() {
+    let source = r251_two_win32_pe();
+    for _ in 0..256 {
+        let obs = neptune_pe::host_export::run_verified_two_win32_import_pe(&source).unwrap();
+        assert_eq!(obs.call.value, obs.process_id.wrapping_add(obs.thread_id));
+        assert!(obs.call.released && obs.call.unwind_removed && obs.call.bound_slots == 2);
+    }
+    std::thread::scope(|scope| {
+        let threads: Vec<_> = (0..4)
+            .map(|_| {
+                scope.spawn(|| {
+                    for _ in 0..64 {
+                        let obs =
+                            neptune_pe::host_export::run_verified_two_win32_import_pe(&source)
+                                .unwrap();
+                        assert_eq!(obs.call.value, obs.process_id.wrapping_add(obs.thread_id));
+                        assert!(
+                            obs.call.released
+                                && obs.call.unwind_removed
+                                && obs.call.bound_slots == 2
+                        );
+                    }
+                })
+            })
+            .collect();
+        for thread in threads {
+            thread.join().expect("R251_PARALLEL_NATIVE_CALL_PANIC");
+        }
+    });
+    println!("R251_SYNTHETIC_LIFETIMES_PASS serial=256 parallel=256");
+}

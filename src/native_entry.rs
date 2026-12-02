@@ -266,6 +266,15 @@ const IMPORT_CALL_CODE: [u8; 21] = [
     0x4c, 0x8d, 0x1d, 0xf9, 0x0f, 0x00, 0x00, 0x49, 0x8b, 0x03, 0x48, 0x83, 0xec, 0x28, 0xff, 0xd0,
     0x48, 0x83, 0xc4, 0x28, 0xc3,
 ];
+// R251: call two separately bound Win64 no-argument exports. R11 must be
+// reloaded after the first CALL because it is volatile. One 8-byte local at
+// [RSP+32] stores the first return beyond the 32-byte callee shadow space.
+// Both calls use SUB RSP,40 (offset 14) and ADD RSP,40 before RET.
+const R251_DUAL_IMPORT_CODE: [u8; 41] = [
+    0x4c, 0x8d, 0x1d, 0xf9, 0x0f, 0, 0, 0x49, 0x8b, 0x03, 0x48, 0x83, 0xec, 0x28, 0xff, 0xd0, 0x89,
+    0x44, 0x24, 0x20, 0x4c, 0x8d, 0x1d, 0xed, 0x0f, 0, 0, 0x49, 0x8b, 0x03, 0xff, 0xd0, 0x03, 0x44,
+    0x24, 0x20, 0x48, 0x83, 0xc4, 0x28, 0xc3,
+];
 // Version 1, prolog ending at offset 14 (SUB RSP,0x28).
 // One UWOP_ALLOC_SMALL (2), OpInfo=4 -> 40 bytes, at code offset 14.
 // DWORD-aligned in the second private data page (RVA 0x1100).
@@ -359,6 +368,31 @@ pub(crate) fn r250_win32_image_matches(source: &[u8]) -> bool {
     source == r250_fixed_win32_source()
 }
 
+// R251: one KERNEL32.DLL import descriptor, two named import thunks and
+// one exact 41-byte caller. All bytes are independently authored.
+fn r251_fixed_two_win32_source() -> [u8; 0x600] {
+    let mut b = r250_fixed_win32_source();
+    b[0x200..0x200 + R251_DUAL_IMPORT_CODE.len()].copy_from_slice(&R251_DUAL_IMPORT_CODE);
+    r234_u64(&mut b, 0x408, 0x20f0);
+    r234_u64(&mut b, 0x4b8, 0x20f0);
+    b[0x4f2..0x505].copy_from_slice(b"GetCurrentThreadId\0");
+    b
+}
+
+pub(crate) fn r251_two_win32_image_matches(source: &[u8]) -> bool {
+    source == r251_fixed_two_win32_source()
+}
+
+// Prepare both pointer values before committing either guest-visible IAT slot.
+// The only shared state is the caller-owned, not-yet-published private IAT.
+fn r251_stage_two_slots(dst: &mut [usize; 2], pointers: [usize; 2]) -> io::Result<()> {
+    if pointers.contains(&0) {
+        return Err(io::Error::other("R251_INCOMPLETE_PROVIDER_NO_BIND"));
+    }
+    *dst = pointers;
+    Ok(())
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct SyntheticImportObservation {
     pub value: u32,
@@ -366,6 +400,7 @@ pub struct SyntheticImportObservation {
     pub code_after: u32,
     pub data_after: u32,
     pub bound_iat_nonzero: bool,
+    pub bound_slots: u8,
     pub released: bool,
     pub unwind_registered: bool,
     pub unwind_removed: bool,
@@ -403,6 +438,8 @@ enum FixedImport {
     OriginalOrdinal77,
     // Caller owns the strong kernel32 reference for the complete nested call.
     Win32ProcessId(usize),
+    // Both pointers are already resolved from the pinned kernel32 module.
+    Win32PidThreadId(usize, usize),
 }
 
 /// The only external host pointer accepted is a fixed, already resolved
@@ -422,6 +459,21 @@ pub(crate) fn run_verified_synthetic_win32_import_pe(
     )
 }
 
+/// Execute only the exact R251 original two-import fixture. The kernel32
+/// module stays pinned by the caller until both indirect calls finish.
+pub(crate) fn run_verified_synthetic_two_win32_import_pe(
+    source: &[u8],
+    process_id_export: *const c_void,
+    thread_id_export: *const c_void,
+) -> io::Result<SyntheticImportObservation> {
+    run_fixed_synthetic_import_pe(
+        source,
+        0,
+        0,
+        FixedImport::Win32PidThreadId(process_id_export as usize, thread_id_export as usize),
+    )
+}
+
 fn run_fixed_synthetic_import_pe(
     source: &[u8],
     a: u32,
@@ -432,6 +484,7 @@ fn run_fixed_synthetic_import_pe(
         FixedImport::OriginalSub => r234_fixed_source(),
         FixedImport::OriginalOrdinal77 => r249_fixed_ordinal_source(),
         FixedImport::Win32ProcessId(_) => r250_fixed_win32_source(),
+        FixedImport::Win32PidThreadId(_, _) => r251_fixed_two_win32_source(),
     };
     if source != expected {
         return Err(io::Error::other("R249_NOT_EXACT_REGISTERED_IMPORT_IMAGE"));
@@ -452,7 +505,7 @@ fn run_fixed_synthetic_import_pe(
     )
     .map_err(|_| io::Error::other("R234_IMPORT_DESCRIPTOR_REJECTED"))?;
     let expected_module = match service {
-        FixedImport::Win32ProcessId(_) => "KERNEL32.DLL",
+        FixedImport::Win32ProcessId(_) | FixedImport::Win32PidThreadId(_, _) => "KERNEL32.DLL",
         FixedImport::OriginalSub | FixedImport::OriginalOrdinal77 => "NEPTUNE_HOST.DLL",
     };
     if imports.len() != 1 || imports[0] != expected_module {
@@ -466,6 +519,7 @@ fn run_fixed_synthetic_import_pe(
     .map_err(|_| io::Error::other("R250_IMPORT_SYMBOL_SCAN_REJECTED"))?;
     let (named, ordinal) = match service {
         FixedImport::OriginalOrdinal77 => (0, 1),
+        FixedImport::Win32PidThreadId(_, _) => (2, 0),
         FixedImport::OriginalSub | FixedImport::Win32ProcessId(_) => (1, 0),
     };
     if symbols.modules != 1 || symbols.named != named || symbols.ordinal != ordinal {
@@ -475,14 +529,27 @@ fn run_fixed_synthetic_import_pe(
         .map_err(|_| io::Error::other("R234_IMAGE_MAPPING_REJECTED"))?;
     let original_thunk = match service {
         FixedImport::OriginalOrdinal77 => R249_ORDINAL_77,
-        FixedImport::OriginalSub | FixedImport::Win32ProcessId(_) => 0x20d0,
+        FixedImport::OriginalSub
+        | FixedImport::Win32ProcessId(_)
+        | FixedImport::Win32PidThreadId(_, _) => 0x20d0,
+    };
+    let call_code: &[u8] = match service {
+        FixedImport::Win32PidThreadId(_, _) => &R251_DUAL_IMPORT_CODE,
+        _ => &IMPORT_CALL_CODE,
+    };
+    let second_thunk = 0x20f0u64.to_le_bytes();
+    let second_matches = match service {
+        FixedImport::Win32PidThreadId(_, _) => {
+            mapped.bytes.get(0x2008..0x2010) == Some(second_thunk.as_slice())
+        }
+        _ => true,
     };
     if mapped.dir64_fixups != 0
-        || mapped.bytes.get(0x1000..0x1000 + IMPORT_CALL_CODE.len())
-            != Some(IMPORT_CALL_CODE.as_slice())
+        || mapped.bytes.get(0x1000..0x1000 + call_code.len()) != Some(call_code)
         || mapped.bytes.get(0x2000..0x2008) != Some(original_thunk.to_le_bytes().as_slice())
+        || !second_matches
     {
-        return Err(io::Error::other("R234_MAPPED_CODE_OR_IAT_MISMATCH"));
+        return Err(io::Error::other("R251_MAPPED_CODE_OR_IAT_MISMATCH"));
     }
 
     // Adjacent private pages preserve the RVA delta from 0x1000 to 0x2000.
@@ -495,20 +562,40 @@ fn run_fixed_synthetic_import_pe(
     if before != PAGE_READWRITE {
         return Err(io::Error::other("R234_CODE_NOT_INITIAL_RW"));
     }
-    // SAFETY: first page is RW and large enough for this fixed 21-byte caller.
-    unsafe { ptr::copy_nonoverlapping(IMPORT_CALL_CODE.as_ptr(), code, IMPORT_CALL_CODE.len()) };
-    let host_pointer = match service {
-        FixedImport::OriginalOrdinal77 => original_host_ordinal77 as *const () as usize,
-        FixedImport::OriginalSub => original_host_sub_u32 as *const () as usize,
-        FixedImport::Win32ProcessId(pointer) => pointer,
+    // SAFETY: the first RW page is large enough for either fixed caller.
+    unsafe { ptr::copy_nonoverlapping(call_code.as_ptr(), code, call_code.len()) };
+    // Stage all service addresses before making either private IAT slot live.
+    // The second page cannot be reached by guest code before the RX transition.
+    let mut staged = [0usize; 2];
+    let count = match service {
+        FixedImport::OriginalOrdinal77 => {
+            staged[0] = original_host_ordinal77 as *const () as usize;
+            1
+        }
+        FixedImport::OriginalSub => {
+            staged[0] = original_host_sub_u32 as *const () as usize;
+            1
+        }
+        FixedImport::Win32ProcessId(pointer) => {
+            staged[0] = pointer;
+            1
+        }
+        FixedImport::Win32PidThreadId(pid, tid) => {
+            r251_stage_two_slots(&mut staged, [pid, tid])?;
+            2
+        }
     };
-    // SAFETY: the second page is owned, committed RW, and usize is 8 bytes on Win64.
-    unsafe { ptr::write(data.cast::<usize>(), host_pointer) };
-    let bound_iat_nonzero = host_pointer != 0
-        // SAFETY: this reads the initialized, owner-controlled IAT slot.
-        && unsafe { ptr::read(data.cast::<usize>()) } == host_pointer;
+    if staged[..count].contains(&0) {
+        return Err(io::Error::other("R251_INCOMPLETE_PROVIDER_NO_BIND"));
+    }
+    // SAFETY: the private data page owns >= 16 committed RW bytes.
+    unsafe { ptr::copy_nonoverlapping(staged.as_ptr(), data.cast::<usize>(), count) };
+    let bound_iat_nonzero = staged[..count].iter().enumerate().all(|(i, value)| {
+        // SAFETY: both slots are within our private initialized data page.
+        unsafe { ptr::read(data.cast::<usize>().add(i)) == *value }
+    });
     if !bound_iat_nonzero {
-        return Err(io::Error::other("R234_IAT_BINDING_DRIFT"));
+        return Err(io::Error::other("R251_IAT_BINDING_DRIFT"));
     }
 
     let mut prior = 0;
@@ -542,9 +629,7 @@ fn run_fixed_synthetic_import_pe(
         return Err(io::Error::other("R234_IAT_PAGE_NOT_PRIVATE_RW"));
     }
     // SAFETY: synchronize freshly copied, fixed instructions before call.
-    if unsafe { FlushInstructionCache(GetCurrentProcess(), code.cast(), IMPORT_CALL_CODE.len()) }
-        == 0
-    {
+    if unsafe { FlushInstructionCache(GetCurrentProcess(), code.cast(), call_code.len()) } == 0 {
         return Err(io::Error::last_os_error());
     }
 
@@ -561,7 +646,7 @@ fn run_fixed_synthetic_import_pe(
     }
     let mut function = Box::new(RuntimeFunction {
         begin_address: 0,
-        end_address: IMPORT_CALL_CODE.len() as u32,
+        end_address: call_code.len() as u32,
         unwind_data: 0x1100,
     });
     let table = function.as_mut() as *mut RuntimeFunction;
@@ -622,6 +707,7 @@ fn run_fixed_synthetic_import_pe(
         code_after: after,
         data_after: data_info.protect,
         bound_iat_nonzero,
+        bound_slots: count as u8,
         released: true,
         unwind_registered,
         unwind_removed,
@@ -645,5 +731,20 @@ mod tests {
         let actual = execute_fixed(&MUTATED, input).unwrap().value;
         assert_ne!(actual, reference, "R230_OPCODE_MUTANT_UNDETECTED");
         println!("R230_OPCODE_MUTANT_FIRST_DIFFERENCE");
+    }
+
+    #[test]
+    fn r251_incomplete_provider_never_commits_a_partial_iat() {
+        let sentinel = [0xdeadusize, 0xbeefusize];
+        for missing in [[101usize, 0usize], [0, 202], [0, 0]] {
+            let mut slots = sentinel;
+            let err = r251_stage_two_slots(&mut slots, missing).unwrap_err();
+            assert!(err.to_string().contains("R251_INCOMPLETE_PROVIDER_NO_BIND"));
+            assert_eq!(slots, sentinel, "R251_ATOMIC_PREPARE_PARTIALLY_MUTATED");
+        }
+        let mut slots = sentinel;
+        r251_stage_two_slots(&mut slots, [101, 202]).unwrap();
+        assert_eq!(slots, [101, 202], "R251_ATOMIC_TWO_SLOT_COMMIT_MISMATCH");
+        println!("R251_ATOMIC_STAGING_NEGATIVE_PASS missing=3 positive=1");
     }
 }
