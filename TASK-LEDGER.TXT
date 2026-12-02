@@ -1,6 +1,29 @@
 NEPTUNE TASK LEDGER
 ===================
 
+Revision ID: R283-REDACTED-IMPORT-MODULE-COVERAGE
+Class: EXPERIMENTAL read-only PE32+ import coverage
+Base main: 654631d3a8a44f6f7a617d22fe7133df08085c9cf723cb7ee1827dfa8450cf39
+Source: src/import_contract.rs src/main.rs tests/import_contracts.rs
+Test-first owner: RED 0/3 exit101, GREEN 3/3 exit0
+Bounded scanner: 256 modules maximum, 8192 total import symbols
+Owner GAME: 68 modules, 587 imports, 4 reviewed, 583 unresolved
+Biggest missing module: index4 with 113 unresolved entries
+Owner GAME SHA256 unchanged, guest executed=0, boot BLOCKED
+Private proof: docs/R283-BOUNDED-IMPORT-COVERAGE.md
+No proprietary binaries, tables, names or derived material copied
+Gameplay/FPS/title soak: NOT TESTED; completion ETA: UNKNOWN
+Rollback: reviewed revert of R283 patch, preserve main/R50/GAME/ref
+Next: review public ABI/HLE contract for highest missing module
+
+Revision ID: R282-CI-MERGED-PHYSICAL-DXIL-REPEAT
+Class: INTEGRATED exact main source, EXPERIMENTAL GPU fixture
+PR #133 merged 654631d3, CI 46938849742 2/2 SUCCESS
+RTX 4060 24/24 repeated physical compute, elapsed 72427 ms
+Source code smoke remains NOT a game title execution receipt
+Duplicate PR #138 closed, branch preserved, no bypass
+Owner raw log SHA256 47447DE8A03E92E4CC5577DE9D38B09F9F8CA7FA7B2B9509D3DAD0571D317224
+
 Revision ID: R271-DXIL-PRECOMPILE-CACHE
 Class: EXPERIMENTAL original synthetic shader compile integration
 Baseline: 880381da32c9326d49a20967806c782538735a1f92ea2698265e085116c23a52

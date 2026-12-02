@@ -12,6 +12,26 @@ GPU translation or gameplay.
 
 **development workspace, not a playable release.**
 
+**R283 redacted module coverage (2026-12-03, EXPERIMENTAL):**
+The existing bounded PE32+ import scanner now exposes per-module
+reviewed/unresolved counters, never names or code, via `neptune-pe coverage`.
+Synthetic test-first RED 0/3 exit101, GREEN 3/3 exit0; owner GAME read-only
+scan found 68 modules, 587 total imports, 4 reviewed public prototypes and
+583 unresolved. Largest gap: module index 4 with 113 unresolved imports.
+No guest code executed and no title boot or FPS claim.
+[R283 source, negative tests and owner-only receipts](docs/R283-BOUNDED-IMPORT-COVERAGE.md).
+
+**R282 verified main integration (2026-12-03, INTEGRATED):**
+PR #133 merged by squash to main 654631d3 after genuine pull_request
+GitHub Actions run 46938849742 completed SUCCESS at source 3f90907.
+Both publication-policy and windows-native checks passed without bypass.
+Owner RTX 4060 repeated the synthetic R259 DXIL compute probe 24/24
+with zero failures in 72.427 seconds. This is repeated independent
+process execution, NOT continuous title soak or gameplay evidence.
+The reference VIctory-NVIDIA repo's own asset policy identifies BCPack
+tables as NOT covered by its GPL source license; none were imported.
+[Main merge and CI](https://github.com/NEPTUNEEDER/NEPTUNE/pull/133).
+
 **R280 Win64 CreateThread import prototype (2026-12-03, EXPERIMENTAL):**
 Read-only import audit now recognizes the exact six-argument public
 Win32 CreateThread prototype for kernel32 and the reviewed process-
@@ -22,14 +42,15 @@ read-only audit advanced first unreviewed import from module1/thunk0
 to module1/thunk1; unresolved count 584 to 583. Guest ABI verified,
 guest bound and executed remain 0. run-verified exit2. Gameplay/FPS/
 title soak NOT TESTED. No game bytes, third-party SDK or title code
-were copied into the repository. CI required PR checks still BLOCKED.
+were copied into the repository. Original pre-merge CI admission was
+pending at the R280 checkpoint; R282 later satisfied the required PR checks.
 [R280 test-first proof and rollback](docs/R280-PUBLIC-CREATETHREAD-PROTOTYPE.md).
 
 **R278 PR-check admission (2026-12-03, INVESTIGATION):**
 R277 source 9d35445 was pushed to dedicated PR #133 on main
 85d8d45f. On initial readback, GitHub returned zero eligible
-pull_request check-runs for this exact head; both required jobs
-publication-policy and windows-native are still expected.
+pull_request check-runs for that initial head; required jobs
+publication-policy and windows-native were later satisfied at R282.
 The main CI workflow and pull_request trigger are present, but
 workflow_dispatch success on other SHAs cannot satisfy the PR gate.
 Owner-local physical RTX 4060 DXIL compute passed 256/256 scalar
