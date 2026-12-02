@@ -56,7 +56,7 @@ try {
             'R236_BUDGET_OVERAGE_MUTANT_REJECTED',
             'R236_UINT64_HEADROOM_BOUNDARY_PASS',
             'R236_RAW_SEGMENT_FIELDS_PASS',
-            'R236_NO_RESERVATION_OR_GPU_ALLOCATION_PASS'
+            'R236_DERIVE_INPUT_UNCHANGED_PASS'
         )) {
             if ($self -cnotcontains $marker) { throw ('R236_SELFTEST_MARKER_MISSING ' + $marker) }
         }
