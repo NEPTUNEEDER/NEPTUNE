@@ -2,6 +2,8 @@
 
 native x86-64 Windows compatibility and graphics runtime
 
+GitHub Languages display policy: count Rust only (`.gitattributes`). Tracked PowerShell CI scripts and C/C++ native hardware fixtures remain part of the actual implementation and must still compile/test. This alters repository statistics only; it is not a Rust rewrite.
+
 Current classification: INVESTIGATION
 Current evidence boundary: R235 bounded host-work ledger, R236 DXGI read-only budgets, R237 original CPU-side dynamic process budget admission, and R240 4 x 4096-byte physical D3D12 committed-resource copy/fence/readback on owner RTX 4060. The R240 same-process GPU fixture is NOT a game renderer, shader translator, MakeResident/Evict implementation, frame scheduler or a verified FPS workload.
 Public source state: independent PE32+ inspector, offline image mapping, import/TLS metadata and native Win32 DLL oracle. R230 adds fixed-code experimental x86-64 execution on Windows with measured RW-to-RX page transitions, five-argument calling convention and instruction-cache synchronization (merged to main bda2a251 with exact-source owner/PR/main Windows CI verification). No arbitrary title execution. Former runtime source/history migration remains BLOCKED
