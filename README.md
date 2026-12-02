@@ -3,10 +3,13 @@
 native x86-64 Windows compatibility and graphics runtime
 
 Current classification: INVESTIGATION
+Current admission boundary: R235 original deterministic host-work byte/slot ledger with FIFO fence retirement and caller-visible backpressure. This is NOT a GPU residency manager, shader cache, renderer, allocator or frame scheduler.
 Public source state: independent PE32+ inspector, offline image mapping, import/TLS metadata and native Win32 DLL oracle. R230 adds fixed-code experimental x86-64 execution on Windows with measured RW-to-RX page transitions, five-argument calling convention and instruction-cache synchronization (merged to main bda2a251 with exact-source owner/PR/main Windows CI verification). No arbitrary title execution. Former runtime source/history migration remains BLOCKED
 Gameplay and rendering: NOT TESTED on this repository
 Production release: BLOCKED
 Completion date: UNKNOWN
+
+R235 bounded host-work admission (2026-12-02, INVESTIGATION): original dependency-free Rust state machine limits planned per-job bytes and outstanding slots. Rejections do not consume charge; a monotonic external fence retires reservations and updates high-water. RED E0432 exit 101 then physical Windows 5/5 dedicated tests PASS, including 4096-event independent scalar oracle, uint64/configuration negatives and 4-owner-lock workers with 512 calls. Strict Clippy exposed a redundant test initializer (exit 101); corrected without suppressing warnings (exit 0). R235 source-policy RED R211_NATIVE_CI_INCOMPLETE exit 1 before the mandatory Windows CI step, then 15 removal mutants rejected and R235_BOUNDED_WORK_BUDGET_CI_PASS observed locally. Exact PR/main GitHub CI still pending. No physical DXGI budget, GPU queue, title execution, FPS, HUD or long soak evidence. See [R235 evidence](docs/R235-BOUNDED-WORK-BUDGET.md).
 
 R234 PR merge/source identity reconciliation (2026-12-02, investigation): restored original R231 source-head binding while incorporating current main 10478ae6 (R232/R233) in a non-force two-parent merge. The exact Windows owner-local branch rejected a forged pull_request source SHA (exit 1), accepted a matching synthetic merge source, passed 91 default nonignored Rust tests plus two separately enabled R222 MSVC DLL tests, strict Clippy, Rustfmt, R233 physical mapped-entry 5/5, and source-policy negative controls. The two R222 fixture tests remained ignored only in the ordinary cargo test command. Hosted rebase reconciliation needs its own PR CI and post-merge proof; no proprietary game code was executed. See [R234 evidence](docs/R234-PR-IDENTITY-RECONCILIATION.md).
 
