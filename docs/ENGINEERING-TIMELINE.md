@@ -3,6 +3,28 @@
 Snapshot: 2026-12-03. Destination: NEPTUNEEDER/NEPTUNE. Default branch: main.
 Calendar deadline: UNKNOWN. No gameplay ETA is supported by current evidence.
 
+## Active engineering gates
+
+| Milestone | Evidence needed | Status |
+| --- | --- | --- |
+| R286 import scanner | overlapping-IAT negatives, full local and exact PR CI | Local PASS; final hosted CI pending |
+| Migrate audited Victory backend | source map, GPL attribution, clean nine-crate integration | BLOCKED |
+| First title entry | verified guest service ABI, TLS, unwind and IAT bindings | BLOCKED |
+| D3D12x command and residency translation | actual guest-vs-host differential GPU trace | NOT TESTED |
+| Title shader translation | authorized shader semantic differential | NOT TESTED |
+| First gameplay frame | direct title execution and frame capture receipt | BLOCKED |
+| 120-second gameplay soak | frame-time distribution, resource high-water, fault record | NOT TESTED |
+
+Release date remains UNKNOWN until title entry and frame evidence exist.
+Owner synthetic GPU tests are not title performance evidence.
+
+R286 (2026-12-03): source 9d043bc rejected IAT aliasing after RED exit101;
+merge 66989aa integrated R285 main ff950914. Local Rust 231 PASS,
+0 FAIL, 5 ignored; fmt, strict Clippy, offline build, source-policy,
+shader cache and RTX 4060 synthetic GPU tests PASS. GAME run-verified
+exit2 with unchanged SHA-256 and zero gameplay frames. Hosted final-head
+CI remains a separate admission gate. [R286](R286-IAT-DISJOINT.md).
+
 R285 (2026-12-03): duplicate and overlapping DXBC cache parts
 are no longer admitted using a matching forged digest. RED exit1,
 GREEN two negative cases exit0. Local CI source-policy RED before
