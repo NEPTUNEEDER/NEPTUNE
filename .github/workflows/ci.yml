@@ -536,6 +536,18 @@ jobs:
           }
           $sixArgs | ForEach-Object { Write-Output $_ }
           Write-Output 'R268_SIX_ARG_CI_PASS cases=3'
+      # R269: original fixed PE IAT -> bounded owned Win32 thread provider.
+      # Not an Xbox service, game title, or unrestricted guest callback.
+      - name: R269 fixed PE owned Win64 thread IAT differential
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ownedThread = @(& cargo.exe test --locked --offline --test owned_thread_import -- --nocapture --test-threads=1)
+          if ($LASTEXITCODE -ne 0 -or (($ownedThread -join [Environment]::NewLine) -notlike '*R269_GUEST_IAT_OWNED_THREAD_PASS cases=4*') -or (($ownedThread -join [Environment]::NewLine) -notlike '*R269_GUEST_IAT_NEGATIVES_PASS cases=15*') -or (($ownedThread -join [Environment]::NewLine) -notlike '*R269_GUEST_IAT_THREAD_LIFETIME_PASS iterations=32*')) {
+            throw 'R269_OWNED_THREAD_IAT_CI_FAILED'
+          }
+          $ownedThread | ForEach-Object { Write-Output $_ }
+          Write-Output 'R269_OWNED_THREAD_IAT_NATIVE_CI_PASS cases=3'
       # R250: validate the Rust CONTEXT memory layout against the actual
       # Win64 SDK and verify RtlVirtualUnwind with the registered live frame.
       - name: R250 native Win64 virtual unwind and SDK layout oracle
