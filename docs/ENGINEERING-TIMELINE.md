@@ -3,6 +3,22 @@
 Snapshot: 2026-12-02. Destination: NEPTUNEEDER/NEPTUNE. Default branch: main.
 Calendar deadline: UNKNOWN. No gameplay ETA is supported by current evidence.
 
+R275 (2026-12-03) main push and pull-request event contract.
+R274 exact feature HEAD 277372f completed actual hosted GitHub
+workflow_dispatch run 46930221709 with both jobs SUCCESS; PR #125
+reported mergeable_state=blocked, and latest pull_request checks
+covered older source HEAD dc61f9b rather than 277372f.
+This is a distinct GitHub PR merge-context verification boundary.
+The cause of the stale PR run is UNKNOWN. R275 test-first source-policy
+RED exit1 R275_EVENT_TRIGGER_FAIL_OPEN proved that removal or
+retargeting of main push/pull_request YAML triggers was accepted.
+A bounded 8-line event guard plus four mutations now rejects missing
+or non-main default-branch triggers. Owner Windows SelfTest and RepoRoot
+GREEN. Exact new-head GitHub pull_request checks, PR squash, hosted
+main push and manual-main CI are still NOT TESTED. Title boot BLOCKED;
+gameplay/FPS/soak NOT TESTED; production ETA UNKNOWN.
+[Trigger mutation and rollback](R275-PR-TRIGGER-EVIDENCE.md).
+
 R273 (2026-12-02) source-bound manual CI dispatch identity.
 R271 workflow_dispatch was merged as main fb2bf70dcf83 and manually
 triggered GitHub Actions run 46927167271 on that exact main SHA.

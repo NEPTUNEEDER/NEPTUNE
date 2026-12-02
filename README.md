@@ -12,6 +12,21 @@ GPU translation or gameplay.
 
 **development workspace, not a playable release.**
 
+**R275 PR merge-context CI contract (2026-12-03, INTEGRATION):**
+The R274 merged feature head 277372f passed the actual hosted Windows
+`workflow_dispatch` run 46930221709, but PR #125 remained BLOCKED:
+manual branch checks are not proof of a current pull-request merge context.
+R275 adds an exact main-target push/pull_request trigger check to the
+existing PowerShell CI source-policy and four mutation controls.
+Owner Windows test-first RED: R275_EVENT_TRIGGER_FAIL_OPEN (exit 1).
+GREEN: R275_DEFAULT_BRANCH_EVENT_NEGATIVES_PASS cases=4,
+full source-policy SelfTest and RepoRoot PASS. A real exact-new-head
+PR synchronization, required check contexts, and merged-main CI
+are still NOT TESTED at this documentation checkpoint.
+GAME title admission remains BLOCKED; gameplay/FPS/title soak NOT TESTED;
+calendar ETA UNKNOWN.
+[Evidence and rollback](docs/R275-PR-TRIGGER-EVIDENCE.md).
+
 **R273 manual dispatch identity (2026-12-02, INVESTIGATION):**
 A real manual dispatch on main fb2bf70 generated hosted run 46927167271.
 The publication-policy job passed, but windows-native failed at
