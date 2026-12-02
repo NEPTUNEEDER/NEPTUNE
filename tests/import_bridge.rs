@@ -667,3 +667,130 @@ fn r250_original_named_pid_service_calls_host_and_rejects_mutants() {
     }
     println!("R250_NAMED_PID_HOST_ABI_PASS cases=6 negatives=8");
 }
+
+
+#[test]
+fn r250_cli_process_id_crosses_original_synthetic_guest_iat() {
+    use std::{
+        fs::{self, OpenOptions},
+        io::Write,
+        process::{Command, Stdio},
+        time::{SystemTime, UNIX_EPOCH},
+    };
+    struct Remove(std::path::PathBuf);
+    impl Drop for Remove {
+        fn drop(&mut self) {
+            let _ = fs::remove_file(&self.0);
+        }
+    }
+    let nonce = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .unwrap()
+        .as_nanos();
+    let path = std::env::temp_dir().join(format!(
+        "neptune-r250-pid-{}-{nonce}.pe",
+        std::process::id()
+    ));
+    let _remove = Remove(path.clone());
+    let mut original = original_pe();
+    original[0x4d2..0x4e0].copy_from_slice(b"NeptunePidU32\0");
+    let mut file = OpenOptions::new()
+        .create_new(true)
+        .write(true)
+        .open(&path)
+        .unwrap();
+    file.write_all(&original).unwrap();
+    drop(file);
+
+    let exe = env!("CARGO_BIN_EXE_neptune-pe");
+    let cases = [(0, 0), (1, 2), (u32::MAX, 0), (0, u32::MAX)];
+    for (a, b) in cases {
+        let child = Command::new(exe)
+            .arg("run-pid-verified")
+            .arg(&path)
+            .arg(a.to_string())
+            .arg(b.to_string())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .spawn()
+            .expect("R250 native child");
+        let child_pid = child.id();
+        let output = child.wait_with_output().expect("R250 native child result");
+        assert_eq!(
+            output.status.code(),
+            Some(0),
+            "R250_GUEST_PID_CLI_FAILED stderr={}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+        let stdout = String::from_utf8_lossy(&output.stdout);
+        assert!(
+            stdout.contains(&format!("R250_REVIEWED_PID_NATIVE_PASS value={child_pid} ")),
+            "R250_FIRST_DIFFERENCE CLI PID was not the native child PID: {stdout}"
+        );
+        assert!(
+            stdout.contains("bound_iat=true released=true unwind_registered=true unwind_removed=true"),
+            "R250_OWNER_LIFETIME_FIRST_DIFFERENCE {stdout}"
+        );
+    }
+    assert_eq!(fs::read(&path).unwrap(), original, "R250_CLI_SOURCE_MUTATED");
+
+    let bad: [(&str, Vec<String>, &str); 4] = [
+        (
+            "cross-variant",
+            vec![
+                "run-import-verified".into(),
+                path.to_string_lossy().into_owned(),
+                "1".into(),
+                "2".into(),
+            ],
+            "R248_UNREVIEWED_IMPORT_NO_EXECUTION",
+        ),
+        (
+            "bad-u32",
+            vec![
+                "run-pid-verified".into(),
+                path.to_string_lossy().into_owned(),
+                "4294967296".into(),
+                "1".into(),
+            ],
+            "R250_INVALID_U32_ARGUMENT",
+        ),
+        (
+            "non-pe",
+            vec![
+                "run-pid-verified".into(),
+                exe.to_string(),
+                "1".into(),
+                "2".into(),
+            ],
+            "R250_UNSUPPORTED_SOURCE_LENGTH_NO_EXECUTION",
+        ),
+        (
+            "surplus-argument",
+            vec![
+                "run-pid-verified".into(),
+                path.to_string_lossy().into_owned(),
+                "1".into(),
+                "2".into(),
+                "EXTRA".into(),
+            ],
+            "",
+        ),
+    ];
+    for (name, args, stderr_label) in bad {
+        let output = Command::new(exe).args(args).output().unwrap();
+        assert_eq!(
+            output.status.code(),
+            Some(2),
+            "R250_FAIL_OPEN_CHILD_ACCEPTED {name}"
+        );
+        if !stderr_label.is_empty() {
+            assert!(
+                String::from_utf8_lossy(&output.stderr).contains(stderr_label),
+                "R250_MISSING_NEGATIVE_WITNESS {name}"
+            );
+        }
+    }
+    assert_eq!(fs::read(&path).unwrap(), original, "R250_POSTNEGATIVE_MUTATED");
+    println!("R250_CLI_PID_HOST_IAT_PASS positives=4 negatives=4");
+}
