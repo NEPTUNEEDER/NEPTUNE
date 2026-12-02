@@ -140,6 +140,20 @@ jobs:
           pwsh -NoProfile -NonInteractive -File ./tests/r288-owner-title-admission.ps1
           if ($LASTEXITCODE -ne 0) { throw 'R288_OWNER_ADMISSION_MUTATION_FAILED' }
           Write-Output 'R288_OWNER_ADMISSION_MUTATION_CI_PASS'
+      - name: R300 owner-safe live process soak observer
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $out = @(& powershell.exe -NoLogo -NoProfile -NonInteractive -File ./tests/r300-process-soak.ps1)
+          $hasPositive = @($out | Where-Object { $_ -cmatch '^R300_NATIVE_PROCESS_POSITIVE_PASS samples=([2-9]|[1-9][0-9]+)$' }).Count -eq 1
+          if ($LASTEXITCODE -ne 0 -or
+              -not $hasPositive -or
+              $out -cnotcontains 'R300_PROCESS_NEGATIVES_PASS cases=6' -or
+              $out -cnotcontains 'R300_OBSERVER_TEST_PASS') {
+            throw 'R300_PROCESS_OBSERVER_FAILED'
+          }
+          $out | ForEach-Object { Write-Output $_ }
+          Write-Output 'R300_WINDOWS_PROCESS_SOAK_CI_PASS'
       - name: R298 legacy bind-only transcript differential
         shell: pwsh
         run: |

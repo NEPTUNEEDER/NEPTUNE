@@ -26,6 +26,19 @@ was attempted. Current `main` is still the small `neptune-pe`, not the
 legacy full runtime.
 [Reproduce and rollback](docs/R299-PARSED-BIND-BYTE-IDENTITY.md).
 
+**R300 process soak sampler (2026-12-03, EXPERIMENTAL):**
+Owner Windows PowerShell 5.1 test-first RED/green produced five real
+PowerShell-process samples and rejected six negative cases. The
+original `tools/r300-process-soak.ps1` records only OS process
+liveness, CPU time, private bytes, working set, thread/handle counts,
+a private CSV SHA-256 and identity guards, without launching, injecting,
+suspending or terminating any target. The existing GAME-launch
+preflight rechecked source-pinned binary/title hashes and disk space,
+but live Desktop text injection was denied when foreground pixels
+changed. No guest entry or gameplay was observed.
+Hosted Windows CI requires the selftest on exact PR head.
+[Repro, receipts, boundaries and rollback](docs/R300-OWNER-PROCESS-SOAK.md).
+
 **R298 legacy full-runtime bind evidence (2026-12-03, owner Windows):**
 The owner retains a complete 9-crate Victory-derived NEPTUNE runtime in a
 separate source checkout. A fresh Rust 1.100 release build at original clean

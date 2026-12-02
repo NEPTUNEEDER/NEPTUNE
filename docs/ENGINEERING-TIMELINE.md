@@ -32,6 +32,21 @@ production completion UNKNOWN.
 
 Calendar deadline: UNKNOWN. No gameplay ETA is supported by current evidence.
 
+R300 (2026-12-03): owner-safe Windows process observation.
+Test-first RED missing observer. PS5.1 native integration GREEN:
+five 1-second samples from the actual PowerShell test process and
+six negative cases rejected, owner signed receipt e0bf079b4819bc51ff2e50f6.
+R297 exact title/binary SHA + AST + disk + no-running-process
+preflight PASS, receipt c7b7bb8d9c3e7aabf34f862c.
+Two external Victory PIDs were observed but vanished before process
+internals were captured. Desktop Win+R was injected; command text was
+denied by foreground/pixel guard, no game launched by this work.
+R299 generated Cargo build scratch was already absent at cleanup
+attempt; no deletion is claimed. Hosted R300 selftest CI required.
+Title gameplay / FPS / 120-second game soak NOT TESTED.
+ETA UNKNOWN.
+[Original source, evidence, rollback](R300-OWNER-PROCESS-SOAK.md).
+
 R298 (2026-12-03): DXIL expected-failure host parity.
 Owner Windows PowerShell 5.1 pre-fix observed R271 regression exit1 at
 expected-invalid-HLSL child stderr, test line167. Earlier cache hit/miss,
