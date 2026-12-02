@@ -295,7 +295,8 @@ jobs:
           $r259ExpectedMarkers = @(
               'R259_APISET_NATIVE_TWO_IMPORT_PASS',
               'R259_APISET_NEGATIVE_PASS mutants=7 oversized=1',
-              'R259_APISET_LIFETIMES_PASS serial=256 parallel=256'
+              'R259_APISET_LIFETIMES_PASS serial=256 parallel=256',
+              'R260_APISET_EDGE_NEGATIVES_PASS negatives=3 positive=1'
           )
           foreach ($marker in $r259ExpectedMarkers) {
             if (($bridgeResults -join [Environment]::NewLine) -notlike ('*' + $marker + '*')) {
@@ -303,6 +304,14 @@ jobs:
             }
           }
           Write-Output 'R259_APISET_NATIVE_CI_PASS cases=3'
+          # R260: direct original unit test of the missing-provider admission
+          # gate; check actual native output, not inert declaration text.
+          $r260Atomic = @(& cargo.exe test --locked --offline --lib r260_ -- --nocapture --test-threads=1)
+          if ($LASTEXITCODE -ne 0 -or (($r260Atomic -join [Environment]::NewLine) -notlike '*R260_APISET_ATOMIC_PROVIDER_PASS negatives=3 positive=1*')) {
+            throw 'R260_ATOMIC_NATIVE_TEST_FAILED'
+          }
+          $r260Atomic | ForEach-Object { Write-Output $_ }
+          Write-Output 'R260_APISET_CI_PASS cases=2'
           Write-Output 'R234_REAL_WIN64_SYNTHETIC_IMPORT_CI_PASS'
           Write-Output 'R252_R250_NATIVE_IMPORT_MARKERS_PASS cases=8'
       # R235: independent original host-work admission accounting only.
