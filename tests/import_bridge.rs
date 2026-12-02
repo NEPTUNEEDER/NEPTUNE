@@ -1658,3 +1658,40 @@ fn r259_apiset_mutants_cannot_reach_native_guest_entry() {
     );
     println!("R259_APISET_NEGATIVE_ADMISSION_PASS mutants=10 controls=2");
 }
+
+// Stress ownership on the exact original API-set guest fixture. This is a
+// synthetic native ABI lifetime check, NOT game gameplay or a game soak.
+#[test]
+fn r259_apiset_private_iat_pinning_survives_serial_and_parallel_calls() {
+    let source = r259_two_apiset_pe();
+    for i in 0..256u32 {
+        let obs = neptune_pe::host_export::run_verified_two_apiset_import_pe(&source).unwrap();
+        assert_eq!(
+            obs.call.value,
+            obs.process_id.wrapping_add(obs.thread_id),
+            "R259_SERIAL_NATIVE_FIRST_DIFFERENCE iteration={i}"
+        );
+        assert_eq!(obs.call.bound_slots, 2);
+        assert!(obs.call.released && obs.call.unwind_registered && obs.call.unwind_removed);
+        assert!(
+            obs.call.virtual_unwind_prolog
+                && obs.call.virtual_unwind_body
+                && obs.call.virtual_unwind_epilog
+        );
+    }
+    std::thread::scope(|scope| {
+        for worker in 0..4 {
+            let src = &source;
+            scope.spawn(move || {
+                for iteration in 0..64 {
+                    let obs = neptune_pe::host_export::run_verified_two_apiset_import_pe(src).unwrap();
+                    assert_eq!(obs.call.value, obs.process_id.wrapping_add(obs.thread_id),
+                        "R259_PARALLEL_NATIVE_FIRST_DIFFERENCE worker={worker} iteration={iteration}");
+                    assert_eq!(obs.call.bound_slots, 2);
+                    assert!(obs.call.released && obs.call.unwind_removed);
+                }
+            });
+        }
+    });
+    println!("R259_APISET_NATIVE_LIFETIME_PASS serial=256 parallel=256");
+}
