@@ -227,21 +227,11 @@ pub struct ImportSymbolCounts {
     pub ordinal: usize,
 }
 
-/// Read-only candidate count, NOT a successful Xbox or Windows guest binding.
-/// A name-only match lacks ABI, loader and platform-service validation.
+/// A name-only candidate is NOT a resolved guest service or valid Xbox ABI.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct FirstHopCoverage {
     pub imports: ImportSymbolCounts,
     pub host_candidates: usize,
-    pub first_non_candidate: Option<FirstNonCandidate>,
-}
-
-/// Zero-based descriptor/thunk position only. Never exposes private names.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct FirstNonCandidate {
-    pub module_index: usize,
-    pub thunk_index: usize,
-    pub ordinal: bool,
 }
 
 const MAX_THUNKS_PER_MODULE: usize = 4096;
@@ -254,12 +244,9 @@ fn valid_symbol_name<R: Read + Seek>(
     image_size: u32,
     sections: &[Section],
     name_rva: u32,
-    module: &str,
-) -> Result<bool, InspectError> {
-    // These are the only typed Win32 no-argument exports actually exercised
-    // by NEPTUNE's R251 original native fixture. Never infer Xbox signatures.
-    let expected: [&[u8]; 2] = [b"GetCurrentProcessId", b"GetCurrentThreadId"];
-    let mut possible = [module.eq_ignore_ascii_case("kernel32.dll"); 2];
+) -> Result<([u8; MAX_SYMBOL_NAME], usize), InspectError> {
+    // Stack-backed per-symbol ASCII. No symbol heap allocation or retained list.
+    let mut ascii = [0u8; MAX_SYMBOL_NAME];
     for i in 0..MAX_SYMBOL_NAME {
         let rva = name_rva
             .checked_add(i as u32)
@@ -277,28 +264,35 @@ fn valid_symbol_name<R: Read + Seek>(
             return if i == 0 {
                 Err(malformed("empty import symbol name"))
             } else {
-                Ok(possible
-                    .iter()
-                    .zip(expected.iter())
-                    .any(|(valid, name)| *valid && name.len() == i))
+                Ok((ascii, i))
             };
         }
         if !(0x21..=0x7e).contains(&byte[0]) {
             return Err(malformed("invalid import symbol name"));
         }
-        for (valid, name) in possible.iter_mut().zip(expected.iter()) {
-            *valid &= name.get(i) == Some(&byte[0]);
-        }
+        ascii[i] = byte[0];
     }
     Err(malformed("unterminated import symbol name"))
 }
 
-/// R253: classify only *potential* pinned Win32 host candidates.
-/// Never records input-specific strings, binds services, or executes code.
-pub fn scan_first_hop_coverage<R: Read + Seek>(
+/// Validated import borrowed only until the next callback.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum ImportIdentity<'a> {
+    Name(&'a str),
+    Ordinal(u16),
+}
+
+/// Stream validated import identities with one fixed stack-backed symbol buffer.
+/// Only a successful complete scan is a publishable contract observation.
+pub(crate) fn scan_import_symbols_with<R, F>(
     reader: &mut R,
     file_size: u64,
-) -> Result<FirstHopCoverage, InspectError> {
+    mut visitor: F,
+) -> Result<ImportSymbolCounts, InspectError>
+where
+    R: Read + Seek,
+    F: FnMut(usize, usize, &str, ImportIdentity<'_>),
+{
     // Reuse the validated descriptor termination, name, overlap and count gate.
     let modules = scan_import_names(reader, file_size)?;
     let mut summary = ImportSymbolCounts {
@@ -306,14 +300,8 @@ pub fn scan_first_hop_coverage<R: Read + Seek>(
         named: 0,
         ordinal: 0,
     };
-    let mut host_candidates = 0;
-    let mut first_non_candidate = None;
     if modules.is_empty() {
-        return Ok(FirstHopCoverage {
-            imports: summary,
-            host_candidates,
-            first_non_candidate,
-        });
+        return Ok(summary);
     }
     let info = inspect_reader(reader, file_size)?;
     let mut header = vec![0u8; info.headers_size as usize];
@@ -413,14 +401,13 @@ pub fn scan_first_hop_coverage<R: Read + Seek>(
                 if value & !((1u64 << 63) | 0xffff) != 0 {
                     return Err(malformed("invalid ordinal import thunk bits"));
                 }
-                if first_non_candidate.is_none() {
-                    first_non_candidate = Some(FirstNonCandidate {
-                        module_index: module,
-                        thunk_index: index,
-                        ordinal: true,
-                    });
-                }
                 summary.ordinal += 1;
+                visitor(
+                    module,
+                    index,
+                    module_name,
+                    ImportIdentity::Ordinal(value as u16),
+                );
             } else {
                 let symbol_rva =
                     u32::try_from(value).map_err(|_| malformed("import symbol RVA width"))?;
@@ -436,40 +423,49 @@ pub fn scan_first_hop_coverage<R: Read + Seek>(
                 let name_rva = symbol_rva
                     .checked_add(2)
                     .ok_or_else(|| malformed("import symbol name RVA overflow"))?;
-                if valid_symbol_name(
-                    reader,
-                    file_size,
-                    info.image_size,
-                    &sections,
-                    name_rva,
-                    module_name,
-                )? {
-                    host_candidates += 1;
-                } else if first_non_candidate.is_none() {
-                    first_non_candidate = Some(FirstNonCandidate {
-                        module_index: module,
-                        thunk_index: index,
-                        ordinal: false,
-                    });
-                }
+                let (name, length) =
+                    valid_symbol_name(reader, file_size, info.image_size, &sections, name_rva)?;
                 summary.named += 1;
+                // SAFETY: valid_symbol_name admits only printable single-byte ASCII.
+                // UTF-8 validation remains explicit instead of using unchecked conversion.
+                let name = std::str::from_utf8(&name[..length])
+                    .map_err(|_| malformed("invalid import symbol name"))?;
+                visitor(module, index, module_name, ImportIdentity::Name(name));
             }
         }
         if !terminated {
             return Err(malformed("unterminated import thunk table"));
         }
     }
+    Ok(summary)
+}
+
+/// R253 team first-hop view uses this same scanner instead of a second
+/// descriptor/thunk traversal. Only a literal name/module match is counted.
+pub fn scan_first_hop_coverage<R: Read + Seek>(
+    reader: &mut R,
+    file_size: u64,
+) -> Result<FirstHopCoverage, InspectError> {
+    let mut host_candidates = 0;
+    let imports = scan_import_symbols_with(reader, file_size, |_, _, module, identity| {
+        if let ImportIdentity::Name(name) = identity
+            && module.eq_ignore_ascii_case("kernel32.dll")
+            && matches!(name, "GetCurrentProcessId" | "GetCurrentThreadId")
+        {
+            host_candidates += 1;
+        }
+    })?;
     Ok(FirstHopCoverage {
-        imports: summary,
+        imports,
         host_candidates,
-        first_non_candidate,
     })
 }
 
-/// Preserve the R246 aggregate-only interface for existing callers.
+/// Read-only bounded import thunk classification for unbound PE32+ imports.
+/// A positive result is a metadata observation, NOT export resolution or boot.
 pub fn scan_import_symbols<R: Read + Seek>(
     reader: &mut R,
     file_size: u64,
 ) -> Result<ImportSymbolCounts, InspectError> {
-    scan_first_hop_coverage(reader, file_size).map(|coverage| coverage.imports)
+    scan_import_symbols_with(reader, file_size, |_, _, _, _| {})
 }

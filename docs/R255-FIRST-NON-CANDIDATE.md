@@ -30,9 +30,13 @@ hashes, import thunk addresses, binary snippets, or title code are emitted.
 For zero modules or all-candidate imported symbols the first indices and
 kind are NONE, while the boot gate remains BLOCKED.
 
-The implementation reuses R228/R246/R253's *same* bounded PE32+ metadata
-reader. Only three scalars are added for the first non-candidate location:
-descriptor index, thunk index and ordinal flag. The original parser still
+The final reconciled implementation projects the team's R253
+`audit_import_contracts` result from `src/import_contract.rs` into the
+R255 CLI witness. That audit already owns the first-gap index, thunk index,
+reason and candidate counts. Both R253 and R255 use ONE bounded
+`scan_import_symbols_with` traversal in `src/import_scan.rs`, with a
+stack-backed per-symbol name buffer. R255 adds no duplicate parser,
+first-gap state structure or import iteration. The shared parser still
 rejects corrupt IAT comparisons, ambiguous raw RVA overlap, bound import
 descriptors, invalid ordinal bits, malformed strings, oversized counts,
 missing descriptor termination and other malformed import metadata.

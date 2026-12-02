@@ -1,13 +1,14 @@
 use std::{env, fs::File, process::ExitCode};
 
 use neptune_pe::{
+    import_contract::{GapReason, audit_import_contracts},
     import_scan::{scan_first_hop_coverage, scan_import_names, scan_import_symbols},
     reader::{InspectError, inspect_reader},
 };
 
 fn usage() {
     println!(
-        "neptune-pe 0.1.0\nusage: neptune-pe inspect <path>\n       neptune-pe imports <path>\n       neptune-pe run-verified <path> (reviewed synthetic PE only)\n       neptune-pe run-import-verified <path> <a> <b> (reviewed synthetic IAT only)\n       neptune-pe run-ordinal-verified <path> <a> <b> (reviewed ordinal #77 only)\n       neptune-pe run-dual-verified <path> <a> <b> (two original synthetic imports)\n       neptune-pe run-pid-verified <path> <a> <b> (typed guest-to-host PID service)\n       neptune-pe run-win32-import-verified <path> (fixed kernel32 IAT only)\n       neptune-pe run-win32-two-verified <path> (two fixed kernel32 IAT entries)\n       neptune-pe symbols <path>\n       neptune-pe first-hop <path> (redacted metadata; NEVER executes game)\n       neptune-pe first-uncovered <path> (redacted first non-candidate; read-only)\n       neptune-pe probe-host-export <module> <symbol> <abi> (fixed Win32 probe)\n       neptune-pe --version\n       neptune-pe --help"
+        "neptune-pe 0.1.0\nusage: neptune-pe inspect <path>\n       neptune-pe imports <path>\n       neptune-pe run-verified <path> (reviewed synthetic PE only)\n       neptune-pe run-import-verified <path> <a> <b> (reviewed synthetic IAT only)\n       neptune-pe run-ordinal-verified <path> <a> <b> (reviewed ordinal #77 only)\n       neptune-pe run-dual-verified <path> <a> <b> (two original synthetic imports)\n       neptune-pe run-pid-verified <path> <a> <b> (typed guest-to-host PID service)\n       neptune-pe run-win32-import-verified <path> (fixed kernel32 IAT only)\n       neptune-pe run-win32-two-verified <path> (two fixed kernel32 IAT entries)\n       neptune-pe symbols <path>\n       neptune-pe contracts <path> (read-only, never admits title execution)\n       neptune-pe first-hop <path> (redacted metadata; NEVER executes game)\n       neptune-pe first-uncovered <path> (redacted contract gap; read-only)\n       neptune-pe probe-host-export <module> <symbol> <abi> (fixed Win32 probe)\n       neptune-pe --version\n       neptune-pe --help"
     );
 }
 
@@ -101,6 +102,7 @@ fn main() -> ExitCode {
         || (args[0] != "inspect"
             && args[0] != "imports"
             && args[0] != "symbols"
+            && args[0] != "contracts"
             && args[0] != "first-hop"
             && args[0] != "first-uncovered")
     {
@@ -121,7 +123,7 @@ fn main() -> ExitCode {
             return ExitCode::from(1);
         }
     };
-    if args[0] == "first-hop" || args[0] == "first-uncovered" {
+    if args[0] == "first-hop" {
         let result = scan_first_hop_coverage(&mut file, length);
         match file.metadata() {
             Ok(metadata) if metadata.len() == length => {}
@@ -136,28 +138,82 @@ fn main() -> ExitCode {
         }
         return match result {
             Ok(coverage) => {
-                if args[0] == "first-hop" {
-                    println!("R253_IMPORT_MODULES={}", coverage.imports.modules);
-                    println!("R253_IMPORT_NAMED={}", coverage.imports.named);
-                    println!("R253_IMPORT_ORDINAL={}", coverage.imports.ordinal);
-                    println!("R253_HOST_CANDIDATES={}", coverage.host_candidates);
-                    println!("R253_TITLE_IMPORTS_VERIFIED=0");
-                    println!("R253_TITLE_EXECUTED=0");
-                    println!("R253_BOOT_GATE=BLOCKED");
+                println!("R253_IMPORT_MODULES={}", coverage.imports.modules);
+                println!("R253_IMPORT_NAMED={}", coverage.imports.named);
+                println!("R253_IMPORT_ORDINAL={}", coverage.imports.ordinal);
+                println!("R253_HOST_CANDIDATES={}", coverage.host_candidates);
+                println!("R253_TITLE_IMPORTS_VERIFIED=0");
+                println!("R253_TITLE_EXECUTED=0");
+                println!("R253_BOOT_GATE=BLOCKED");
+                ExitCode::SUCCESS
+            }
+            Err(InspectError::Format(err)) => {
+                eprintln!("{err}");
+                ExitCode::from(2)
+            }
+            Err(InspectError::Io(err)) => {
+                eprintln!("read failed: {err}");
+                ExitCode::from(1)
+            }
+        };
+    }
+    if args[0] == "contracts" || args[0] == "first-uncovered" {
+        let result = audit_import_contracts(&mut file, length);
+        match file.metadata() {
+            Ok(metadata) if metadata.len() == length => {}
+            Ok(_) => {
+                eprintln!("read rejected: file size changed during inspection");
+                return ExitCode::from(2);
+            }
+            Err(err) => {
+                eprintln!("read failed: {err}");
+                return ExitCode::from(1);
+            }
+        }
+        return match result {
+            Ok(audit) => {
+                if args[0] == "contracts" {
+                    println!("contract_modules {}", audit.symbols.modules);
+                    println!("contract_named {}", audit.symbols.named);
+                    println!("contract_ordinal {}", audit.symbols.ordinal);
+                    println!(
+                        "contract_recognized_win32_u32_void {}",
+                        audit.recognized_win32_u32_void
+                    );
+                    println!("contract_unresolved_named {}", audit.unresolved_named);
+                    println!("contract_unresolved_ordinal {}", audit.unresolved_ordinal);
+                    match audit.first_gap {
+                        Some(gap) => println!(
+                            "contract_first_gap module={} thunk={} reason={}",
+                            gap.module_index,
+                            gap.thunk_index,
+                            gap.reason.label()
+                        ),
+                        None => println!("contract_first_gap none"),
+                    }
+                    println!("contract_boot_gate BLOCKED");
+                    println!("contract_title_executed 0");
                 } else {
-                    // A candidate is NOT a bound guest service. The first
-                    // non-candidate is a metadata position, not an execution RIP.
-                    let total = coverage.imports.named + coverage.imports.ordinal;
+                    // Project existing team contract evidence. Do not duplicate
+                    // the bounded descriptor/thunk parser or resolve guest imports.
+                    let total = audit.symbols.named + audit.symbols.ordinal;
                     println!("R255_IMPORT_TOTAL={total}");
-                    println!("R255_HOST_CANDIDATES={}", coverage.host_candidates);
-                    println!("R255_NON_CANDIDATES={}", total - coverage.host_candidates);
-                    match coverage.first_non_candidate {
-                        Some(first) => {
-                            println!("R255_FIRST_MODULE_INDEX={}", first.module_index);
-                            println!("R255_FIRST_THUNK_INDEX={}", first.thunk_index);
+                    println!("R255_HOST_CANDIDATES={}", audit.recognized_win32_u32_void);
+                    println!(
+                        "R255_NON_CANDIDATES={}",
+                        audit.unresolved_named + audit.unresolved_ordinal
+                    );
+                    match audit.first_gap {
+                        Some(gap) => {
+                            println!("R255_FIRST_MODULE_INDEX={}", gap.module_index);
+                            println!("R255_FIRST_THUNK_INDEX={}", gap.thunk_index);
                             println!(
                                 "R255_FIRST_KIND={}",
-                                if first.ordinal { "ordinal" } else { "named" }
+                                if gap.reason == GapReason::UnsupportedOrdinal {
+                                    "ordinal"
+                                } else {
+                                    "named"
+                                }
                             );
                         }
                         None => {
@@ -170,7 +226,7 @@ fn main() -> ExitCode {
                     println!("R255_TITLE_EXECUTED=0");
                     println!("R255_BOOT_GATE=BLOCKED");
                 }
-                ExitCode::SUCCESS // Read-only diagnostic, never game admission.
+                ExitCode::SUCCESS
             }
             Err(InspectError::Format(err)) => {
                 eprintln!("{err}");
