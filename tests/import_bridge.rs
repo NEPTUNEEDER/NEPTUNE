@@ -381,3 +381,46 @@ fn r249_cli_has_live_unwind_metadata_and_removes_it_before_release() {
     assert_eq!(fs::read(&path).unwrap(), original, "R249_SOURCE_MUTATED");
     println!("R249_NATIVE_UNWIND_REGISTRATION_PASS");
 }
+
+#[test]
+fn r250_cli_reconstructs_native_prolog_body_and_epilog() {
+    use std::{fs, process::Command, time::SystemTime};
+    let nonce = SystemTime::now()
+        .duration_since(SystemTime::UNIX_EPOCH)
+        .unwrap()
+        .as_nanos();
+    let path = std::env::temp_dir().join(format!(
+        "neptune-r250-context-{}-{nonce}.pe",
+        std::process::id()
+    ));
+    struct Scratch(std::path::PathBuf);
+    impl Drop for Scratch {
+        fn drop(&mut self) {
+            let _ = fs::remove_file(&self.0);
+        }
+    }
+    let _scratch = Scratch(path.clone());
+    let original = original_pe();
+    fs::write(&path, &original).unwrap();
+    let run = Command::new(env!("CARGO_BIN_EXE_neptune-pe"))
+        .arg("run-import-verified")
+        .arg(&path)
+        .arg("19")
+        .arg("7")
+        .output()
+        .expect("R250 original Win64 child");
+    assert_eq!(
+        run.status.code(),
+        Some(0),
+        "R250_NATIVE_CHILD_FAIL stderr={}",
+        String::from_utf8_lossy(&run.stderr)
+    );
+    let output = String::from_utf8_lossy(&run.stdout);
+    assert!(
+        output.contains("virtual_unwind_prolog=true virtual_unwind_body=true virtual_unwind_epilog=true"),
+        "R250_VIRTUAL_UNWIND_NOT_VERIFIED: {output}"
+    );
+    assert!(output.contains("value=12"), "R250_CALLBACK_VALUE_DRIFT: {output}");
+    assert_eq!(fs::read(&path).unwrap(), original, "R250_SOURCE_MUTATED");
+    println!("R250_NATIVE_VIRTUAL_UNWIND_PASS cases=3");
+}
