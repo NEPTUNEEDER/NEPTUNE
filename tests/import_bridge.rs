@@ -602,3 +602,68 @@ fn r249_cli_has_live_unwind_metadata_and_removes_it_before_release() {
     assert_eq!(fs::read(&path).unwrap(), original, "R249_SOURCE_MUTATED");
     println!("R249_NATIVE_UNWIND_REGISTRATION_PASS");
 }
+
+
+#[test]
+fn r250_original_named_pid_service_calls_host_and_rejects_mutants() {
+    use neptune_pe::native_entry::run_verified_synthetic_pid_import_pe;
+
+    // Original independent 1536-byte R234 PE, one new fixed 14-byte symbol.
+    // No title, Xbox service, SDK import or arbitrary executable code.
+    let mut source = original_pe();
+    source[0x4d2..0x4e0].copy_from_slice(b"NeptunePidU32\0");
+    let pristine = source.clone();
+    let cases = [
+        (0, 0),
+        (1, 2),
+        (u32::MAX, 0),
+        (0, u32::MAX),
+        (0x1234_5678, 0xfedc_ba98),
+        (0x8000_0000, 0x7fff_ffff),
+    ];
+    for (a, b) in cases {
+        let observed = run_verified_synthetic_pid_import_pe(&source, a, b)
+            .expect("R250 exact original guest import must resolve Win32 PID");
+        assert_eq!(
+            observed.value,
+            std::process::id(),
+            "R250_FIRST_DIFFERENCE guest service result != current Win32 process"
+        );
+        assert_eq!(observed.code_before, PAGE_READWRITE);
+        assert_eq!(observed.code_after, PAGE_EXECUTE_READ);
+        assert_eq!(observed.data_after, PAGE_READWRITE);
+        assert!(observed.bound_iat_nonzero);
+        assert!(observed.unwind_registered && observed.unwind_removed);
+        assert!(observed.released);
+    }
+    assert_eq!(source, pristine, "R250_INPUT_MUTATED");
+
+    let mut mutants: Vec<(&str, Vec<u8>)> = Vec::new();
+    let mut input = source.clone();
+    input[0x4d2] = b'X';
+    mutants.push(("unknown-symbol", input));
+    let mut input = source.clone();
+    input[0x490] = b'X';
+    mutants.push(("unknown-provider", input));
+    let mut input = source.clone();
+    qword(&mut input, 0x4b0, 0x20d2);
+    mutants.push(("incorrect-lookup-thunk", input));
+    let mut input = source.clone();
+    qword(&mut input, 0x400, 0);
+    mutants.push(("incorrect-iat", input));
+    let mut input = source.clone();
+    input[0x200 + 14] ^= 1;
+    mutants.push(("unreviewed-machine-code", input));
+    let mut input = source.clone();
+    input.push(0);
+    mutants.push(("unexpected-overlay", input));
+    mutants.push(("original-sub-service-not-pid", original_pe()));
+    mutants.push(("ordinal-77-not-pid", r249_original_ordinal_pe()));
+    for (name, input) in &mutants {
+        assert!(
+            run_verified_synthetic_pid_import_pe(input, 19, 5).is_err(),
+            "R250_FAIL_OPEN_MUTANT_ACCEPTED {name}"
+        );
+    }
+    println!("R250_NAMED_PID_HOST_ABI_PASS cases=6 negatives=8");
+}
