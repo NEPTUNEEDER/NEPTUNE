@@ -17,9 +17,14 @@ Integrates the team's existing R271 content-addressed DXIL cache and
 R259 physical D3D12 compute fixture, not a new shader translator.
 The compiler and byte cache are bounded under owner TEMP and the
 native CI tests cache HIT/MISS, invalidation and fail-closed cases.
-The R274 merge against R273 main is under verification. No proprietary
-shader input, title boot, gameplay, title FPS or long soak is claimed.
+Owner Windows cache tests, source-policy, full Rust build/regression and
+native RTX 4060 D3D12 compute differential all PASS on 6d7d1bd.
+The R272 guard rejects untracked HLSL preprocessor dependencies.
+Hosted CI on this new integration branch remains NOT TESTED until
+GitHub executes it. No proprietary shader, game boot, gameplay,
+title FPS or long soak is claimed.
 [DXIL precompile contract](docs/R271-DXIL-PRECOMPILE-CACHE.md).
+[R274 exact-source evidence](docs/R274-MAIN-DXIL-INTEGRATION.md).
 
 **R273 manual dispatch identity (2026-12-02, INVESTIGATION):**
 A real manual dispatch on main fb2bf70 generated hosted run 46927167271.
