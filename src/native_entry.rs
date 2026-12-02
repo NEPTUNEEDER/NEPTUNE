@@ -275,6 +275,12 @@ extern "system" fn original_host_sub_u32(a: u32, b: u32) -> u32 {
     a.wrapping_sub(b)
 }
 
+// Original synthetic Win64 ordinal #77. No Xbox or imported code is used.
+const R249_ORDINAL_77: u64 = 0x8000_0000_0000_004d;
+extern "system" fn original_host_ordinal77(a: u32, b: u32) -> u32 {
+    (a ^ b).wrapping_add(0x1357_9bdf)
+}
+
 fn r234_u16(b: &mut [u8], at: usize, value: u16) {
     b[at..at + 2].copy_from_slice(&value.to_le_bytes());
 }
@@ -331,6 +337,14 @@ fn r234_fixed_source() -> [u8; 0x600] {
     b
 }
 
+// Exact original import-by-ordinal variant. Both IAT and ILT use #77.
+fn r249_fixed_ordinal_source() -> [u8; 0x600] {
+    let mut b = r234_fixed_source();
+    r234_u64(&mut b, 0x400, R249_ORDINAL_77);
+    r234_u64(&mut b, 0x4b0, R249_ORDINAL_77);
+    b
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct SyntheticImportObservation {
     pub value: u32,
@@ -356,8 +370,32 @@ pub fn run_verified_synthetic_import_pe(
     a: u32,
     b: u32,
 ) -> io::Result<SyntheticImportObservation> {
-    if source != r234_fixed_source() {
-        return Err(io::Error::other("R234_NOT_EXACT_ORIGINAL_IMPORT_IMAGE"));
+    run_fixed_synthetic_import_pe(source, a, b, false)
+}
+
+/// Bind only the exact synthetic PE import-by-ordinal #77 to our typed
+/// in-process Win64 callback. No arbitrary DLL, title or Xbox service.
+pub fn run_verified_synthetic_ordinal_import_pe(
+    source: &[u8],
+    a: u32,
+    b: u32,
+) -> io::Result<SyntheticImportObservation> {
+    run_fixed_synthetic_import_pe(source, a, b, true)
+}
+
+fn run_fixed_synthetic_import_pe(
+    source: &[u8],
+    a: u32,
+    b: u32,
+    ordinal: bool,
+) -> io::Result<SyntheticImportObservation> {
+    let expected = if ordinal {
+        r249_fixed_ordinal_source()
+    } else {
+        r234_fixed_source()
+    };
+    if source != expected {
+        return Err(io::Error::other("R249_NOT_EXACT_REGISTERED_IMPORT_IMAGE"));
     }
     let info = crate::inspect(source).map_err(|_| io::Error::other("R234_INVALID_PE"))?;
     if info.image_base != 0x1_4000_0000
@@ -377,12 +415,24 @@ pub fn run_verified_synthetic_import_pe(
     if imports.len() != 1 || imports[0] != "NEPTUNE_HOST.DLL" {
         return Err(io::Error::other("R234_IMPORT_NAME_REJECTED"));
     }
+    if ordinal {
+        // Use the real bounded PE symbol walker before executable mapping.
+        let symbols = crate::import_scan::scan_import_symbols(
+            &mut std::io::Cursor::new(source),
+            source.len() as u64,
+        )
+        .map_err(|_| io::Error::other("R249_ORDINAL_SYMBOL_SCAN_REJECTED"))?;
+        if symbols.modules != 1 || symbols.named != 0 || symbols.ordinal != 1 {
+            return Err(io::Error::other("R249_ORDINAL_IMPORT_COUNT_MISMATCH"));
+        }
+    }
     let mapped = crate::image_map::map_synthetic(source, info.image_base)
         .map_err(|_| io::Error::other("R234_IMAGE_MAPPING_REJECTED"))?;
+    let original_thunk = if ordinal { R249_ORDINAL_77 } else { 0x20d0 };
     if mapped.dir64_fixups != 0
         || mapped.bytes.get(0x1000..0x1000 + IMPORT_CALL_CODE.len())
             != Some(IMPORT_CALL_CODE.as_slice())
-        || mapped.bytes.get(0x2000..0x2008) != Some(0x20d0u64.to_le_bytes().as_slice())
+        || mapped.bytes.get(0x2000..0x2008) != Some(original_thunk.to_le_bytes().as_slice())
     {
         return Err(io::Error::other("R234_MAPPED_CODE_OR_IAT_MISMATCH"));
     }
@@ -399,7 +449,11 @@ pub fn run_verified_synthetic_import_pe(
     }
     // SAFETY: first page is RW and large enough for this fixed 21-byte caller.
     unsafe { ptr::copy_nonoverlapping(IMPORT_CALL_CODE.as_ptr(), code, IMPORT_CALL_CODE.len()) };
-    let host_pointer = original_host_sub_u32 as *const () as usize;
+    let host_pointer = if ordinal {
+        original_host_ordinal77 as *const () as usize
+    } else {
+        original_host_sub_u32 as *const () as usize
+    };
     // SAFETY: the second page is owned, committed RW, and usize is 8 bytes on Win64.
     unsafe { ptr::write(data.cast::<usize>(), host_pointer) };
     let bound_iat_nonzero = host_pointer != 0
