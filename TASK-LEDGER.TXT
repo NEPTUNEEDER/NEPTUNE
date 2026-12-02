@@ -1,6 +1,26 @@
 NEPTUNE TASK LEDGER
 ===================
 
+Revision: R274-CURRENT-MAIN-DXIL-RECONCILIATION
+Date: 2026-12-03 Asia/Bangkok
+Class: INTEGRATION / source-correctness
+Current observed main at initial read: 85d8d45f9a6e9cf0a82362722b70bd74e5a73c7035aeac0b52fb5450b19fe021
+Previous source: be5593019aa7b36ad64e0004a8dee65324e30d42b0ad5558bee48ee5a8f7213b
+Current reconciliation merge: 2c092fb8c3ea4665483ab92b45dad91636bf09b93fae0c7054774b22dfa28ed6
+Preserved source: scripts/precompile-dxil.ps1, tests/r271-precompile-cache.ps1
+Preserved team: tests/ci-identity.ps1, tests/r273_dispatch_identity.rs
+Prior hosted exact branch source be559301, run 46930201156: both jobs SUCCESS
+This does NOT imply R274 HEAD or PR checks PASS
+Current R274 exact CI: NOT TESTED
+Actual GAME run: BLOCKED at unverified first guest ABI
+Title FPS/gameplay/long soak: NOT TESTED
+Read-only provenance: no GPL/SDK/game bytes incorporated
+Evidence: docs/R274-MAIN-DXIL-RECONCILE.md
+Rollback: preserve 85d8d45 main and R50; only revert integration after review
+ETA: UNKNOWN
+
+----------------------------------------
+
 Revision ID: R273-COMBINED-TEAM-MANUAL-DISPATCH
 Class: INTEGRATION / CI correctness
 Main baseline: fb2bf70dcf830dee12ae16d5a5b487f95ac69c41c1b24b923fa26f81a01c6312

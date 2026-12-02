@@ -3,6 +3,16 @@
 Snapshot: 2026-12-02. Destination: NEPTUNEEDER/NEPTUNE. Default branch: main.
 Calendar deadline: UNKNOWN. No gameplay ETA is supported by current evidence.
 
+R274 (2026-12-03 Asia/Bangkok) branch reconciled with current main
+85d8d45 after R273 manual workflow identity was merged independently.
+Two-parent merge 2c092fb preserved all R271 source-keyed DXIL cache code,
+the team's original R273 handler/tests, and owner evidence in conflict
+documents. Prior branch hosted run 46930201156 completed both jobs
+SUCCESS on be559301, not on new R274 head. Re-run exact final source,
+then require a PR-head hosted check rollup for integration. GAME title
+boot BLOCKED; gameplay/FPS/soak NOT TESTED; calendar ETA UNKNOWN.
+[R274 baseline and integration boundary](R274-MAIN-DXIL-RECONCILE.md).
+
 R273 combined owner source b6fc6b4 (2026-12-02):
 reconciled team original test-first branch source 1383f30 with
 our R271 precompile and R272 exact manual CI evidence. Preserved

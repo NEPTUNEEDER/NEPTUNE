@@ -18,9 +18,11 @@ into our existing R271 precompile branch without rewriting the renderer.
 Owner Win64 fresh regression: 223 Rust PASS / 0 FAIL / 5 IGNORED,
 4/4 dispatch integration tests with 5 malformed ref negatives, strict
 Clippy/fmt/build/source-policy PASS, RTX 4060 D3D12 compute 256/256
-GPU readback PASS. Teammate R273 source `1383f30` has a real hosted
-manual-branch run with both CI jobs SUCCESS; the combined source still
-requires its own hosted exact-SHA verification. **Title boot BLOCKED;
+GPU readback PASS. Team R273 source `1383f30` and previous combined
+source `be55930` both passed real hosted manual CI; combined run
+46930201156 ended SUCCESS for both required jobs. The R274 reconciliation
+with newer main requires a fresh exact-commit PR check before integration.
+**Title boot BLOCKED;
 gameplay, native FPS, FPSBox and title soak NOT TESTED. ETA UNKNOWN.**
 [Original code/test lineage and owner evidence](docs/R273-MANUAL-DISPATCH-IDENTITY.md).
 
