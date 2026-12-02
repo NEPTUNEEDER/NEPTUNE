@@ -4,7 +4,8 @@ param(
     [string]$RepoRoot = (Join-Path $PSScriptRoot '..'),
     [Parameter(Mandatory = $true)][string]$TargetFile,
     [string]$CliPath,
-    [ValidatePattern('^[0-9a-fA-F]{64}$')][string]$ExpectedSha256
+    [ValidatePattern('^[0-9a-fA-F]{64}$')][string]$ExpectedSha256,
+    [ValidatePattern('^[0-9a-fA-F]{64}$')][string]$ExpectedCliSha256
 )
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
@@ -31,6 +32,11 @@ if (-not (Test-Path -LiteralPath $CliPath -PathType Leaf)) {
 $cli = Get-Item -LiteralPath $CliPath -Force
 if (($cli.Attributes -band [IO.FileAttributes]::ReparsePoint) -ne 0) {
     throw 'R243_CLI_REPARSE_REFUSED'
+}
+$cliBefore = (Get-FileHash -LiteralPath $cli.FullName -Algorithm SHA256).Hash.ToUpperInvariant()
+if (-not [string]::IsNullOrWhiteSpace($ExpectedCliSha256) -and
+    $cliBefore -cne $ExpectedCliSha256.ToUpperInvariant()) {
+    throw 'R289_EXPECTED_CLI_SHA256_MISMATCH'
 }
 
 $initialLength = $inputFile.Length
@@ -84,10 +90,14 @@ $after = (Get-FileHash -LiteralPath $inputFile.FullName -Algorithm SHA256).Hash.
 if ($initialLength -ne $finalLength -or $before -cne $after) {
     throw 'R243_INPUT_CHANGED_DURING_READ'
 }
+$cliAfter = (Get-FileHash -LiteralPath $cli.FullName -Algorithm SHA256).Hash.ToUpperInvariant()
+if ($cliBefore -cne $cliAfter) {
+    throw 'R289_CLI_CHANGED_DURING_PREFLIGHT'
+}
 
 Write-Output ('R243_INPUT_BYTES=' + $initialLength)
 Write-Output ('R243_INPUT_SHA256=' + $before)
-Write-Output ('R243_CLI_SHA256=' + (Get-FileHash -LiteralPath $cli.FullName -Algorithm SHA256).Hash)
+Write-Output ('R243_CLI_SHA256=' + $cliAfter)
 Write-Output 'R243_INSPECT_EXIT=0'
 Write-Output 'R243_IMPORTS_EXIT=0'
 Write-Output ('R243_IMPORT_MODULES=' + $count)
