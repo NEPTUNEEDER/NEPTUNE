@@ -25,10 +25,18 @@ Need (-not (Test-Path -LiteralPath $scratch)) 'R236_SCRATCH_COLLISION'
 try {
     Push-Location $scratch
     try {
-        $cmd = 'call "' + $vcvars + '" >nul && cl.exe /nologo /W4 /WX /Od /MD /TC /GS ' +
+        $buildOut = Join-Path $scratch 'build.stdout'
+        $buildErr = Join-Path $scratch 'build.stderr'
+        $cmd = 'call "' + $vcvars + '" && cl.exe /nologo /W4 /WX /Od /MD /TC /GS ' +
             '/Fo:r236-probe.obj /Fe:r236-probe.exe "' + $source +
             '" /link /INCREMENTAL:NO dxgi.lib dxguid.lib'
-        & $env:ComSpec /d /c $cmd
+        & $env:ComSpec /d /c $cmd 1> $buildOut 2> $buildErr
+        if ($LASTEXITCODE -ne 0) {
+            Write-Error 'R236_NATIVE_MSVC_TRANSCRIPT_BEGIN' -ErrorAction Continue
+            Get-Content -LiteralPath $buildOut | ForEach-Object { Write-Error $_ -ErrorAction Continue }
+            Get-Content -LiteralPath $buildErr | ForEach-Object { Write-Error $_ -ErrorAction Continue }
+            Write-Error 'R236_NATIVE_MSVC_TRANSCRIPT_END' -ErrorAction Continue
+        }
         Need ($LASTEXITCODE -eq 0) 'R236_NATIVE_MSVC_BUILD_FAILED'
         $exe = Join-Path $scratch 'r236-probe.exe'
         Need (Test-Path -LiteralPath $exe -PathType Leaf) 'R236_NATIVE_EXE_MISSING'
