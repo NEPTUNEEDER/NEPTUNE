@@ -162,3 +162,94 @@ Preserve protected R50, GAME, legacy project and sibling worktrees.
 
 NEXT SAFE ACTION: prove the R240 compile-only strict Windows SDK gate
 in source-bound GitHub PR CI, then verify exact main SHA after integration.
+
+## Verified integration and independent physical replay
+
+Final evidence review on 2026-12-02; the earlier "NOT TESTED at
+document snapshot" statements above describe the pre-integration
+checkpoint, not the latest integration outcome.
+
+- Exact R240 PR source
+  `f44afc6e8fa6e779a0ce1c6a9cb70f97993cf6acf03acdb6261995948729181e`,
+  PR Actions https://github.com/NEPTUNEEDER/NEPTUNE/actions/runs/46845224437:
+  both `publication-policy` and `windows-native` SUCCESS.
+- Merged default-main implementation
+  `e1d21537c4918a18c23d24883e60263e5193ac43842c8570501d2c8771f9a30c`,
+  main Actions https://github.com/NEPTUNEEDER/NEPTUNE/actions/runs/46845635415:
+  both jobs SUCCESS. Decoded job logs independently inspected; exact
+  R240 SDK selftest, `R240_NATIVE_CI_CONTRACT_NEGATIVES_PASS cases=4`,
+  `R240_NATIVE_D3D12_CI_PASS` and upstream native source witnesses
+  required-marker missing count = 0.
+- Later metadata-only GitHub Linguist `.gitattributes` commit
+  `e06a85185657c09e26a9550fc7d5ab431f73c4a1bf3aaa6fd754da7e4c029beb`,
+  Actions https://github.com/NEPTUNEEDER/NEPTUNE/actions/runs/46846258103:
+  both jobs SUCCESS. It excludes PowerShell/C/C++ support harnesses
+  from GitHub's **language display only**, not from builds or review.
+  No statement about the live Languages cache is made here.
+
+The owner physically re-executed the original R240 source at exact
+`e1d21537c4918a18c23d24883e60263e5193ac43842c8570501d2c8771f9a30c`
+from a new, clean, detached Windows worktree, independently of
+the original author's receipt:
+
+```text
+R240_FENCE_REMOVAL_SENTINEL_REJECTED
+R240_FIRST_DIFFERENCE_MUTANT_REJECTED byte=127
+R240_NATIVE_CPP_SELFTEST_PASS
+R240_ARGUMENT_NEGATIVE_REJECTED exit=2
+R240_GPU_FENCE_COMPLETED iteration=1 submitted=1 completed=1
+R240_GPU_READBACK_EXACT iteration=1 bytes=4096
+R240_GPU_FENCE_COMPLETED iteration=4 submitted=4 completed=4
+R240_GPU_READBACK_EXACT iteration=4 bytes=4096
+R240_PHYSICAL_D3D12_PASS adapter=10de:2882 loops=4 bytes_per_buffer=4096 gpu_copy_bytes=16384
+R240_OWNER_PHYSICAL_D3D12_PASS gpu_copy_bytes=16384 loops=4
+R240_OWNER_PHYSICAL_RECHECK_PASS
+```
+
+Owner's same-process Local DXGI CurrentUsage first-iteration sample
+before/live/after-release = `12001280/12066816/12001280`
+bytes; the corresponding Non-local usage increased rather than
+returning to initial baseline. The observed Local delta is 65,536
+bytes, **not** proof of exact physical heap footprint or total VRAM
+reclamation. All four observed fences completed before resource owner
+release. This fixture does not exercise MakeResident/Evict or
+Xbox-specific command/shader semantics.
+
+Owner full regression on the same exact source: `cargo fmt --all -- --check`,
+`cargo clippy --all-targets --locked --offline -- -D warnings`,
+`cargo test --locked --offline -- --test-threads=1` (**111 nonignored
+Rust tests PASS; four intentionally ignored**), `cargo build --locked
+--offline`, source policy negative and actual gates, SHA-1/SHA-256
+pair tests, real Win32 MSVC DLL/TLS differential `R222` **2/2 PASS**,
+native `neptune-pe.exe` `--version` and PE32+ `inspect`: PASS.
+Expected R231 pull-request event binding remains NOT TESTED in an
+owner-local non-PR execution context; it was verified in hosted
+GitHub PR CI.
+
+Protected `D:\Projects\NEPTUNE\R50\NEPTUNE.exe` SHA-256
+`FC3C8F9BE91BC81140C60ED1023698FB21843947997DBD1E0471B86E3B119F0A`
+unchanged. Only the generated ignored `target` Cargo cache from this
+new verifier worktree was deleted after confirming clean Git,
+no tracked cache files, no active builds, no reparse points and no
+protected-artifact drift. D: actual free bytes increased from
+`6982328320` to `7138344960`, a measured `156016640` bytes.
+Source, GAME, Codex R238 original branches and sibling worktrees
+were preserved; re-running Cargo regenerates the cache.
+
+An independent Codex R238 D3D12 4KiB copy/fence fixture was recovered
+from the owner's still-existing local investigation worktree. R240
+already implements the same physical D3D12 transfer boundary with
+four iterations, a first-difference mutation, explicit fence-owner
+lifetime and same-process DXGI. Both fixture sources remain preserved,
+but importing a second redundant implementation is NOT evidence of
+additional game compatibility or GPU performance.
+
+Gameplay, original title CPU execution, Xbox D3D12x command translation,
+shader ISA/DXIL, FPS, F1/HUD, GPU residency API, sustained soak:
+NOT TESTED. Inherited-source and production release: BLOCKED.
+Completion ETA: UNKNOWN.
+
+Current next safe action: prove an original same-process
+DXGI observation -> R237 BudgetGate -> bounded D3D12 allocation
+admission test with injected budget pressure and ownership-safe
+fence retirement, keeping its synthetic resource scope explicit.
