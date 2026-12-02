@@ -12,6 +12,19 @@ GPU translation or gameplay.
 
 **development workspace, not a playable release.**
 
+
+**R292 FPSBox bounded frame telemetry (2026-12-03, EXPERIMENTAL):**
+An original fixed-capacity 4096 x u32 frame interval ring is present in
+src/frame_timing.rs. It records O(1) with no heap allocation; an on-demand
+snapshot calculates nearest-rank p50/p95/p99 and separate slowest-mean
+1%/0.1% low in milliFPS. Tests cover zero rejection, 4097-sample rollover,
+8192-sample scalar differential and u32 extrema. This data core has no
+game integration, graphics overlay, F1 menu, real Present callback or measured
+FPS; all are NOT TESTED. Current title entry remains BLOCKED.
+[Scope, tests and rollback](docs/R292-FPSBOX-FRAME-TELEMETRY.md).
+Hosted CI for R292 must pass at its final HEAD before integration.
+
+
 **R288 owner-local title admission (2026-12-03, INVESTIGATION):**
 A new source-pinned PowerShell gate runs five bounded metadata probes on an
 owner-authorized title without executing guest code. Fresh Windows owner
