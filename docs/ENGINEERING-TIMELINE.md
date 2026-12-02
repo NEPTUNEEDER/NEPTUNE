@@ -3,6 +3,8 @@
 Snapshot: 2026-12-02. Destination: NEPTUNEEDER/NEPTUNE. Default branch: main.
 Calendar deadline: UNKNOWN.
 
+R238 source-policy early-success escape (2026-12-02): static named-step contract accepted a `exit 0` mutation that bypassed R236 DXGI call while keeping its command line present. Owner Windows RED `R238_NATIVE_EARLY_EXIT_ACCEPTED` exit 1. GREEN after scoped rejection of standalone `exit 0` before/after command and `return` before command; three mutants rejected and policy inventory PASS. No GPU/render gameplay claim. See docs/R238-CI-EARLY-EXIT.md. Exact-head GitHub CI and review must be verified independently.
+
 This is a dependency sequence, not a claim that work has already been delivered.
 
 R211 evidence (2026-12-02): new GitHub SHA-256 repository main advanced by non-force fast-forward to 0378fb5bdd76a0babde1e3f59e154f261692aab6f7dcdbf4780b582d75200f29, preserving four independent commits. Source-bound PR Windows CI run 46737631214 and post-merge main Windows CI run 46737810824 both completed SUCCESS. Synthetic old-BCPack-path current-tree-removed/history-present mutation was rejected as designed on the owner machine, and synthetic scratch was cleaned. R50 remained unchanged. Scope: repository provenance-path gate ONLY; actual runtime source, native build, shader correctness, authorized title graphics and gameplay were not present and are NOT TESTED. Rights for former inherited source/history are still BLOCKED.
