@@ -76,6 +76,38 @@ after push; previous PR #57 run 46850570680 is not proof of the new head.
 The local Rust, GitHub CI, physical GPU and executable checks are recorded
 separately; no validation status is promoted without execution.
 
+## Owner Windows fresh verification after R244 fix
+
+Source under test:
+08dbf705e2e52af4f1d7cb6dfdd09187f76c6c25c46644d52d77e9c1789e56b7
+
+Raw logs (owner-only, gitignored):
+`target/r244-owned-logs-20261202-1634/`
+
+Owner Windows PowerShell 7.7.0, Windows x86-64 Rust/Cargo 1.100.0:
+- source-policy -SelfTest: exit 0, R242 7/7 and R244 3/3 negatives, 1 positive;
+  raw stdout SHA-256 2F99C985062410E2690ADFD9E44DF108693955CD446335E36FE7045C74BF8954
+- source-policy -RepoRoot: exit 0;
+  stdout SHA-256 039BABDA7ACB67F23EDB61F1BFAB968635B2D8E69C81CC45C8E2DEB88D728489
+- rust-language-policy: exit 0; server-side Linguist percent remains separate
+- cargo test --locked --offline -- --test-threads=1: 111 passed, 0 failed,
+  4 ignored, stdout SHA-256 EEFDF7D02AF14CAD7D5F34A20DF8F48CA684F1B3ECE26485518C11014DEEE1F0
+- cargo fmt --all -- --check: exit 0
+- cargo clippy --all-targets --locked --offline -- -D warnings: exit 0
+- cargo build --locked --offline: exit 0
+- native Windows MSVC synthetic DLL/TLS R222 fixture: exit 0,
+  R222_REAL_WINDOWS_LOADER_DIFFERENTIAL_PASS; stdout SHA-256
+  FC057F1C45B3C57F12D0233517E6EDCDEDB4900D45507BC9E460C4562E25F00E
+- owner RTX 4060 physical R240 unchanged fixture: exit 0,
+  four exact GPU readbacks of 4096 bytes, fence targets 1..4 observed,
+  controlled teardown and scratch cleanup. stdout SHA-256
+  A590D36DD18700AB08FC0B1A70A8657D3FF96BF9A5AF89917AA2019E04B50CBB
+- worktree clean after all test processes; R50 SHA-256 unchanged.
+
+GitHub hosted exact-head CI remains NOT TESTED for R244 until final branch
+head is pushed and both jobs finish. A synthetic hosted D3D12 selftest is
+not equivalent to the owner physical R240 execution.
+
 ## Scope, failure boundary, protection
 
 R244 does not validate full PowerShell control flow, external-script bodies,
