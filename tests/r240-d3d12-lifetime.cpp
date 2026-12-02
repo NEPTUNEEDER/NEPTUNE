@@ -123,6 +123,32 @@ static int synthetic_selftest() noexcept {
     }
     if (fence_ready(0, 1) || !fence_ready(1, 1) || !fence_ready(4, 2) ||
         fence_ready(UINT64_MAX, 1)) { return 14; }
+    // R254 RED: current R240 GPU fixture observes DXGI budget only after
+    // allocating buffers. Reject pressure and invalid allocation size before
+    // the first CreateCommittedResource, using the same real admission helper.
+    UINT64 total_charge = 0;
+    if (!budget_headroom_allows(100, 20, 10, 70) ||
+        budget_headroom_allows(100, 20, 10, 71) ||
+        budget_headroom_allows(5, 6, 0, 1) ||
+        budget_headroom_allows(7, 0, 8, 1) ||
+        budget_headroom_allows(100, 20, 10, 0) ||
+        budget_headroom_allows(0, 0, 0, 1) ||
+        !budget_headroom_allows(UINT64_MAX, 0, 0, UINT64_MAX) ||
+        budget_headroom_allows(UINT64_MAX, UINT64_MAX - 1, 1, 1)) {
+        std::fputs("R254_BUDGET_SCALAR_FIRST_DIFFERENCE\n", stderr);
+        return 15;
+    }
+    if (!checked_three_buffer_charge(65536, 65536, &total_charge) ||
+        total_charge != 196608 ||
+        checked_three_buffer_charge(0, 65536, &total_charge) ||
+        checked_three_buffer_charge(4096, 65536, &total_charge) ||
+        checked_three_buffer_charge(12345, 4096, &total_charge) ||
+        checked_three_buffer_charge(UINT64_MAX, 65536, &total_charge) ||
+        checked_three_buffer_charge(65536, 0, &total_charge)) {
+        std::fputs("R254_ALLOCATION_INFO_FIRST_DIFFERENCE\n", stderr);
+        return 16;
+    }
+    std::puts("R254_BUDGET_SCALAR_NEGATIVES_PASS cases=13");
     std::puts("R240_FENCE_REMOVAL_SENTINEL_REJECTED");
     std::puts("R240_FIRST_DIFFERENCE_MUTANT_REJECTED byte=127");
     std::puts("R240_SYNTHETIC_PATTERN_PASS iterations=4 bytes=4096");
