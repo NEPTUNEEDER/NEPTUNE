@@ -52,6 +52,7 @@ function Assert-NativeCi([string]$Workflow) {
         '(?m)^      - name: Native Rust regression tests\n        run: cargo test --locked -- --test-threads=1$'
         '(?m)^      - name: Cross-format Git blob SHA-1 and SHA-256$'
         '(?m)^      - name: Native executable build\n        run: cargo build --locked$'
+        '(?m)^      - name: R228 bounded native import scan$'
         '(?m)^      - name: Native executable positive and negative$',
         '(?m)^      - name: R222 native Windows import TLS differential$',
         '(?m)^          \$observed = @\(& \$script -RepoRoot \$env:GITHUB_WORKSPACE\)$'
@@ -102,12 +103,13 @@ if ($SelfTest) {
         '      - name: Cross-format Git blob SHA-1 and SHA-256'
         '      - name: Native executable build'
         '        run: cargo build --locked'
+        '      - name: R228 bounded native import scan'
         '      - name: Native executable positive and negative'
         '      - name: R222 native Windows import TLS differential'
         '          $observed = @(& $script -RepoRoot $env:GITHUB_WORKSPACE)'
     ) -join [Environment]::NewLine
     Assert-NativeCi $nativeFixture
-    foreach ($drop in @('    needs: publication-policy', '      - name: Native Rust regression tests', '      - name: Cross-format Git blob SHA-1 and SHA-256', '      - name: Native executable positive and negative', '      - name: R222 native Windows import TLS differential', '          $observed = @(& $script -RepoRoot $env:GITHUB_WORKSPACE)')) {
+    foreach ($drop in @('    needs: publication-policy', '      - name: Native Rust regression tests', '      - name: Cross-format Git blob SHA-1 and SHA-256', '      - name: R228 bounded native import scan', '      - name: Native executable positive and negative', '      - name: R222 native Windows import TLS differential', '          $observed = @(& $script -RepoRoot $env:GITHUB_WORKSPACE)')) {
         $mutant = $nativeFixture.Replace($drop, '')
         $caught = $false
         try { Assert-NativeCi $mutant } catch { $caught = $_.Exception.Message -like 'R211_NATIVE_CI_INCOMPLETE *' }
@@ -153,7 +155,7 @@ if ($SelfTest) {
     Write-Output 'R230_NATIVE_JOB_SHADOW_REJECTED cases=1'
     Write-Output 'R229_NATIVE_COMMAND_NOOP_NEGATIVES_PASS cases=4'
     Write-Output 'R229_NATIVE_SKIP_AND_IGNORE_NEGATIVES_PASS cases=5'
-    Write-Output 'R227_NATIVE_CI_CONTRACT_NEGATIVES_PASS cases=6'
+    Write-Output 'R227_NATIVE_CI_CONTRACT_NEGATIVES_PASS cases=7'
     Write-Output 'R211_POLICY_SELFTEST_PASS'
     Write-Output 'R211_RESTRICTED_PATH_NEGATIVES_PASS'
     Write-Output 'R211_BINARY_MUTANT_REJECTED'

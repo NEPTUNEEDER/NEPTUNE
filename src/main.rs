@@ -1,10 +1,13 @@
 use std::{env, fs::File, process::ExitCode};
 
-use neptune_pe::reader::{InspectError, inspect_reader};
+use neptune_pe::{
+    import_scan::scan_import_names,
+    reader::{InspectError, inspect_reader},
+};
 
 fn usage() {
     println!(
-        "neptune-pe 0.1.0\nusage: neptune-pe inspect <path>\n       neptune-pe --version\n       neptune-pe --help"
+        "neptune-pe 0.1.0\nusage: neptune-pe inspect <path>\n       neptune-pe imports <path>\n       neptune-pe --version\n       neptune-pe --help"
     );
 }
 
@@ -18,7 +21,7 @@ fn main() -> ExitCode {
         usage();
         return ExitCode::SUCCESS;
     }
-    if args.len() != 2 || args[0] != "inspect" {
+    if args.len() != 2 || (args[0] != "inspect" && args[0] != "imports") {
         usage();
         return ExitCode::from(2);
     }
@@ -36,6 +39,37 @@ fn main() -> ExitCode {
             return ExitCode::from(1);
         }
     };
+    if args[0] == "imports" {
+        let result = scan_import_names(&mut file, length);
+        match file.metadata() {
+            Ok(metadata) if metadata.len() == length => {}
+            Ok(_) => {
+                eprintln!("read rejected: file size changed during inspection");
+                return ExitCode::from(2);
+            }
+            Err(err) => {
+                eprintln!("read failed: {err}");
+                return ExitCode::from(1);
+            }
+        }
+        return match result {
+            Ok(modules) => {
+                for dll in &modules {
+                    println!("import_module {dll}");
+                }
+                println!("imports_count {}", modules.len());
+                ExitCode::SUCCESS
+            }
+            Err(InspectError::Format(err)) => {
+                eprintln!("{err}");
+                ExitCode::from(2)
+            }
+            Err(InspectError::Io(err)) => {
+                eprintln!("read failed: {err}");
+                ExitCode::from(1)
+            }
+        };
+    }
     let result = inspect_reader(&mut file, length);
     match file.metadata() {
         Ok(metadata) if metadata.len() == length => {}
