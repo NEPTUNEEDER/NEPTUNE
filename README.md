@@ -51,6 +51,38 @@ the squash merge ff926961 on main. Title boot BLOCKED;
 gameplay/FPS/title soak NOT TESTED.
 [R284 evidence](docs/R284-DXBC-PART-BOUNDS.md).
 
+**R284 read-only import family triage (2026-12-03, EXPERIMENTAL):**
+`neptune-pe triage` reuses the R283 single-pass bounded PE scanner and
+classifies only public module-family candidates for Windows host,
+console HLE and other/unknown. No guest module names, import names,
+game bytes, API pointers or IAT bindings are printed or published.
+Owner synthetic RED 0/4 exit101, GREEN 5/5 exit0 including
+near-match and malformed-ordinal negatives. Private owner GAME scan
+exit0 with unchanged file SHA256; boot BLOCKED, gameplay NOT TESTED.
+VIctory HLE/loader source inspected for architecture only;
+its missing `hidapi` offline registry dependency blocked reference build.
+[Implementation, provenance and rollback](docs/R284-IMPORT-FAMILY-TRIAGE.md).
+
+**R283 redacted module coverage (2026-12-03, EXPERIMENTAL):**
+The existing bounded PE32+ import scanner now exposes per-module
+reviewed/unresolved counters, never names or code, via `neptune-pe coverage`.
+Synthetic test-first RED 0/3 exit101, GREEN 3/3 exit0; owner GAME read-only
+scan found 68 modules, 587 total imports, 4 reviewed public prototypes and
+583 unresolved. Largest gap: module index 4 with 113 unresolved imports.
+No guest code executed and no title boot or FPS claim.
+[R283 source, negative tests and owner-only receipts](docs/R283-BOUNDED-IMPORT-COVERAGE.md).
+
+**R282 verified main integration (2026-12-03, INTEGRATED):**
+PR #133 merged by squash to main 654631d3 after genuine pull_request
+GitHub Actions run 46938849742 completed SUCCESS at source 3f90907.
+Both publication-policy and windows-native checks passed without bypass.
+Owner RTX 4060 repeated the synthetic R259 DXIL compute probe 24/24
+with zero failures in 72.427 seconds. This is repeated independent
+process execution, NOT continuous title soak or gameplay evidence.
+The reference VIctory-NVIDIA repo's own asset policy identifies BCPack
+tables as NOT covered by its GPL source license; none were imported.
+[Main merge and CI](https://github.com/NEPTUNEEDER/NEPTUNE/pull/133).
+
 **R282 current-main combined native verification (2026-12-03):**
 Two-parent commit `b40e32d` merged current main `654631d`
 with our R281 branch. R280 exact public CreateThread import
