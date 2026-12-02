@@ -162,6 +162,16 @@ jobs:
           Write-Output 'R255_IMPORT_CONTRACT_CI_PASS cases=5'
           Write-Output 'R256_APISET_TYPED_CONTRACT_CI_PASS cases=5'
           Write-Output 'R257_APISET_PID_TID_CI_PASS cases=2'
+      # R257: synthetic observer contract only. Never launch a title in CI.
+      - name: R257 read-only external runtime observer selftest
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $probe = @(& pwsh -NoProfile -NonInteractive -File ./tests/r257-victory-live.ps1 -RepoRoot $env:GITHUB_WORKSPACE)
+          if ($LASTEXITCODE -ne 0 -or (($probe -join "`n") -notlike '*R257_NATIVE_OBSERVER_CONTRACT_PASS cases=5*')) {
+            throw 'R257_OBSERVER_CI_SELFTEST_FAILED'
+          }
+          $probe | ForEach-Object { Write-Output $_ }
       # R222 is mandatory: native Windows loader and NEPTUNE inspect the same
       # newly built synthetic MSVC DLL. A C mutation must be rejected.
       - name: R222 native Windows import TLS differential
