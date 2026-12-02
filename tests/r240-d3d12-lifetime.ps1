@@ -68,6 +68,7 @@ try {
     }
     foreach ($marker in @(
         'R240_FENCE_REMOVAL_SENTINEL_REJECTED',
+        'R254_BUDGET_SCALAR_NEGATIVES_PASS cases=13',
         'R240_FIRST_DIFFERENCE_MUTANT_REJECTED byte=127',
         'R240_SYNTHETIC_PATTERN_PASS iterations=4 bytes=4096',
         'R240_NATIVE_CPP_SELFTEST_PASS'
@@ -142,6 +143,22 @@ try {
             }
         }
         foreach ($iteration in 1..4) {
+            # Pre-allocation DXGI budget admission must precede the legacy
+            # post-allocation live observation for this same GPU iteration.
+            $beforePattern = '^R254_DXGI_PREALLOCATION_ADMITTED iteration=' + $iteration +
+                ' aligned_buffer=[1-9][0-9]* batch_charge=[1-9][0-9]* margin_per_group=8388608 '
+            $before = @($actual.StdOut | Where-Object { $_ -cmatch $beforePattern })
+            $live = @($actual.StdOut | Where-Object {
+                $_ -cmatch ('^R240_DXGI_SAME_PROCESS phase=live iteration=' + $iteration + ' group=local ')
+            })
+            if ($before.Count -ne 1 -or $live.Count -ne 1) {
+                throw ('R254_BUDGET_ADMISSION_MISSING iteration=' + $iteration)
+            }
+            $beforeLine = [Array]::IndexOf([string[]]$actual.StdOut, [string]$before[0])
+            $liveLine = [Array]::IndexOf([string[]]$actual.StdOut, [string]$live[0])
+            if ($beforeLine -lt 0 -or $liveLine -lt 0 -or $beforeLine -ge $liveLine) {
+                throw ('R254_BUDGET_ADMISSION_ORDER_INVALID iteration=' + $iteration)
+            }
             foreach ($pattern in @(
                 ('^R240_GPU_FENCE_COMPLETED iteration=' + $iteration + ' submitted=' + $iteration + ' completed=[0-9]+$'),
                 ('^R240_GPU_READBACK_EXACT iteration=' + $iteration + ' bytes=4096$'),
