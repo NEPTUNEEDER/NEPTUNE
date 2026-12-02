@@ -1,6 +1,29 @@
 NEPTUNE TASK LEDGER
 ===================
 
+Revision R274 - fresh owner evidence
+Date: 2026-12-03 Asia/Bangkok
+Test artifact contamination RED on shared CARGO_TARGET_DIR:
+  exit101, R273 focused 0 passed 4 failed, wrong source checkout
+Pre-fix unchanged source with isolated CARGO_TARGET_DIR:
+  exit0, R273 focused 4 passed 0 failed
+Fix fdb908a: Rust test harness root bound to runtime checkout cwd
+Post-fix isolated Rust focused 6 passed 0 failed,
+  includes noncheckout child negative and runtime root identity
+Full owner Rust 225 passed / 0 failed / 5 ignored
+Source-policy, fmt, Clippy, offline build PASS
+R271 source-keyed DXIL cache mutation PASS
+Physical RTX4060 D3D12 scalar-oracle 256/256 words twice PASS
+GAME owner read-only first-gap probe exit0, guest ABI/bound/executed=0
+GAME run-verified exit2 R247_UNSUPPORTED_TITLE_NO_EXECUTION x3
+GAME source SHA256 unchanged. Title boot BLOCKED.
+Gameplay/native FPS/title soak NOT TESTED. ETA UNKNOWN.
+Evidence docs/R274-MAIN-DXIL-RECONCILE.md
+Remaining hosted PR exact-head CI and main integration gate NOT TESTED
+D free last measured 4186689536 bytes, no new reclaim claim
+
+----------------------------------------
+
 Revision: R274-CURRENT-MAIN-DXIL-RECONCILIATION
 Date: 2026-12-03 Asia/Bangkok
 Class: INTEGRATION / source-correctness

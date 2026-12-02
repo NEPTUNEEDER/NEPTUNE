@@ -1,6 +1,6 @@
 # NEPTUNE — Evidence-gated engineering timeline
 
-Snapshot: 2026-12-02. Destination: NEPTUNEEDER/NEPTUNE. Default branch: main.
+Snapshot: 2026-12-03. Destination: NEPTUNEEDER/NEPTUNE. Default branch: main.
 Calendar deadline: UNKNOWN. No gameplay ETA is supported by current evidence.
 
 R274 (2026-12-03 Asia/Bangkok) branch reconciled with current main

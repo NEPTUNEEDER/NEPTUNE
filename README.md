@@ -12,6 +12,22 @@ GPU translation or gameplay.
 
 **development workspace, not a playable release.**
 
+**R274 checkout-bound native CI and DXIL integration (2026-12-03):**
+After merging current main 85d8d45 into the R271 DXIL source-cache
+branch, owner Windows found a shared-Cargo-target false worktree
+binding: 4/4 identity tests failed using a binary compiled with a
+different source checkout. A fresh isolated target passed unchanged
+source 4/4. Original focused fix `fdb908a` now uses runtime checkout
+cwd and rejects non-checkout launches; focused tests 6/6 PASS.
+Fresh full Rust 225 PASS, 0 FAIL, 5 ignored; source-policy,
+strict Clippy, build and rustfmt PASS. RTX 4060 native D3D12 synthetic
+GPU readback matched scalar 256/256 twice. Current native EXE inspected
+the owner GAME file without mutation; all three `run-verified` calls
+returned exit2 and guest execution 0. **Title boot BLOCKED, gameplay,
+native FPS and game long soak NOT TESTED.** R274 PR #131 exact head
+CI and main integration remain separate gates. ETA UNKNOWN.
+[Commands, red/green and raw hashes](docs/R274-MAIN-DXIL-RECONCILE.md).
+
 **R273 combined CI identity and DXIL source cache (2026-12-02):**
 Merged the team's proven Windows manual-dispatch identity implementation
 into our existing R271 precompile branch without rewriting the renderer.
