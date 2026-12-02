@@ -42,6 +42,14 @@ fn first_hop_read_only_classification_never_claims_boot() {
     assert!(text.contains("R245_INPUT_UNCHANGED=1"), "{text}");
     assert!(text.contains("R245_IMPORT_DESCRIPTORS="), "{text}");
     assert!(text.contains("R245_APISET_UNRESOLVED="), "{text}");
+    assert!(text.contains("R251_SYMBOL_MODULES="), "R251_NO_SYMBOL_ADMISSION {text}");
+    assert!(text.contains("R251_SYMBOL_NAMED="), "R251_NO_NAMED_COUNT {text}");
+    assert!(text.contains("R251_SYMBOL_ORDINAL="), "R251_NO_ORDINAL_COUNT {text}");
+    assert!(text.contains("R251_SYMBOL_TOTAL="), "R251_NO_TOTAL_COUNT {text}");
+    assert!(
+        text.contains("R251_VERIFIED_GUEST_BINDINGS=0"),
+        "R251_NO_EXPLICIT_UNBOUND_GATE {text}"
+    );
     assert!(text.contains("R245_BOOT_GATE="), "{text}");
     assert!(!text.contains("BOOT_GATE=PASS"), "{text}");
     assert!(!text.contains("import_module "), "{text}");
@@ -112,6 +120,14 @@ fn synthetic_imports_classify_four_distinct_first_hop_cases() {
             " echo imports_count 4\r\n",
             " exit /b 0\r\n",
             ")\r\n",
+            "if \"%~1\"==\"symbols\" (\r\n",
+            " echo symbols_modules 4\r\n",
+            " echo symbols_named 2\r\n",
+            " echo symbols_ordinal 1\r\n",
+            " echo symbols_total 3\r\n",
+            " echo symbols_executed 0\r\n",
+            " exit /b 0\r\n",
+            ")\r\n",
             "exit /b 2\r\n"
         ),
     )
@@ -133,6 +149,13 @@ fn synthetic_imports_classify_four_distinct_first_hop_cases() {
         "R245_INPUT_UNCHANGED=1",
         "R245_TITLE_EXECUTED=0",
         "R245_BOOT_GATE=BLOCKED",
+        "R251_SYMBOL_MODULES=4",
+        "R251_SYMBOL_NAMED=2",
+        "R251_SYMBOL_ORDINAL=1",
+        "R251_SYMBOL_TOTAL=3",
+        "R251_VERIFIED_GUEST_BINDINGS=0",
+        "R251_TITLE_EXECUTED=0",
+        "R251_BOOT_GATE=BLOCKED",
     ] {
         assert!(text.contains(witness), "missing {witness}, output={text}");
     }
@@ -149,8 +172,9 @@ fn synthetic_imports_classify_four_distinct_first_hop_cases() {
             " echo import_module r245-definitely-absent-713f9c.dll\r\n",
             "",
         )
-        .replace(" echo imports_count 4\r\n", " echo imports_count 2\r\n");
-    fs::write(&mock, all_present).unwrap();
+        .replace(" echo imports_count 4\r\n", " echo imports_count 2\r\n")
+        .replace(" echo symbols_modules 4\r\n", " echo symbols_modules 2\r\n");
+    fs::write(&mock, &all_present).unwrap();
     let no_missing = run(&input, &mock, None);
     assert_eq!(
         no_missing.status.code(),
@@ -165,10 +189,48 @@ fn synthetic_imports_classify_four_distinct_first_hop_cases() {
         "R245_MISSING_PHYSICAL=0",
         "R245_TITLE_EXECUTED=0",
         "R245_BOOT_GATE=BLOCKED",
+        "R251_SYMBOL_MODULES=2",
+        "R251_SYMBOL_TOTAL=3",
+        "R251_VERIFIED_GUEST_BINDINGS=0",
+        "R251_BOOT_GATE=BLOCKED",
     ] {
         assert!(
             witnessed.contains(witness),
             "R247_BOOT_WITHOUT_ABI_GATE_FAIL witness={witness}, output={witnessed}"
+        );
+    }
+
+    // Negative controls: a mock CLI may print plausible metadata while
+    // lying about module count, total, whether execution occurred, or shape.
+    // All must be rejected BEFORE any aggregate admission receipt is emitted.
+    for (name, original, mutated) in [
+        ("module-count", " echo symbols_modules 2\r\n", " echo symbols_modules 3\r\n"),
+        ("total-mismatch", " echo symbols_total 3\r\n", " echo symbols_total 4\r\n"),
+        ("executed", " echo symbols_executed 0\r\n", " echo symbols_executed 1\r\n"),
+        (
+            "extra-line",
+            " echo symbols_total 3\r\n",
+            " echo symbols_total 3\r\n echo symbols_unexpected 99\r\n",
+        ),
+    ] {
+        let mutant = all_present.replace(original, mutated);
+        assert_ne!(mutant, all_present, "R251_MUTANT_NOT_APPLIED {name}");
+        fs::write(&mock, mutant).unwrap();
+        let refused = run(&input, &mock, None);
+        assert_ne!(
+            refused.status.code(),
+            Some(0),
+            "R251_FAIL_OPEN_SYMBOL_MUTANT {name}: {}",
+            String::from_utf8_lossy(&refused.stdout)
+        );
+        assert!(
+            String::from_utf8_lossy(&refused.stderr).contains("R251_"),
+            "R251_WRONG_REJECTION_BOUNDARY {name}: {}",
+            String::from_utf8_lossy(&refused.stderr)
+        );
+        assert!(
+            !String::from_utf8_lossy(&refused.stdout).contains("R251_BOOT_GATE="),
+            "R251_FALSE_ADMISSION_WITNESS {name}"
         );
     }
 }
