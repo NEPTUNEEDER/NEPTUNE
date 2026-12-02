@@ -104,6 +104,37 @@ cargo build --locked --offline
 pwsh -NoProfile -NonInteractive -File .\tests\r222-native-loader.ps1 -RepoRoot .
 ```
 
+## R236 upstream CI-gate reconciliation
+
+While the PR branch was under owner testing, main advanced by two commits
+to `9a9ffdb3ab0cc974da0602e1ed5224f6c8e58b7296b44bdc2e4a109843a8f481`.
+That added fifteen R235 source-policy guards for missing cargo commands,
+skip/continue controls, wrong-step commands, and job shadowing.
+
+The first merged owner Windows SelfTest returned
+`R236_CI_MUTANT_ACCEPTED` (exit 1) after R235 mutation controls passed.
+Source inspection established that `if: false` and
+`continue-on-error: true` mutations already correctly trigger
+`R235_NATIVE_CI_SKIPPED_OR_ADVISORY` before the R236-specific checker.
+R236 SelfTest had incorrectly required all mutants to fail with an
+`R236_NATIVE_GATE_MISSING` code. This was a false-negative test oracle,
+not evidence that a malformed workflow passed unchanged.
+
+The correction compares the **exact expected rejection reason by case**:
+R236 missing step/command/marker guard for three cases, inherited
+R235 skip/advisory rejection for two cases; shadow-job control separately
+checks the mandatory owner job. Unknown exceptions are not accepted.
+After repair: `R235_CI_BINDING_NEGATIVES_PASS cases=15` and
+`R236_NATIVE_CI_NEGATIVES_PASS cases=6`, source-policy SelfTest and
+RepoRoot checks exit 0. Owner Windows fmt, strict Clippy, entire Rust
+suite, native executable build, R236 compile-only and real GPU query
+all pass again after the merge.
+
+Reconciled merge:
+`0c403f9870c0a7ad769570959d6d3decf204022cc716c990ddc4b6920028f7a7`
+Parents: R236 `07d9de0...` and main `9a9ffdb...`.
+Both origins remain ancestors; no force push, no R50 or GAME write.
+
 ## Verification and limits
 
 A successful static build/ABI contract is PASS only for the built SDK
