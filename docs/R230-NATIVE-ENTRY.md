@@ -59,13 +59,13 @@ pwsh -NoProfile -NonInteractive -File ./tests/source-policy.ps1 -SelfTest
 pwsh -NoProfile -NonInteractive -File ./tests/source-policy.ps1 -RepoRoot .
 ```
 
-Observed owner-local: test/native-entry 3/3 PASS; internal one-opcode mutant PASS (different machine result); full ordinary Rust 69/69 PASS, 2 prior R222 native DLL tests intentionally ignored by ordinary cargo test; strict Clippy/Rustfmt/build PASS. Separate native R222 script is required to run those two ignored tests and must be checked independently.
+Observed owner-local: test/native-entry 4/4 PASS including 4,096 repeated allocation/protection/execution/release cycles; internal one-opcode mutant PASS (different machine result); full ordinary Rust 70/70 PASS, 2 prior R222 native DLL tests intentionally ignored by ordinary cargo test; strict Clippy/Rustfmt/build PASS. Separate native R222 script is required to run those two ignored tests and must be checked independently.
 
 ## RED evidence
 
 - Commit 8e711ae4946f39ffe840f6f77b05ddec165e6ddd5f3de08f41b387a91de5918b: test had unresolved `neptune_pe::native_entry` (compiler E0432, exit 101).
 - Commit 53ffa5672fd1d7f5ac9f04700b6921cf1b567843ece3aed570a6d8e5bc4c5217: source-policy introduced two required R230 workflow controls before workflow change. Owner machine SelfTest rejects all eight removal mutants; actual source-policy fails with `R211_NATIVE_CI_INCOMPLETE ... R230 native x64 machine code differential` exit 1 until workflow execution is added.
-- The correction adds an explicit Windows R230 step with mandatory observed output markers for four-argument-register/fifth-stack-argument, stack alignment, scalar argument-order negative and one-opcode native mutant.
+- The correction adds an explicit Windows R230 step with mandatory observed output markers for four-argument-register/fifth-stack-argument, stack alignment, scalar argument-order negative, 4,096 private-page lifetime cycles, and one-opcode native mutant.
 
 ## Risks and blockers
 
