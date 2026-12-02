@@ -12,6 +12,15 @@ GPU translation or gameplay.
 
 **development workspace, not a playable release.**
 
+**R289 current-process handle prototype (2026-12-03, METADATA ONLY):**
+At source checkpoint `2f59d01e`, an owner GAME read-only audit counted
+68 modules / 587 imports, with five exact public Win32 prototype
+candidates and 582 unresolved imports. The first unresolved coordinate
+was module 1 / thunk 4. `GetCurrentProcess` is classified separately as
+pointer-width `HANDLE(void)`, not `DWORD(void)`; no title handle table,
+IAT binding, guest instruction or draw is admitted. GAME input SHA-256
+remained unchanged. [Exact source, synthetic negatives and limitations](docs/R289-CURRENT-PROCESS-HANDLE-CONTRACT.md).
+
 **R288 owner-local title admission (2026-12-03, INVESTIGATION):**
 A new source-pinned PowerShell gate runs five bounded metadata probes on an
 owner-authorized title without executing guest code. Fresh Windows owner
