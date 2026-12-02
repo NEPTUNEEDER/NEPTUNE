@@ -324,6 +324,15 @@ if ($SelfTest) {
     try { Assert-NativeCi $moved } catch { $caught = $true }
     if (-not $caught) { throw 'R244_CROSS_STEP_MARKER_ACCEPTED' }
     Write-Output 'R244_NATIVE_CI_MARKER_NEGATIVES_PASS cases=2'
+    # R248 RED: a bare break before an otherwise present mandatory command
+    # exits the PowerShell step without executing the check.
+    $r248Break = $nativeFixture.Replace($r236Command, (
+        '          break' + [Environment]::NewLine + $r236Command))
+    if ($r248Break -ceq $nativeFixture) { throw 'R248_MUTANT_MISSING' }
+    $r248Caught = $false
+    try { Assert-NativeCi $r248Break } catch { $r248Caught = $true }
+    if (-not $r248Caught) { throw 'R248_NATIVE_BREAK_FAIL_OPEN' }
+    Write-Output 'R248_NATIVE_BREAK_REJECTED'
     Write-Output 'R235_CI_BINDING_NEGATIVES_PASS cases=15'
     Write-Output 'R230_NATIVE_CI_CONTRACT_NEGATIVES_PASS cases=9'
     Write-Output 'R233_NATIVE_CI_CONTRACT_NEGATIVES_PASS cases=11'
