@@ -95,6 +95,11 @@ function Test-DxilCache([string]$Path, [string]$DigestPath) {
         }
         $tableEnd = 32 + [uint64]$offsetBytes.Length
         $partHeader = [byte[]]::new(8)
+        # R285: fixed-size bounds, not a second copy of the container.
+        # A part includes its eight-byte header and its payload. No byte
+        # may belong to two parts, including duplicate part-table offsets.
+        $partStart = [uint64[]]::new([int]$partCount)
+        $partEnd = [uint64[]]::new([int]$partCount)
         for ($i = 0; $i -lt [int]$partCount; $i++) {
             $partOffset = [BitConverter]::ToUInt32($offsetBytes, $i * 4)
             if ([uint64]$partOffset -lt $tableEnd -or
@@ -104,9 +109,15 @@ function Test-DxilCache([string]$Path, [string]$DigestPath) {
                 return $false
             }
             $partLength = [BitConverter]::ToUInt32($partHeader, 4)
-            if (([uint64]$partOffset + 8 + [uint64]$partLength) -gt [uint64]$item.Length) {
-                return $false
+            $end = [uint64]$partOffset + 8 + [uint64]$partLength
+            if ($end -gt [uint64]$item.Length) { return $false }
+            for ($j = 0; $j -lt $i; $j++) {
+                if ([uint64]$partOffset -lt $partEnd[$j] -and $partStart[$j] -lt $end) {
+                    return $false
+                }
             }
+            $partStart[$i] = [uint64]$partOffset
+            $partEnd[$i] = $end
         }
     } finally { $stream.Dispose() }
     return ((Get-FileHash -LiteralPath $Path -Algorithm SHA256).Hash -ceq $record.ToUpperInvariant())
