@@ -49,6 +49,8 @@ function Assert-NativeCi([string]$Workflow) {
     $required = @(
         '(?m)^      - name: R257 read-only external runtime observer selftest$'
         '(?m)^          \$probe = @\(& pwsh -NoProfile -NonInteractive -File \./tests/r257-victory-live\.ps1 -RepoRoot \$env:GITHUB_WORKSPACE\)$'
+        '(?m)^      - name: R261 bounded live DXGI telemetry differential$'
+        '(?m)^          \$live = @\(& cargo\.exe test --locked --offline --test r256_gpu_fence_trace r261_ -- --nocapture --test-threads=1\)$'
         '(?m)^      - name: R258 bounded WER fail-fast signature differential$'
         '(?m)^          \$wer = @\(& pwsh -NoProfile -NonInteractive -File \./tests/r258-wer-crash\.ps1 -RepoRoot \$env:GITHUB_WORKSPACE\)$'
         '(?m)^      - name: R255 source-bound import contract audit differential$'
@@ -117,6 +119,7 @@ function Assert-NativeCi([string]$Workflow) {
         @{ Name = 'R255 first-uncovered import-coordinate differential'; Run = '          $uncovered = @(& cargo.exe test --locked --offline --test import_symbols r255_first_non_candidate_location_is_redacted_and_never_admits_guest_code -- --exact --nocapture --test-threads=1)' }
         @{ Name = 'R255 source-bound import contract audit differential'; Run = '          $audit = @(& cargo.exe test --locked --offline --test import_contracts -- --nocapture --test-threads=1)' }
         @{ Name = 'R257 read-only external runtime observer selftest'; Run = '          $probe = @(& pwsh -NoProfile -NonInteractive -File ./tests/r257-victory-live.ps1 -RepoRoot $env:GITHUB_WORKSPACE)' }
+        @{ Name = 'R261 bounded live DXGI telemetry differential'; Run = '          $live = @(& cargo.exe test --locked --offline --test r256_gpu_fence_trace r261_ -- --nocapture --test-threads=1)' }
         @{ Name = 'R258 bounded WER fail-fast signature differential'; Run = '          $wer = @(& pwsh -NoProfile -NonInteractive -File ./tests/r258-wer-crash.ps1 -RepoRoot $env:GITHUB_WORKSPACE)' }
     )) {
         $stepPattern = '(?ms)^      - name: ' + [regex]::Escape($gate.Name) + '\n.*?(?=^      - name:|\z)'
@@ -253,6 +256,29 @@ function Assert-NativeCi([string]$Workflow) {
                 $guards[0].Clauses[0].Item2.Statements.Count -ne 1 -or
                 $guards[0].Clauses[0].Item2.Statements[0] -isnot [System.Management.Automation.Language.ThrowStatementAst]) {
                 throw 'R258_WER_NATIVE_CI_NOT_FAIL_CLOSED'
+            }
+        }
+        # R261: the actual native Rust test must emit two assertions and
+        # its failure must be a top-level throw, not advisory stdout.
+        if ($gate.Name -ceq 'R261 bounded live DXGI telemetry differential') {
+            $conditions = @($scriptAst.EndBlock.Statements | Where-Object {
+                ($_ -is [System.Management.Automation.Language.IfStatementAst]) -and
+                ($_.Extent.Text.Contains('R261_GPU_LIVE_CI_FAILED'))
+            })
+            if ($conditions.Count -ne 1 -or
+                $conditions[0].Clauses.Count -ne 1 -or
+                $null -ne $conditions[0].ElseClause -or
+                -not ($conditions[0].Clauses[0].Item1.Extent.Text.Contains('$LASTEXITCODE') -and
+                      $conditions[0].Clauses[0].Item1.Extent.Text.Contains('$live') -and
+                      $conditions[0].Clauses[0].Item1.Extent.Text.Contains('-notlike') -and
+                      $conditions[0].Clauses[0].Item1.Extent.Text.Contains('R261_LIVE_DXGI_FIELDS_REJECTED cases=4') -and
+                      $conditions[0].Clauses[0].Item1.Extent.Text.Contains('R261_LIVE_OVERBUDGET_ALLOWED cases=1')) -or
+                $conditions[0].Clauses[0].Item2.Statements.Count -ne 1 -or
+                $conditions[0].Clauses[0].Item2.Statements[0] -isnot [System.Management.Automation.Language.ThrowStatementAst]) {
+                throw 'R261_NATIVE_CI_NOT_FAIL_CLOSED'
+            }
+            if ($step.Value -cnotmatch "(?m)^          Write-Output 'R261_GPU_LIVE_NATIVE_CI_PASS'$") {
+                throw 'R261_NATIVE_SUCCESS_MARKER_MISSING'
             }
         }
         # R255: audit witnesses must come from one directly executed test,
@@ -649,6 +675,15 @@ if ($SelfTest) {
         '          if ($LASTEXITCODE -ne 0 -or (($probe -join "`n") -notlike ''*R257_NATIVE_OBSERVER_CONTRACT_PASS cases=5*'')) {'
         '            throw ''R257_OBSERVER_CI_SELFTEST_FAILED'''
         '          }'
+        '      - name: R261 bounded live DXGI telemetry differential'
+        '        shell: pwsh'
+        '        run: |'
+        '          $ErrorActionPreference = ''Stop'''
+        '          $live = @(& cargo.exe test --locked --offline --test r256_gpu_fence_trace r261_ -- --nocapture --test-threads=1)'
+        '          if ($LASTEXITCODE -ne 0 -or (($live -join "`n") -notlike ''*R261_LIVE_DXGI_FIELDS_REJECTED cases=4*'') -or (($live -join "`n") -notlike ''*R261_LIVE_OVERBUDGET_ALLOWED cases=1*'')) {'
+        '            throw ''R261_GPU_LIVE_CI_FAILED'''
+        '          }'
+        '          Write-Output ''R261_GPU_LIVE_NATIVE_CI_PASS'''
         '      - name: R258 bounded WER fail-fast signature differential'
         '        shell: pwsh'
         '        run: |'
@@ -984,6 +1019,26 @@ if ($SelfTest) {
         if (-not $caught) { throw ('R260_NATIVE_CI_FAIL_OPEN ' + $removed) }
     }
     Write-Output 'R260_NATIVE_CI_NEGATIVES_PASS cases=4'
+
+    # R261: mutation controls must reject name, command, throw, witnesses and skip.
+    $r261Step = '      - name: R261 bounded live DXGI telemetry differential'
+    $r261Command = '          $live = @(& cargo.exe test --locked --offline --test r256_gpu_fence_trace r261_ -- --nocapture --test-threads=1)'
+    $r261Throw = '            throw ''R261_GPU_LIVE_CI_FAILED'''
+    $r261Guard = 'R261_LIVE_DXGI_FIELDS_REJECTED cases=4'
+    $r261OverBudget = 'R261_LIVE_OVERBUDGET_ALLOWED cases=1'
+    foreach ($removed in @($r261Step, $r261Command, $r261Throw, $r261Guard, $r261OverBudget)) {
+        if (-not $nativeFixture.Contains($removed)) { throw 'R261_SELFTEST_FIXTURE_DRIFT' }
+        $mutant = $nativeFixture.Replace($removed, '')
+        $caught = $false
+        try { Assert-NativeCi $mutant } catch { $caught = $true }
+        if (-not $caught) { throw ('R261_NATIVE_CI_FAIL_OPEN ' + $removed) }
+    }
+    $disabled = $nativeFixture.Replace($r261Step,
+        ($r261Step + [Environment]::NewLine + '        if: false'))
+    $caught = $false
+    try { Assert-NativeCi $disabled } catch { $caught = $true }
+    if (-not $caught) { throw 'R261_NATIVE_DISABLED_STEP_ACCEPTED' }
+    Write-Output 'R261_NATIVE_CI_NEGATIVES_PASS cases=6'
     # R242 test-first: static native CI gates must reject PowerShell early success
     # even when the required command remains as source text in its named step.
     $r242Transfers = @(
