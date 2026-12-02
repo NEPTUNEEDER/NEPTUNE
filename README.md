@@ -12,6 +12,20 @@ GPU translation or gameplay.
 
 **development workspace, not a playable release.**
 
+**R264 Windows sparse virtual memory ownership (2026-12-02, EXPERIMENTAL):**
+added original SparseReservation over the existing R262 validated synthetic
+PE layout. Owner Windows x86-64 VirtualAlloc reserved 192 MiB of address
+space with MEM_RESERVE and selectively committed **8 KiB**; VirtualQuery
+confirmed two private read-only committed pages and uncommitted synthetic
+BSS. Four native integration tests, seven precommit mutants, five invalid
+layout/budget cases, 32 explicit release cycles and a separate mid-batch
+OS-state-drift unit test passed. Fail-closed CI source contract rejects nine
+deliberate step/witness/throw mutations. No guest bytes were loaded, no
+executable page was created, no guest instruction executed; **GAME boot
+BLOCKED, title FPS/gameplay/soak NOT TESTED, release BLOCKED, ETA UNKNOWN**.
+These are virtual-memory receipts, not measured RAM savings or GPU
+residency. [R264 exact evidence](docs/R264-SPARSE-VM-OWNERSHIP.md).
+
 **R265 minidump structural bound (2026-12-02, INVESTIGATION):** an original synthetic MINIDUMP_SYSTEM_INFO with a truncated 2-byte stream previously produced a false-positive FaultReport. Test-first RED exit 101; narrow 56-byte structure extent check; GREEN 4/4 minidump regressions including four invalid extents, one exact-length positive control and the CLI rejection/no-success-witness check; full owner Windows Cargo suite exit 0. This fixes read-only crash metadata admission only. Crash root cause UNKNOWN; title boot BLOCKED; gameplay/FPS/soak NOT TESTED. [R265 source and evidence](docs/R265-MINIDUMP-SYSTEM-INFO.md).
 
 **R263 first-gap native host-name presence (2026-12-02, INTEGRATION):** the first

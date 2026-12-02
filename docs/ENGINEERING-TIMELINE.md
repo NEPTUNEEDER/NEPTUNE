@@ -3,6 +3,22 @@
 Snapshot: 2026-12-02. Destination: NEPTUNEEDER/NEPTUNE. Default branch: main.
 Calendar deadline: UNKNOWN.
 
+R264 (2026-12-02) original data-only Windows sparse reservation owner
+added on top of R262's PE32+ layout planner. Native RED E0432 exit101,
+GREEN four integration tests: 192 MiB private virtual address
+reservation, 8 KiB selective commit, exact MEM_RESERVE / MEM_COMMIT and
+PAGE_READONLY states through VirtualQuery, seven rejected page requests,
+five rejected malformed plans/budgets, 32 explicit release cycles.
+Private Rust unit test creates Win32 OS-vs-owner state drift after one
+commit and confirms a subsequent batch poisons/releases the whole owner.
+CI required-step RED -> GREEN, nine skip/throw/marker mutations rejected.
+Existing R220 mapper, R233 native entry, R259 DXIL, R260 minidump,
+R263 host export, R50 and GAME/ref originals preserved. This is
+not a GAME loader, gameplay evidence, GPU residency measurement or
+working-set benchmark. Boot BLOCKED, gameplay/FPS/long title soak
+NOT TESTED, release BLOCKED, calendar ETA UNKNOWN.
+[R264 engineering evidence](R264-SPARSE-VM-OWNERSHIP.md).
+
 R265 (2026-12-02) closes a read-only x64 minidump validation gap: incomplete MINIDUMP_SYSTEM_INFO streams with 2 bytes previously passed the architecture probe and created a FaultReport. Native TDD RED exit101 reproduced the false acceptance. The minimum accepted SystemInfoStream extent now matches its 56-byte layout. Four short-size mutants (0, 1, 2, 55) reject; the exact 56-byte control accepts. Targeted minidump 4/4 PASS, including the native CLI exit2 and empty stdout rejection; owner Windows full Cargo suite exit 0. No dump or owner GAME mutated; this is not a crash-stack fix or gameplay compatibility proof. Current title boot BLOCKED, gameplay/FPS/soak NOT TESTED. [R265 evidence](R265-MINIDUMP-SYSTEM-INFO.md).
 
 R263 (2026-12-02) first unsupported game import host-name existence investigation:
