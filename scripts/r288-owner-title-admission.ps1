@@ -85,5 +85,11 @@ finally {
     $afterHash = (Get-FileHash -LiteralPath $TitlePath -Algorithm SHA256).Hash
     Write-Output ('R288_TITLE_SHA256_AFTER=' + $afterHash)
     if ($afterHash -ine $titleHash) { throw 'R288_TITLE_MUTATED' }
+    # R297: The runner is also executable input. A correctly hashed runner
+    # on entry is insufficient if the command file is replaced during probes.
+    # Hash after the last probe and before any success marker.
+    $runnerAfter = (Get-FileHash -LiteralPath $RunnerPath -Algorithm SHA256).Hash
+    Write-Output ('R297_RUNNER_SHA256_AFTER=' + $runnerAfter)
+    if ($runnerAfter -ine $runnerHash) { throw 'R297_RUNNER_CHANGED_DURING_ADMISSION' }
 }
 Write-Output 'R288_NATIVE_OWNER_ADMISSION_PASS probes=5 title_executed=0'
