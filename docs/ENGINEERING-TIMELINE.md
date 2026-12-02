@@ -3,6 +3,19 @@
 Snapshot: 2026-12-03. Destination: NEPTUNEEDER/NEPTUNE. Default branch: main.
 Calendar deadline: UNKNOWN. No gameplay ETA is supported by current evidence.
 
+R296 (2026-12-03): exact Win64 HANDLE -> DWORD import prototype.
+R290's original byte-verified synthetic Win64 IAT already forwards
+GetCurrentProcess() into GetProcessId(HANDLE) with a pinned kernel32
+provider, but R253 audit lacked a distinct HANDLE-argument contract.
+Recognize ONLY case-sensitive GetProcessId under exact kernel32.dll.
+Test-first 0965acd9, Rustfmt 43cb0ca8, hosted RED 46973960066
+(E0609 missing metadata counter in 3 test sites). Implementation
+d03e23ff and 2931133a plus synthetic negative fixtures.
+Require hosted exact-final-head Windows CI before integration.
+No guest IAT bound, no arbitrary GAME execution, no claimed FPS.
+Actual GAME boot BLOCKED; gameplay/title long soak NOT TESTED.
+ETA UNKNOWN. [Repro and rollback](R296-HANDLE-TO-PID-IMPORT-CONTRACT.md).
+
 
 R293 (2026-12-03): Win64 exception unwind evidence correction.
 Original 21-byte synthetic import caller epilog +16; R251/R259
