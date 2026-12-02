@@ -21,6 +21,22 @@ Earlier shared target binary differed from source; isolated build
 verified the actual CLI. [Evidence](docs/R285-IMPORT-DXBC-RECONCILIATION.md).
 GAME execution, rendering and title soak remain NOT TESTED.
 
+**R286 Win64 IAT ownership (2026-12-03, EXPERIMENTAL):**
+A synthetic two-DLL PE reused writable IAT cells and was incorrectly
+accepted. R286 rejects overlapping IAT ranges including NULL terminators
+without rejecting adjacent valid ranges. RED exit 101, GREEN after fix.
+Commit 66989aa reconciles R286 with R285 current main. On owner Windows,
+231 Rust tests passed (0 failed, 5 ignored); fmt, Clippy, build, source
+policy and shader cache negatives passed. RTX 4060 D3D12 readback
+4 x 4096 bytes and DXIL 256-word oracle passed. GAME run-verified
+returned exit 2 without executing or modifying title bytes. Hosted CI
+must be checked against the final pushed SHA. [Evidence](docs/R286-IAT-DISJOINT.md).
+
+**Migration boundary:** the new SHA-256 repository currently has one
+`neptune-pe` package. The older SHA-1 `dev` workspace has nine Victory
+crates including GPU, shader, loader and HLE. This is not a complete
+1:1 engine migration. No title renderer, gameplay, FPS or title soak
+is established by the current main. [Gates](docs/ENGINEERING-TIMELINE.md).
 
 **R285 DXBC cache overlap rejection (2026-12-03, EXPERIMENTAL):**
 RED synthetic cache accepted duplicate DXBC part offsets with a matching

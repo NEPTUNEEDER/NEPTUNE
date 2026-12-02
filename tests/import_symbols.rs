@@ -76,6 +76,35 @@ fn accepts_first_thunk_fallback_when_lookup_is_zero() {
     assert_eq!(scan(&b).unwrap().named, 1);
 }
 #[test]
+fn rejects_aliased_iat_ranges_between_import_descriptors() {
+    // Two different DLL descriptors must not claim the same writable IAT.
+    // The lookup values are made identical so ordinary thunk consistency
+    // checks cannot catch the alias.
+    let mut identical = fixture();
+    put32(&mut identical, 0x214, 0x10c0);
+    put32(&mut identical, 0x224, 0x10a0);
+    assert!(
+        scan(&identical)
+            .unwrap_err()
+            .contains("overlapping import address tables")
+    );
+
+    // Even reusing only the first module's zero terminator is an overlap.
+    let mut terminator_alias = fixture();
+    put32(&mut terminator_alias, 0x214, 0x10c8);
+    put32(&mut terminator_alias, 0x224, 0x10a8);
+    assert!(
+        scan(&terminator_alias)
+            .unwrap_err()
+            .contains("overlapping import address tables")
+    );
+
+    // Adjacent, disjoint IAT ranges are valid; no blanket proximity rejection.
+    let baseline = scan(&fixture()).unwrap();
+    assert_eq!((baseline.named, baseline.ordinal), (1, 1));
+}
+
+#[test]
 fn rejects_bound_or_inconsistent_iat_before_a_success_witness() {
     let mut b = fixture();
     put64(&mut b, 0x2a0, 0x1120);
@@ -196,6 +225,22 @@ fn native_cli_reports_aggregate_only_and_rejects_corrupt_iat() {
     assert!(
         String::from_utf8_lossy(&refused.stderr).contains("bound or inconsistent import thunk")
     );
+
+    // A second DLL claiming the first IAT must fail at the CLI boundary too.
+    // No partially validated symbol count may reach stdout.
+    let mut alias = fixture();
+    put32(&mut alias, 0x214, 0x10c0);
+    put32(&mut alias, 0x224, 0x10a0);
+    fs::write(&path, &alias).unwrap();
+    let refused = Command::new(cli)
+        .arg("symbols")
+        .arg(&path)
+        .output()
+        .unwrap();
+    assert_eq!(refused.status.code(), Some(2));
+    assert!(String::from_utf8_lossy(&refused.stderr).contains("overlapping import address tables"));
+    assert!(!String::from_utf8_lossy(&refused.stdout).contains("symbols_total"));
+    assert_eq!(fs::read(&path).unwrap(), alias, "R286_SOURCE_MUTATED");
 }
 
 #[test]

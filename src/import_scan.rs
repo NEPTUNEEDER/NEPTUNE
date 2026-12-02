@@ -326,6 +326,9 @@ where
         });
     }
     let table_rva = u32_at(&header, optional + 120)?;
+    // Each descriptor owns a distinct writable IAT range, including its
+    // terminating zero thunk. Reusing even that final cell is ambiguous.
+    let mut iat_ranges: Vec<(u64, u64)> = Vec::with_capacity(modules.len());
     for (module, module_name) in modules.iter().enumerate() {
         let desc_rva = table_rva
             .checked_add((module * IMPORT_DESCRIPTOR_BYTES) as u32)
@@ -355,6 +358,7 @@ where
         }
         let lookup = if oft != 0 { oft } else { iat };
         let mut terminated = false;
+        let mut iat_end = u64::from(iat);
         for index in 0..=MAX_THUNKS_PER_MODULE {
             let delta = (index as u32)
                 .checked_mul(8)
@@ -388,6 +392,7 @@ where
             }
             let value = u64::from_le_bytes(thunk);
             if value == 0 {
+                iat_end = u64::from(iat_rva) + 8;
                 terminated = true;
                 break;
             }
@@ -436,6 +441,14 @@ where
         if !terminated {
             return Err(malformed("unterminated import thunk table"));
         }
+        let iat_start = u64::from(iat);
+        if iat_ranges
+            .iter()
+            .any(|&(start, end)| iat_start < end && start < iat_end)
+        {
+            return Err(malformed("overlapping import address tables"));
+        }
+        iat_ranges.push((iat_start, iat_end));
     }
     Ok(summary)
 }
