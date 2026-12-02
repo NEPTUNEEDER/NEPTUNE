@@ -12,6 +12,23 @@ GPU translation or gameplay.
 
 **development workspace, not a playable release.**
 
+**R278 PR-check admission (2026-12-03, INVESTIGATION):**
+R277 source 9d35445 was pushed to dedicated PR #133 on main
+85d8d45f. On initial readback, GitHub returned zero eligible
+pull_request check-runs for this exact head; both required jobs
+publication-policy and windows-native are still expected.
+The main CI workflow and pull_request trigger are present, but
+workflow_dispatch success on other SHAs cannot satisfy the PR gate.
+Owner-local physical RTX 4060 DXIL compute passed 256/256 scalar
+readback and fence=1 at R277, raw private log SHA-256
+7F7B891D368EDC538815F38503BBB233FAABD2934EF6B19B457E2858AAAC575A.
+Owner GAME probe found guest ABI/bound/executed=0 and run-verified
+returned R247_UNSUPPORTED_TITLE_NO_EXECUTION exit=2; title input
+SHA-256 remained unchanged. Boot BLOCKED, FPS/soak NOT TESTED.
+Seven rebuildable investigation Cargo target caches were cleaned,
+D: free space increased by 1069678592 bytes, source preserved.
+[PR #133 source and CI status](https://github.com/NEPTUNEEDER/NEPTUNE/pull/133).
+
 **R277 CI integration (2026-12-03, INTEGRATION):**
 The original R271 synthetic DXIL precompile source now integrates with
 the latest main R273 source-bound dispatch gate. PR #129 at source
@@ -48,7 +65,6 @@ Main afbc0dbe push run 46923351380 passed both hosted jobs.
 The first manual run on fb2bf70 (46927167271) failed CI event identity.
 R273 on main repairs this specific dispatch boundary. Manual checks
 remain distinct from required pull_request checks.
-[R271 exact-main replay boundary](docs/R271-EXACT-MAIN-CI-REPLAY.md).
 [R271 exact-main replay boundary](docs/R271-EXACT-MAIN-CI-REPLAY.md).
 
 **R269 exact native CI witness (2026-12-02, INVESTIGATION):**

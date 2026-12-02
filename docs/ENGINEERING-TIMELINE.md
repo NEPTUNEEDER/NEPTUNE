@@ -1,7 +1,29 @@
 # NEPTUNE — Evidence-gated engineering timeline
 
-Snapshot: 2026-12-02. Destination: NEPTUNEEDER/NEPTUNE. Default branch: main.
+Snapshot: 2026-12-03. Destination: NEPTUNEEDER/NEPTUNE. Default branch: main.
 Calendar deadline: UNKNOWN. No gameplay ETA is supported by current evidence.
+
+R278 (2026-12-03) PR #133 CI admission and GAME read-only replay:
+Exact parent source 9d35445 integrates R271 DXIL precompile with main
+85d8d45 R273 dispatch identity. Dedicated PR #133 targets main; readback
+initially returned 0 pull_request checks on 9d35445 and on test merge
+f32f6f12 despite workflow pull_request: branches [main] being present.
+GitHub Actions itself is enabled. This is a PR event/required-check
+admission failure, not a failing Windows test. A local R278 documentation
+correction is a bounded synchronization-event reproduction.
+Owner R277 RTX 4060 vendor 10de device 2882 DXIL compute fixture:
+cache HIT, PSO created, fence value=1 completed, 256/256 word GPU readback
+equal to scalar oracle; exit 0. Private owner TEMP log SHA256
+7F7B891D368EDC538815F38503BBB233FAABD2934EF6B19B457E2858AAAC575A.
+Owner GAME first module1/thunk0: host export present, guest ABI verified 0,
+guest bound 0, guest executed 0, boot gate BLOCKED. run-verified exit2
+R247_UNSUPPORTED_TITLE_NO_EXECUTION, original source SHA unchanged
+E95020B2FA4A721DB3DF59FDECF75621730AC559D8835252F6C3B658D5A08993.
+Real title boot and game soak BLOCKED/NOT TESTED. No gameplay/FPS proof.
+Seven ignored, untracked old investigation Cargo target trees removed
+after process, age, tracked-file and reparse checks. D: measured free
+4186472448 -> 5256151040 bytes, +1069678592 bytes. No GAME/ref/dev/R50
+or source checkout deletion. Check status on PR #133 before integration.
 
 R277 (2026-12-03 local) source integration baseline:
 GitHub PR #129 head 950898b2 passed pull_request run 46932097291
