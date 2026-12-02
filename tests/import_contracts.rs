@@ -354,3 +354,97 @@ fn r256_first_apiset_bool_handle_bool_prototype_is_known_but_not_bound() {
     assert_eq!(fs::read(&file.0).unwrap(), source);
     println!("R256_APISET_BOOST_FIRST_IMPORT_PASS");
 }
+
+#[test]
+fn r256_apiset_module_case_symbol_case_and_version_are_not_interchangeable() {
+    use neptune_pe::import_contract::GapReason;
+    let source = r256_apiset_boost_fixture();
+
+    let mut upper_module = source.clone();
+    upper_module[0x340] = b'A';
+    assert_eq!(
+        audit(&upper_module)
+            .unwrap()
+            .recognized_win32_bool_handle_bool,
+        1
+    );
+
+    let mut wrong_symbol_case = source.clone();
+    wrong_symbol_case[0x302] = b's';
+    let observed = audit(&wrong_symbol_case).unwrap();
+    assert_eq!(observed.recognized_win32_bool_handle_bool, 0);
+    assert_eq!(observed.unresolved_named, 1);
+    assert_eq!(
+        observed.first_gap.unwrap().reason,
+        GapReason::UnsupportedName
+    );
+
+    let mut wrong_module_version = source.clone();
+    let module = b"api-ms-win-core-processthreads-l1-1-2.dll\0";
+    let version = module.windows(6).position(|w| w == b"l1-1-2").unwrap();
+    wrong_module_version[0x340 + version + 5] = b'3';
+    let observed = audit(&wrong_module_version).unwrap();
+    assert_eq!(observed.recognized_win32_bool_handle_bool, 0);
+    assert_eq!(observed.unresolved_named, 1);
+    assert_eq!(
+        observed.first_gap.unwrap().reason,
+        GapReason::UnsupportedModule
+    );
+
+    assert_eq!(source, r256_apiset_boost_fixture());
+    println!("R256_APISET_CASE_VERSION_DIFFERENTIAL_PASS");
+}
+
+#[test]
+fn r256_apiset_known_only_still_cannot_boot() {
+    let mut b = r256_apiset_boost_fixture();
+    // Leave one complete descriptor and the all-zero sentinel.
+    put32(&mut b, OPT + 124, 40);
+    b[0x214..0x228].fill(0);
+    let observed = audit(&b).unwrap();
+    assert_eq!(observed.symbols.modules, 1);
+    assert_eq!(observed.recognized_win32_bool_handle_bool, 1);
+    assert_eq!(observed.unresolved_named + observed.unresolved_ordinal, 0);
+    assert_eq!(observed.first_gap, None);
+    let path = TempInput::new(&b);
+    let out = cli(&path);
+    assert_eq!(out.status.code(), Some(0));
+    let text = String::from_utf8_lossy(&out.stdout);
+    assert!(text.contains("contract_first_gap none"));
+    assert!(text.contains("contract_boot_gate BLOCKED"));
+    assert!(text.contains("contract_title_executed 0"));
+    assert_eq!(fs::read(&path.0).unwrap(), b);
+    println!("R256_ALL_KNOWN_APISET_STILL_NO_BOOT_PASS");
+}
+
+#[test]
+fn r256_apiset_ordinal_is_not_equivalent_to_a_name() {
+    let mut b = r256_apiset_boost_fixture();
+    put64(&mut b, 0x2a0, (1u64 << 63) | 7);
+    put64(&mut b, 0x2c0, (1u64 << 63) | 7);
+    let observed = audit(&b).unwrap();
+    assert_eq!(observed.recognized_win32_bool_handle_bool, 0);
+    assert_eq!(observed.symbols.named, 0);
+    assert_eq!(observed.unresolved_ordinal, 2);
+    let gap = observed.first_gap.unwrap();
+    assert_eq!((gap.module_index, gap.thunk_index), (0, 0));
+    assert_eq!(
+        gap.reason,
+        neptune_pe::import_contract::GapReason::UnsupportedOrdinal
+    );
+    println!("R256_APISET_ORDINAL_NO_INFERRED_NAME_PASS");
+}
+
+#[test]
+fn r256_apiset_late_malformed_ordinal_rejects_all_partial_counts() {
+    let mut b = r256_apiset_boost_fixture();
+    put64(&mut b, 0x2b0, (1u64 << 63) | (1u64 << 32) | 7);
+    put64(&mut b, 0x2e0, (1u64 << 63) | (1u64 << 32) | 7);
+    assert!(audit(&b).unwrap_err().contains("invalid ordinal"));
+    let file = TempInput::new(&b);
+    let out = cli(&file);
+    assert_eq!(out.status.code(), Some(2));
+    assert!(!String::from_utf8_lossy(&out.stdout).contains("contract_"));
+    assert_eq!(fs::read(&file.0).unwrap(), b);
+    println!("R256_APISET_LATE_INVALID_NO_PARTIAL_REPORT_PASS");
+}

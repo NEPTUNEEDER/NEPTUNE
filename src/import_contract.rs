@@ -36,6 +36,8 @@ pub struct ImportContractAudit {
     // Only the two explicitly reviewed Win64 DWORD WINAPI(void) prototypes.
     // No guest service or executable image is approved by this recognition.
     pub recognized_win32_u32_void: usize,
+    // R256: BOOL WINAPI(HANDLE, BOOL), prototype only; never bind or call.
+    pub recognized_win32_bool_handle_bool: usize,
     pub unresolved_named: usize,
     pub unresolved_ordinal: usize,
     pub first_gap: Option<FirstContractGap>,
@@ -50,6 +52,7 @@ pub fn audit_import_contracts<R: Read + Seek>(
     file_size: u64,
 ) -> Result<ImportContractAudit, InspectError> {
     let mut recognized_win32_u32_void = 0;
+    let mut recognized_win32_bool_handle_bool = 0;
     let mut unresolved_named = 0;
     let mut unresolved_ordinal = 0;
     let mut first_gap = None;
@@ -58,15 +61,23 @@ pub fn audit_import_contracts<R: Read + Seek>(
         reader,
         file_size,
         |module_index, thunk_index, module, identity| {
+            let kernel32 = module.eq_ignore_ascii_case("KERNEL32.DLL");
+            let process_threads_api_set =
+                module.eq_ignore_ascii_case("api-ms-win-core-processthreads-l1-1-2.dll");
             let gap_reason = match identity {
                 ImportIdentity::Name(name)
-                    if module.eq_ignore_ascii_case("KERNEL32.DLL")
-                        && matches!(name, "GetCurrentProcessId" | "GetCurrentThreadId") =>
+                    if kernel32 && matches!(name, "GetCurrentProcessId" | "GetCurrentThreadId") =>
                 {
                     recognized_win32_u32_void += 1;
                     None
                 }
-                ImportIdentity::Name(_) if !module.eq_ignore_ascii_case("KERNEL32.DLL") => {
+                ImportIdentity::Name("SetProcessPriorityBoost") if process_threads_api_set => {
+                    // Public Win32 BOOL WINAPI(HANDLE, BOOL) prototype, not
+                    // Xbox service resolution or permission to alter process state.
+                    recognized_win32_bool_handle_bool += 1;
+                    None
+                }
+                ImportIdentity::Name(_) if !kernel32 && !process_threads_api_set => {
                     unresolved_named += 1;
                     Some(GapReason::UnsupportedModule)
                 }
@@ -92,12 +103,16 @@ pub fn audit_import_contracts<R: Read + Seek>(
     )?;
 
     debug_assert_eq!(
-        recognized_win32_u32_void + unresolved_named + unresolved_ordinal,
+        recognized_win32_u32_void
+            + recognized_win32_bool_handle_bool
+            + unresolved_named
+            + unresolved_ordinal,
         symbols.named + symbols.ordinal
     );
     Ok(ImportContractAudit {
         symbols,
         recognized_win32_u32_void,
+        recognized_win32_bool_handle_bool,
         unresolved_named,
         unresolved_ordinal,
         first_gap,
