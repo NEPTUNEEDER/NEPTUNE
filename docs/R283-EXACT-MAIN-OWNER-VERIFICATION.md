@@ -69,6 +69,21 @@ Private raw logs: %TEMP%\NEPTUNE-R283-EXACT-MAIN-VALIDATION.
 R50 checkpoint executable SHA256:
 FC3C8F9BE91BC81140C60ED1023698FB21843947997DBD1E0471B86E3B119F0A
 
+## Exact-main hosted GitHub CI observations
+
+The same protected main source
+ef2c9198a87bf3738c3389ad3f6a95790e150acff561e26a3985fd8fd6b29cda
+has two completed hosted GitHub Actions runs:
+
+- push 46942568538: publication-policy SUCCESS, windows-native SUCCESS,
+  workflow completed SUCCESS on exact source
+- workflow_dispatch 46942515687: publication-policy SUCCESS,
+  windows-native SUCCESS, workflow completed SUCCESS on exact source
+
+These are positive main-source checks. Neither is a replacement for
+the required pull_request merge-context checks on PR #140. Never
+mark the documentation-only PR mergeable from earlier main checks.
+
 ## Publication boundary and rollback
 
 This record describes exact-main owner-local observations. It is not
