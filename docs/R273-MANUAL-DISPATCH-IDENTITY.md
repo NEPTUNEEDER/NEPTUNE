@@ -110,4 +110,6 @@ Both `publication-policy` and `windows-native` completed SUCCESS.
 This satisfies the feature-branch hosted-execution part of the contract.
 It does not substitute for required pull-request merge-context status checks
 or a successful `workflow_dispatch` on the final merged main SHA.
-Those remain BLOCKED / NOT TESTED until separately observed.
+Main 85d8d45 subsequently passed workflow_dispatch run 46932589590 with
+both required jobs SUCCESS. This is an exact-main R273 receipt. New R276
+pull_request merge-context checks remain NOT TESTED until published.

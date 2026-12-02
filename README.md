@@ -12,6 +12,20 @@ GPU translation or gameplay.
 
 **development workspace, not a playable release.**
 
+**R276 CI and DXIL integration (2026-12-03, EXPERIMENTAL):**
+R271 original content-keyed DXIL precompile and R272 fail-closed
+HLSL preprocessor input guard are reconciled with current main R273.
+R275 asserts exact main push and pull_request triggers (4 negative
+mutants). Owner Windows R276 baseline: Rust 223 PASS / 0 FAIL /
+5 IGNORED, fmt/Clippy/build and source-policy PASS; R271 cache
+HIT/MISS, no-rewrite, invalidation and R272 two negatives PASS.
+RTX 4060 physical GPU fixture passed 256-word oracle plus four
+4,096-byte copy/fence/readback cycles. GAME title admission remains
+fail-closed with exit 2 and source SHA-256 unchanged, guest executed=0.
+R276 branch requires exact pull_request merge-context CI before squash
+onto protected main. Gameplay, FPS and title soak NOT TESTED; ETA UNKNOWN.
+
+
 **R273 manual dispatch identity (2026-12-02, INVESTIGATION):**
 A real manual dispatch on main fb2bf70 generated hosted run 46927167271.
 The publication-policy job passed, but windows-native failed at
@@ -25,9 +39,10 @@ invalid refs, one nonhost denial and one push regression.
 Fresh owner Windows offline Rustfmt, strict Clippy, full tests, build
 and both source-policy gates all PASS. GitHub branch manual-dispatch
 run 46928622342 on exact source 1383f30 completed both required jobs
-SUCCESS. This is branch evidence, not a successful manual dispatch on
-merged `main`. **Title boot BLOCKED; gameplay, FPS and long title soak
-NOT TESTED.**
+SUCCESS. Main 85d8d45 manual dispatch 46932589590 subsequently completed
+both publication-policy and windows-native SUCCESS. This verifies R273 on
+main, not the pending R271/R272 merge. **Title boot BLOCKED; gameplay,
+FPS and long title soak NOT TESTED.**
 [First divergence and test receipts](docs/R273-MANUAL-DISPATCH-IDENTITY.md).
 
 **R271 exact-main CI replay (2026-12-02, INVESTIGATION):**

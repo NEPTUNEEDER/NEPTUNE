@@ -3,6 +3,21 @@
 Snapshot: 2026-12-02. Destination: NEPTUNEEDER/NEPTUNE. Default branch: main.
 Calendar deadline: UNKNOWN. No gameplay ETA is supported by current evidence.
 
+R276 (2026-12-03) isolated integration onto main 85d8d45:
+R271 source-keyed DXIL cache + R272 fail-closed HLSL dependencies +
+R273 source-bound Windows CI + R275 main push/PR trigger negatives.
+Owner native Rust 223 PASS, 0 FAIL, 5 IGNORED; source policy
+R275 default branch event negatives=4, R271 CI negatives=11;
+R271 cache witness no-rewrite/invalidation PASS, R272 input negatives=2.
+Physical RTX 4060: R259 DXIL 256-word readback PASS, R240
+D3D12 copy/fence/readback 4 cycles and 16,384 bytes PASS.
+Owner GAME admission exit2 R247_UNSUPPORTED_TITLE_NO_EXECUTION,
+GAME SHA256 E95020B2FA4A721DB3DF59FDECF75621730AC559D8835252F6C3B658D5A08993
+unchanged, guest executed0. No gameplay or title soak.
+Pending exact-HEAD pull_request checks and squash merge onto main.
+Completion ETA UNKNOWN.
+
+
 R273 (2026-12-02) source-bound manual CI dispatch identity.
 R271 workflow_dispatch was merged as main fb2bf70dcf83 and manually
 triggered GitHub Actions run 46927167271 on that exact main SHA.
@@ -18,8 +33,10 @@ fail-closed semantics. GREEN 4/4 focused tests, valid refs=2,
 bad refs=5, non-host=1, push regression=1. Full owner Windows
 Rustfmt/Clippy/offline tests/build and both source-policy modes PASS.
 GitHub workflow_dispatch run 46928622342 on feature SHA 1383f30
-completed both publication-policy and windows-native SUCCESS. The
-final main-source manual dispatch is still NOT TESTED.
+completed both publication-policy and windows-native SUCCESS.
+Subsequent exact-main 85d8d45 manual run 46932589590 completed both
+publication-policy and windows-native SUCCESS. This is R273 main CI
+evidence, not R271/R272 title or merge-context evidence.
 No game boot, rendering, FPS or title soak; all still BLOCKED or
 NOT TESTED; calendar ETA UNKNOWN.
 [R273 evidence and command reproductions](R273-MANUAL-DISPATCH-IDENTITY.md).
