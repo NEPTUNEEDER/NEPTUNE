@@ -3,6 +3,17 @@
 Snapshot: 2026-12-03. Destination: NEPTUNEEDER/NEPTUNE. Default branch: main.
 Calendar deadline: UNKNOWN. No gameplay ETA is supported by current evidence.
 
+R287 (2026-12-03): source-bound native metadata CLI gate.
+Existing main already contains R283 coverage, R284 HLE-family
+triage and R285 strict DXBC overlap rejection. The new native
+Windows CI step tests the actual produced executable, not merely
+cargo build success, with malformed-input rejection. Source-policy
+deletion mutants reject removal of its name and witnesses.
+Current source exact-HEAD hosted CI NOT TESTED until PR run;
+title boot BLOCKED, gameplay/FPS/soak NOT TESTED. ETA UNKNOWN.
+[Evidence](R285-IMPORT-DXBC-RECONCILIATION.md).
+
+
 R285 (2026-12-03): duplicate and overlapping DXBC cache parts
 are no longer admitted using a matching forged digest. RED exit1,
 GREEN two negative cases exit0. Local CI source-policy RED before

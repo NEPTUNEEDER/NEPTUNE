@@ -1,4 +1,16 @@
 NEPTUNE TASK LEDGER
+
+Revision ID: R287-NATIVE-CLI-SOURCE-BOUND
+Classification: INTEGRATION
+Main baseline 512ef1a0701dee9b55248f4e94d51907ec38bacb6117cb51c16234482c842e54
+Observed: shared Cargo binary missing source CLI; isolated build resolves mismatch
+New: exact native executable coverage/triage admission, malformed PE negative
+Source-policy deletion mutants must fail closed
+No new game API bindings; title execution BLOCKED
+Evidence: docs/R285-IMPORT-DXBC-RECONCILIATION.md
+Rollback: revert only R287 squash commit after hosted checks
+----------------------------------------
+
 ===================
 
 Revision R285 — fail-closed DXBC cache part spans
