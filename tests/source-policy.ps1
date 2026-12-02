@@ -36,6 +36,11 @@ function Assert-PlainText([byte[]]$Bytes, [string]$Path) {
 function Assert-NativeCi([string]$Workflow) {
     # Normalize CRLF before the line-anchored gate checks on Windows.
     $Workflow = $Workflow.Replace("`r`n", "`n")
+    # R277: one root event map only; later duplicate on: must not shadow
+    # the checked push and pull_request triggers at YAML parse time.
+    if ([regex]::Matches($Workflow, '(?m)^on:$').Count -ne 1) {
+        throw 'R277_ON_BLOCK_REQUIRED'
+    }
     # R275: required PR status contexts cannot be satisfied by manual runs.
     # Refuse disabled, moved or mistargeted main push/PR event triggers.
     foreach ($trigger in @('push', 'pull_request')) {
@@ -802,6 +807,7 @@ if ($SelfTest) {
     if (-not $caught) { throw 'R211_BINARY_MUTANT_ACCEPTED' }
     # R216: remove each material native gate and require fail-closed behavior.
     $nativeFixture = @(
+        'on:'
         '  push:'
         '    branches: [main]'
         '  pull_request:'
@@ -1101,6 +1107,19 @@ if ($SelfTest) {
         }
     }
     Write-Output 'R275_DEFAULT_BRANCH_EVENT_NEGATIVES_PASS cases=4'
+    # R277: duplicated or missing root event map must never get a PASS.
+    foreach ($mutant in @(
+        $nativeFixture.Replace('on:', ''),
+        ($nativeFixture + [Environment]::NewLine + 'on:' + [Environment]::NewLine + '  workflow_dispatch:')
+    )) {
+        if ($mutant -ceq $nativeFixture) { throw 'R277_ROOT_EVENT_MUTANT_NOT_APPLIED' }
+        $caught = $false
+        try { Assert-NativeCi $mutant } catch {
+            $caught = $_.Exception.Message -ceq 'R277_ON_BLOCK_REQUIRED'
+        }
+        if (-not $caught) { throw 'R277_EVENT_ROOT_FAIL_OPEN' }
+    }
+    Write-Output 'R277_EVENT_ROOT_NEGATIVES_PASS cases=2'
     # R252 test-first: losing a mandatory R250 marker or its assertion must fail.
     $r252Mutations = @(
         '              ''R250_TWO_IMPORT_WIN64_ABI_PASS cases=6'','
