@@ -1023,6 +1023,99 @@ extern "system" fn r268_owned_six_u64(a: u64, b: u64, c: u64, d: u64, e: u64, f:
         .wrapping_add(f.wrapping_mul(17))
 }
 
+// R269 composes R268's byte-exact caller and R266's owned Win32 thread
+// lifetime. These two tokens are opaque fixture constants, NOT pointers
+// obtained from a guest PE; the service never dereferences guest addresses.
+const R269_THREAD_ENTRY_TOKEN: u64 = 0x4e45_5054_0100_0001;
+const R269_THREAD_ID_TOKEN: u64 = 0x4e45_5054_0100_0002;
+const R269_THREAD_STACK: u64 = 0x1_0000;
+
+fn r269_fixed_source() -> [u8; 0x600] {
+    let mut image = r268_fixed_source();
+    image[0x4d2..0x4e0].copy_from_slice(b"NeptuneThread\0");
+    image
+}
+
+/// The only admitted R269 source. Not an executable from GAME.
+pub fn r269_original_thread_fixture() -> [u8; 0x600] {
+    r269_fixed_source()
+}
+
+fn r269_args_reviewed(args: [u64; 6]) -> bool {
+    args[0] == 0
+        && args[1] == R269_THREAD_STACK
+        && args[2] == R269_THREAD_ENTRY_TOKEN
+        && args[3] <= u32::MAX as u64
+        && args[4] == u64::from(crate::thread_abi::CREATE_SUSPENDED)
+        && args[5] == R269_THREAD_ID_TOKEN
+}
+
+// No user or guest address crosses this service boundary. It can create
+// exactly one suspended owned Windows thread, then resumes, joins and closes
+// through R266. Returning u64::MAX explicitly reports a rejected/incomplete
+// host observation without unwinding across the synthetic IAT frame.
+extern "system" fn r269_owned_thread_provider(
+    attributes: u64,
+    stack: u64,
+    entry_token: u64,
+    input: u64,
+    flags: u64,
+    thread_id_token: u64,
+) -> u64 {
+    let args = [
+        attributes,
+        stack,
+        entry_token,
+        input,
+        flags,
+        thread_id_token,
+    ];
+    if !r269_args_reviewed(args) {
+        return u64::MAX;
+    }
+    match crate::thread_abi::run_owned_create_thread_probe(
+        input as u32,
+        crate::thread_abi::CREATE_SUSPENDED,
+    ) {
+        Ok(observed) if observed.handle_closed => {
+            (u64::from(observed.published_thread_id) << 32) | u64::from(observed.exit_code)
+        }
+        _ => u64::MAX,
+    }
+}
+
+/// Original synthetic PE32+ -> private Win64 six-arg IAT -> fixed owned
+/// provider -> one real joined Win32 thread. No title or arbitrary guest
+/// code is admitted, and no raw guest pointer is interpreted as a handle.
+pub fn run_verified_owned_thread_import_pe(
+    source: &[u8],
+    args: [u64; 6],
+) -> io::Result<SixArgObservation> {
+    if source != r269_fixed_source() {
+        return Err(io::Error::other("R269_UNREVIEWED_SOURCE_NO_EXECUTION"));
+    }
+    if !r269_args_reviewed(args) {
+        return Err(io::Error::other(
+            "R269_UNREVIEWED_THREAD_CONTRACT_NO_EXECUTION",
+        ));
+    }
+    let observation = execute_fixed_six_arg_import_pe(
+        source,
+        args,
+        &r269_fixed_source(),
+        r269_owned_thread_provider,
+    )?;
+    if observation.value == u64::MAX
+        || observation.value >> 32 == 0
+        || (observation.value as u32) != ((args[3] as u32).rotate_left(7) ^ 0x59a6_d20f)
+    {
+        return Err(io::Error::other("R269_THREAD_HOST_RESULT_DIVERGENCE"));
+    }
+    Ok(observation)
+}
+
+type SixArgService = extern "system" fn(u64, u64, u64, u64, u64, u64) -> u64;
+
 /// Byte-exact synthetic PE32+ to one private Win64 IAT to six owned u64
 /// arguments. All non-fixture inputs are rejected before allocation.
 /// Never executes user-provided or game machine code.
@@ -1030,7 +1123,18 @@ pub fn run_verified_six_arg_import_pe(
     source: &[u8],
     args: [u64; 6],
 ) -> io::Result<SixArgObservation> {
-    if source != r268_fixed_source() {
+    execute_fixed_six_arg_import_pe(source, args, &r268_fixed_source(), r268_owned_six_u64)
+}
+
+// Internal only: both original fixtures are byte-exact, and the only two
+// admitted providers are compiled functions owned by this module.
+fn execute_fixed_six_arg_import_pe(
+    source: &[u8],
+    args: [u64; 6],
+    expected: &[u8; 0x600],
+    provider: SixArgService,
+) -> io::Result<SixArgObservation> {
+    if source != expected {
         return Err(io::Error::other("R268_UNREVIEWED_SOURCE_NO_EXECUTION"));
     }
     let info = crate::inspect(source).map_err(|_| io::Error::other("R268_PE_INVALID"))?;
@@ -1076,7 +1180,7 @@ pub fn run_verified_six_arg_import_pe(
     }
     // SAFETY: exact reviewed 38 bytes fit in the owned first RW page.
     unsafe { ptr::copy_nonoverlapping(R268_SIX_CALL.as_ptr(), code, R268_SIX_CALL.len()) };
-    let callback = r268_owned_six_u64 as *const () as usize;
+    let callback = provider as *const () as usize;
     // SAFETY: second page is owned RW; one aligned 64-bit pointer is stored.
     unsafe { ptr::write(data.cast::<usize>(), callback) };
     let bound = callback != 0 && unsafe { ptr::read(data.cast::<usize>()) } == callback;
