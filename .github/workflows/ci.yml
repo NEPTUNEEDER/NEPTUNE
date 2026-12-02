@@ -479,6 +479,21 @@ jobs:
           }
           $cacheResults | ForEach-Object { Write-Output $_ }
           Write-Output 'R271_PRECOMPILE_NATIVE_CI_PASS'
+      # R298: Windows PowerShell 5.1 turns native stderr into ErrorRecords.
+      # Exercise expected-failure branches under both hosts, not just pwsh 7.
+      - name: R298 Windows PowerShell 5.1 DXIL precompile negatives
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $legacy = @(& powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File ./tests/r271-precompile-cache.ps1 -RepoRoot $env:GITHUB_WORKSPACE)
+          if ($LASTEXITCODE -ne 0 -or
+              $legacy -cnotcontains 'R271_DXIL_PRECOMPILE_NEGATIVES_PASS cases=4' -or
+              $legacy -cnotcontains 'R272_SOURCE_PREPROCESSOR_NEGATIVES_PASS cases=2' -or
+              $legacy -cnotcontains 'R271_OWNED_TEST_SCRATCH_CLEANED') {
+            throw 'R298_PS51_PRECOMPILE_NEGATIVE_CI_FAILED'
+          }
+          $legacy | ForEach-Object { Write-Output $_ }
+          Write-Output 'R298_PS51_PRECOMPILE_NEGATIVE_CI_PASS'
       # Public-SDK/DXC compilation and scalar negatives on the hosted runner.
       # Physical GPU dispatch and readback are separately verified by the owner.
       - name: R259 native DXIL compute selftest
