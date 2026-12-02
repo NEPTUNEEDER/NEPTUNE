@@ -47,6 +47,8 @@ function Assert-NativeCi([string]$Workflow) {
     }
     # Static fail-closed contract. Execution is checked by a separate required CI job.
     $required = @(
+        '(?m)^      - name: R257 read-only external runtime observer selftest$'
+        '(?m)^          \$probe = @\(& pwsh -NoProfile -NonInteractive -File \./tests/r257-victory-live\.ps1 -RepoRoot \$env:GITHUB_WORKSPACE\)$'
         '(?m)^      - name: R255 source-bound import contract audit differential$'
         '(?m)^          \$audit = @\(& cargo\.exe test --locked --offline --test import_contracts -- --nocapture --test-threads=1\)$'
         '(?m)^      - name: R253 first-hop redacted import coverage differential$'
@@ -109,6 +111,7 @@ function Assert-NativeCi([string]$Workflow) {
         @{ Name = 'R250 native Win64 virtual unwind and SDK layout oracle'; Run = '          $native = @(& cargo.exe test --locked --offline --test import_bridge r250_cli_reconstructs_native_prolog_body_and_epilog -- --nocapture --test-threads=1)' }
         @{ Name = 'R253 first-hop redacted import coverage differential'; Run = '          $firstHop = @(& cargo.exe test --locked --offline --test import_symbols r253_first_hop_coverage_is_redacted_and_never_admits_guest_execution -- --exact --nocapture --test-threads=1)' }
         @{ Name = 'R255 source-bound import contract audit differential'; Run = '          $audit = @(& cargo.exe test --locked --offline --test import_contracts -- --nocapture --test-threads=1)' }
+        @{ Name = 'R257 read-only external runtime observer selftest'; Run = '          $probe = @(& pwsh -NoProfile -NonInteractive -File ./tests/r257-victory-live.ps1 -RepoRoot $env:GITHUB_WORKSPACE)' }
     )) {
         $stepPattern = '(?ms)^      - name: ' + [regex]::Escape($gate.Name) + '\n.*?(?=^      - name:|\z)'
         $step = [regex]::Match($nativeJob.Value, $stepPattern)
@@ -188,6 +191,25 @@ function Assert-NativeCi([string]$Workflow) {
             }
             if ($step.Value -cnotmatch "(?m)^          Write-Output 'R253_FIRST_HOP_NATIVE_CI_PASS'$") {
                 throw 'R253_NATIVE_SUCCESS_MARKER_MISSING'
+            }
+        }
+        # R257 external process observer: CI must execute synthetic tests.
+        # Missing child test or its witness is a failure, not advisory output.
+        if ($gate.Name -ceq 'R257 read-only external runtime observer selftest') {
+            $guards = @($scriptAst.EndBlock.Statements | Where-Object {
+                ($_ -is [System.Management.Automation.Language.IfStatementAst]) -and
+                ($_.Extent.Text.Contains('R257_OBSERVER_CI_SELFTEST_FAILED'))
+            })
+            if ($guards.Count -ne 1 -or
+                $guards[0].Clauses.Count -ne 1 -or
+                $null -ne $guards[0].ElseClause -or
+                -not ($guards[0].Clauses[0].Item1.Extent.Text.Contains('$LASTEXITCODE') -and
+                      $guards[0].Clauses[0].Item1.Extent.Text.Contains('$probe') -and
+                      $guards[0].Clauses[0].Item1.Extent.Text.Contains('-notlike') -and
+                      $guards[0].Clauses[0].Item1.Extent.Text.Contains('R257_NATIVE_OBSERVER_CONTRACT_PASS cases=5')) -or
+                $guards[0].Clauses[0].Item2.Statements.Count -ne 1 -or
+                $guards[0].Clauses[0].Item2.Statements[0] -isnot [System.Management.Automation.Language.ThrowStatementAst]) {
+                throw 'R257_OBSERVER_CI_NOT_FAIL_CLOSED'
             }
         }
         # R255: audit witnesses must come from one directly executed test,
@@ -449,6 +471,14 @@ if ($SelfTest) {
         '            }'
         '          }'
         '          Write-Output ''R255_IMPORT_CONTRACT_CI_PASS cases=5'''
+        '      - name: R257 read-only external runtime observer selftest'
+        '        shell: pwsh'
+        '        run: |'
+        '          $ErrorActionPreference = ''Stop'''
+        '          $probe = @(& pwsh -NoProfile -NonInteractive -File ./tests/r257-victory-live.ps1 -RepoRoot $env:GITHUB_WORKSPACE)'
+        '          if ($LASTEXITCODE -ne 0 -or (($probe -join "`n") -notlike ''*R257_NATIVE_OBSERVER_CONTRACT_PASS cases=5*'')) {'
+        '            throw ''R257_OBSERVER_CI_SELFTEST_FAILED'''
+        '          }'
     ) -join [Environment]::NewLine
     Assert-NativeCi $nativeFixture
     # R252 test-first: losing a mandatory R250 marker or its assertion must fail.
@@ -652,6 +682,24 @@ if ($SelfTest) {
     try { Assert-NativeCi $r255Skipped } catch { $caught = $true }
     if (-not $caught) { throw 'R255_DISABLED_CONTRACT_STEP_ACCEPTED' }
     Write-Output 'R255_CONTRACT_CI_NEGATIVES_PASS cases=5'
+    # R257 RED controls: command loss, marker loss, throw loss and disabled step.
+    $r257Step = '      - name: R257 read-only external runtime observer selftest'
+    $r257Cmd = '          $probe = @(& pwsh -NoProfile -NonInteractive -File ./tests/r257-victory-live.ps1 -RepoRoot $env:GITHUB_WORKSPACE)'
+    $r257Marker = 'R257_NATIVE_OBSERVER_CONTRACT_PASS cases=5'
+    $r257Throw = '            throw ''R257_OBSERVER_CI_SELFTEST_FAILED'''
+    foreach ($drop in @($r257Step, $r257Cmd, $r257Marker, $r257Throw)) {
+        if (-not $nativeFixture.Contains($drop)) { throw 'R257_FIXTURE_DRIFT' }
+        $mutant = $nativeFixture.Replace($drop, '')
+        $caught = $false
+        try { Assert-NativeCi $mutant } catch { $caught = $true }
+        if (-not $caught) { throw ('R257_NATIVE_CI_FAIL_OPEN ' + $drop) }
+    }
+    $skipped = $nativeFixture.Replace($r257Step,
+        ($r257Step + [Environment]::NewLine + '        if: false'))
+    $caught = $false
+    try { Assert-NativeCi $skipped } catch { $caught = $true }
+    if (-not $caught) { throw 'R257_DISABLED_NATIVE_OBSERVER_STEP_ACCEPTED' }
+    Write-Output 'R257_NATIVE_CI_NEGATIVES_PASS cases=5'
     # R242 test-first: static native CI gates must reject PowerShell early success
     # even when the required command remains as source text in its named step.
     $r242Transfers = @(
