@@ -67,17 +67,36 @@ from shader semantic correctness; this is not shader lifting.
 
 ## Full source / PR / title boundaries
 
-Fresh exact merged source full Rust/fmt/Clippy/build and
-owner RTX4060 GPU replay are NOT TESTED until after an actual
-clean Git commit. GitHub CI for exact combined merge HEAD
-also NOT TESTED until published and observed. Prior R275
-GPU readback was 256/256, not evidence of this future commit.
+On exact clean two-parent source commit
+1faa3ba27f6169c107b54435000210d852f66012ce2ed958b3fbc5adad51c20f,
+owner Windows Rust suite finished 228 PASS / 0 FAIL / 5 ignored
+across 31 harnesses, cargo fmt, strict Clippy, locked offline
+build, source-policy SelfTest/RepoRoot all exit0.
+Full Rust stdout SHA256:
+B05C4BEE7F9614D15778D56724B0DDACAB697AD744828D3191B4CC2157025D5E
+Physical RTX4060 original R259 D3D12 PSO/fence completion and
+scalar-oracle readback 256/256 words passed on exact source.
+Physical test stdout SHA256:
+DDCF07E22D7588797DCE2D9F6E8714FA241A30FC99C7F7928598AE72C88DF455
+Combined R272/R279 cache test remains PASS, stdout SHA256:
+F91CE1F7B51F69B8EC1385DEB3290A42FD8A6BAD93AB80B198D4F340BB8BDF3F
+These tests do NOT prove title shader lifting or actual graphics.
 
-The owner private GAME was last read-only probed at R275:
-R264 first-gap HOST_EXPORT_PRESENT=1, GUEST_ABI_VERIFIED=0,
+Exact merged commit hosted GitHub Actions and pull_request checks
+are NOT TESTED until published and separately inspected.
+
+On exact R280 commit, the 120181760-byte owner private GAME
+was read-only probed; prior and final SHA256 matched local
+expected SHA256 without mutation. R264 first-gap probe exit0:
+HOST_EXPORT_PRESENT=1, GUEST_ABI_VERIFIED=0,
 GUEST_BOUND=0, GUEST_EXECUTED=0, BOOT_GATE=BLOCKED.
 run-verified uses the explicit original 1024-byte synthetic
-fixture gate; real GAME input exits2 without guest execution.
+fixture gate; two consecutive attempts on owner GAME exited 2
+with R247_UNSUPPORTED_TITLE_NO_EXECUTION, no guest execution.
+R280 first-gap stdout SHA256:
+4CF6CAD5AFBFCE7A10CE595DC8D671092BD6363B57CAE51C06B344F757A2CA4F
+R280 run-verified stderr SHA256 (both attempts):
+03A682477D0FAEA7060C78BE4F03991FCD026BF39DFB3FC8A2276402D8AC062B
 No change in this merge claims to enable gameplay.
 Title boot BLOCKED. Gameplay, title FPS, FPSBox and title
 long-session soak NOT TESTED. No calendar ETA supported.

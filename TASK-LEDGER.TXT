@@ -9,7 +9,11 @@ Preserved both source histories via two-parent no-commit merge.
 Focused source-policy selftest/reporoot PASS.
 Focused DXIL source-keyed cache test PASS.
 R272 preprocessor negatives 2, R279 forged DXIL magic negative 1.
-Full merged commit Rust/Clippy/build/GPU NOT TESTED yet.
+Clean merged commit 1faa3ba owner Rust 228 PASS / 0 FAIL / 5 ignored.
+Clippy/fmt/build and source-policy PASS.
+R259 physical RTX4060 D3D12 scalar oracle 256/256 PASS.
+Owner GAME read-only first-gap host present, guest ABI/bound/executed 0.
+GAME run-verified exit2 twice; title binary SHA unchanged.
 Protected main required pull_request checks BLOCKED.
 GAME boot BLOCKED, gameplay/FPS/title soak NOT TESTED.
 Evidence docs/R280-TEAM-RECONCILIATION.md.

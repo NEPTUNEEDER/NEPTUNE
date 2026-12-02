@@ -7,10 +7,13 @@ R280 (2026-12-03): exact two-parent integration under development,
 R275 44fcf48 + team PR #137 R279 dec5b50. Retains R275 runtime
 checkout negative controls and new R272 HLSL preprocessor rejection,
 R279 forged DXIL artifact magic rejection, original DXIL cache.
-Owner focused source-policy and cache test PASS. Combined
-full native Rust/GPU and hosted PR checks NOT TESTED until
-the reconciliation is committed. Actual GAME unchanged and boot
-still BLOCKED, gameplay/FPS/title soak NOT TESTED.
+Owner source-policy and cache tests PASS. On exact merge commit
+1faa3ba owner full Rust 228 PASS/0 FAIL/5 ignored, strict fmt,
+Clippy/build PASS; RTX4060 original synthetic D3D12 256/256
+GPU readback PASS. Private GAME SHA unchanged; guest ABI/bound/
+executed 0 and two run-verified attempts exited 2. Hosted exact
+HEAD CI and PR-context checks remain separate gates NOT TESTED.
+Actual GAME boot BLOCKED, gameplay/FPS/title soak NOT TESTED.
 Timeline ETA UNKNOWN.
 [Source merge evidence](R280-TEAM-RECONCILIATION.md).
 
