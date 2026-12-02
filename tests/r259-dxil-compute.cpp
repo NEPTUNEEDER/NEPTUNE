@@ -19,6 +19,8 @@ static constexpr UINT kWords = 256;
 static constexpr UINT64 kBytes = kWords * sizeof(std::uint32_t);
 static constexpr DWORD kWaitMs = 10000;
 static constexpr std::size_t kMaxDxilBytes = 1024 * 1024;
+static_assert(kBytes == 1024 && kWaitMs == 10000 &&
+              kMaxDxilBytes == 1048576, "R259 resource bounds");
 
 static std::uint32_t oracle(UINT i) noexcept {
     return (i * 17u) ^ 0x5a5a1234u;
@@ -73,9 +75,6 @@ static int self_test() noexcept {
     }
     sample[127] ^= 1;
     if (sample[127] == oracle(127)) { return 12; }
-    if (kBytes != 1024 || kWaitMs != 10000 || kMaxDxilBytes != 1048576) {
-        return 13;
-    }
     std::puts("R259_SCALAR_ORACLE_PASS words=256");
     std::puts("R259_MUTANT_FIRST_DIFFERENCE_PASS index=127");
     std::puts("R259_BOUNDS_PASS bytes=1024 wait_ms=10000 dxil_max=1048576");
