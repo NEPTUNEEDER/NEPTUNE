@@ -1,0 +1,116 @@
+//! R260 original synthetic MINIDUMP_EXCEPTION_STREAM and module identity fixtures.
+//! Never store proprietary dump, image, stack, memory or PDB bytes in Git.
+use neptune_pe::minidump::parse_fault;
+
+const MODULE_BASE: u64 = 0x0000_7ff7_dabc_0000;
+const EXCEPTION: u64 = MODULE_BASE + 0x27a95;
+const EXCEPTION_RVA: usize = 0x200;
+const CONTEXT_RVA: usize = 0x800;
+const MODULE_RVA: usize = 0x100;
+
+fn put32(bytes: &mut [u8], offset: usize, value: u32) {
+    bytes[offset..offset + 4].copy_from_slice(&value.to_le_bytes());
+}
+fn put64(bytes: &mut [u8], offset: usize, value: u64) {
+    bytes[offset..offset + 8].copy_from_slice(&value.to_le_bytes());
+}
+fn fixture() -> Vec<u8> {
+    let mut b = vec![0_u8; 4096];
+    b[..4].copy_from_slice(b"MDMP");
+    put32(&mut b, 4, 0xa0f4_a793);
+    put32(&mut b, 8, 3);
+    put32(&mut b, 12, 32);
+    for (i, (kind, rva, len)) in [(4, 0x100, 112), (6, 0x200, 168), (7, 0x320, 56)]
+        .into_iter()
+        .enumerate()
+    {
+        let off = 32 + i * 12;
+        put32(&mut b, off, kind);
+        put32(&mut b, off + 4, len);
+        put32(&mut b, off + 8, rva);
+    }
+    put32(&mut b, 0x320, 9); // PROCESSOR_ARCHITECTURE_AMD64
+    put32(&mut b, MODULE_RVA, 1);
+    put64(&mut b, MODULE_RVA + 4, MODULE_BASE);
+    put32(&mut b, MODULE_RVA + 12, 0x195000);
+    put32(&mut b, MODULE_RVA + 20, 0x6b0f2c15);
+    put32(&mut b, MODULE_RVA + 24, 0x400);
+    put32(&mut b, MODULE_RVA + 4 + 76, 30);
+    put32(&mut b, MODULE_RVA + 4 + 80, 0x600);
+    let path = r"C:\sensitive\victory_loader-test.exe";
+    let wide: Vec<_> = path.encode_utf16().collect();
+    put32(&mut b, 0x400, (wide.len() * 2) as u32);
+    for (i, value) in wide.iter().copied().enumerate() {
+        b[0x404 + i * 2..0x406 + i * 2].copy_from_slice(&value.to_le_bytes());
+    }
+    b[0x600..0x604].copy_from_slice(b"RSDS");
+    b[0x604..0x614].copy_from_slice(&[1; 16]);
+    put32(&mut b, 0x614, 3);
+    b[0x618..0x61e].copy_from_slice(b"x.pdb\0");
+    put32(&mut b, EXCEPTION_RVA, 1234);
+    put32(&mut b, EXCEPTION_RVA + 8, 0xc000_0409);
+    put32(&mut b, EXCEPTION_RVA + 12, 1);
+    put64(&mut b, EXCEPTION_RVA + 24, EXCEPTION);
+    put32(&mut b, EXCEPTION_RVA + 32, 1);
+    put64(&mut b, EXCEPTION_RVA + 40, 7);
+    put32(&mut b, EXCEPTION_RVA + 160, 1232);
+    put32(&mut b, EXCEPTION_RVA + 164, CONTEXT_RVA as u32);
+    put32(&mut b, CONTEXT_RVA + 48, 0x0010_001f);
+    put64(&mut b, CONTEXT_RVA + 152, 0x0000_0043_1f0f_e7c8);
+    put64(&mut b, CONTEXT_RVA + 248, EXCEPTION);
+    b
+}
+
+#[test]
+fn r260_real_minidump_layout_synthetic_and_mutation_controls() {
+    let good = fixture();
+    let report = parse_fault(&good).expect("valid original MINIDUMP");
+    assert_eq!(report.exception_code, 0xc0000409);
+    assert_eq!(report.exception_parameter0, Some(7));
+    assert_eq!(report.module_name, "victory_loader-test.exe");
+    assert_eq!(report.module_rva, 0x27a95);
+    assert_eq!(report.exception_address, report.rip);
+    assert_eq!(report.pdb.expect("RSDS").age, 3);
+    assert_eq!(report.module_timestamp, 0x6b0f2c15);
+    assert_eq!(report.thread_id, 1234);
+    let mut failures = 0;
+    let mut bad = good[..24].to_vec();
+    assert!(parse_fault(&bad).is_err());
+    failures += 1;
+    bad = good.clone();
+    bad[0] = b'X';
+    assert!(parse_fault(&bad).is_err());
+    failures += 1;
+    bad = good.clone();
+    put32(&mut bad, 12, 0xffff_ffff);
+    assert!(parse_fault(&bad).is_err());
+    failures += 1;
+    bad = good.clone();
+    put32(&mut bad, 8, 4);
+    let idx = 32 + 36;
+    put32(&mut bad, idx, 6);
+    put32(&mut bad, idx + 4, 168);
+    put32(&mut bad, idx + 8, EXCEPTION_RVA as u32);
+    assert!(parse_fault(&bad).is_err());
+    failures += 1;
+    bad = good.clone();
+    put32(&mut bad, EXCEPTION_RVA + 164, 0xffff_ffff);
+    assert!(parse_fault(&bad).is_err());
+    failures += 1;
+    bad = good.clone();
+    put64(&mut bad, CONTEXT_RVA + 248, EXCEPTION - 1);
+    assert!(parse_fault(&bad).is_err());
+    failures += 1;
+    bad = good.clone();
+    put64(&mut bad, EXCEPTION_RVA + 24, MODULE_BASE + 0x1a0000);
+    put64(&mut bad, CONTEXT_RVA + 248, MODULE_BASE + 0x1a0000);
+    assert!(parse_fault(&bad).is_err());
+    failures += 1;
+    bad = good.clone();
+    put32(&mut bad, MODULE_RVA + 4 + 80, 0xffff_ffff);
+    assert!(parse_fault(&bad).is_err());
+    failures += 1;
+    assert_eq!(failures, 8);
+    println!("R260_MINIDUMP_SYNTHETIC_PASS cases=9 negatives=8");
+    println!("R260_MINIDUMP_PATH_REDACTION_PASS");
+}
