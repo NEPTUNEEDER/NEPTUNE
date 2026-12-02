@@ -394,3 +394,61 @@ fn r255_first_non_candidate_location_is_redacted_and_never_admits_guest_code() {
     assert!(!String::from_utf8_lossy(&bad.stdout).contains("R255_"));
     println!("R255_FIRST_NON_CANDIDATE_DIFFERENTIAL_PASS cases=5");
 }
+
+#[test]
+fn r255_all_pinned_candidates_are_still_not_verified_guest_bindings() {
+    use std::{
+        fs,
+        process::Command,
+        time::{SystemTime, UNIX_EPOCH},
+    };
+    let nonce = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .unwrap()
+        .as_nanos();
+    let path = std::env::temp_dir().join(format!(
+        "neptune-r255-all-candidates-{}-{nonce}.exe",
+        std::process::id()
+    ));
+    struct Cleanup(std::path::PathBuf);
+    impl Drop for Cleanup {
+        fn drop(&mut self) {
+            let _ = fs::remove_file(&self.0);
+        }
+    }
+    let _cleanup = Cleanup(path.clone());
+    let mut input = fixture();
+    input[0x302..0x332].fill(0);
+    input[0x302..0x316].copy_from_slice(b"GetCurrentProcessId\0");
+    // Both original synthetic descriptor slots reference the same named
+    // pinned KERNEL32 export; neither is actually bound to a guest service.
+    put32(&mut input, 0x220, 0x1080);
+    put64(&mut input, 0x2b0, 0x1100);
+    put64(&mut input, 0x2e0, 0x1100);
+    fs::write(&path, &input).unwrap();
+    let out = Command::new(env!("CARGO_BIN_EXE_neptune-pe"))
+        .arg("first-uncovered")
+        .arg(&path)
+        .output()
+        .unwrap();
+    assert_eq!(out.status.code(), Some(0), "R255_ALL_CANDIDATES_REJECTED");
+    let text = String::from_utf8_lossy(&out.stdout);
+    for witness in [
+        "R255_IMPORT_TOTAL=2",
+        "R255_HOST_CANDIDATES=2",
+        "R255_NON_CANDIDATES=0",
+        "R255_FIRST_MODULE_INDEX=NONE",
+        "R255_FIRST_THUNK_INDEX=NONE",
+        "R255_FIRST_KIND=NONE",
+        "R255_VERIFIED_GUEST_BINDINGS=0",
+        "R255_TITLE_EXECUTED=0",
+        "R255_BOOT_GATE=BLOCKED",
+    ] {
+        assert!(
+            text.lines().any(|l| l == witness),
+            "missing {witness}: {text}"
+        );
+    }
+    assert_eq!(fs::read(&path).unwrap(), input);
+    println!("R255_ALL_CANDIDATES_STILL_BLOCKED_PASS candidates=2");
+}
