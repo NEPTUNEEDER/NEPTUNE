@@ -3,6 +3,22 @@
 Snapshot: 2026-12-03. Destination: NEPTUNEEDER/NEPTUNE. Default branch: main.
 Calendar deadline: UNKNOWN. No gameplay ETA is supported by current evidence.
 
+R297 (2026-12-03): owner admission runner integrity, native Windows.
+Exact original SHA-256 main 4d96dc7 built on owner Windows with Rust 1.100;
+a stale local R272 CLI lacked coverage, proving the first tool failure was
+a revision mismatch rather than a PE parser failure.
+Fresh read-only GAME gate: 68 modules / 587 imports, 5 reviewed and 582
+unresolved. First gap module1/thunk4, host provider/export present,
+guest ABI and bindings zero. Unsupported title rejected before execution.
+RED 274dbb6: self-mutating synthetic runner still printed PASS (exit0).
+GREEN c756a41: rehash after last probe; title and runner mutants fail
+closed. Owner positive source-pinned title/runner SHA unchanged; five
+metadata probes exit0. Full offline cargo tests, Clippy, Rustfmt and
+source-policy SelfTest/RepoRoot PASS on owner exact-main checkout.
+PR final-head hosted Windows CI required. Neither game boot nor title
+long-session soak took place; gameplay/FPS NOT TESTED.
+ETA UNKNOWN. [Local receipts and rollback](R297-OWNER-RUNNER-INTEGRITY.md).
+
 R296 (2026-12-03): exact Win64 HANDLE -> DWORD import prototype.
 R290's original byte-verified synthetic Win64 IAT already forwards
 GetCurrentProcess() into GetProcessId(HANDLE) with a pinned kernel32
