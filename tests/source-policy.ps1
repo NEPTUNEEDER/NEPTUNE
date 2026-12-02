@@ -109,6 +109,10 @@ function Assert-NativeCi([string]$Workflow) {
         '(?m)^          \$coverage = @\(& \$exe coverage \$exe\)$'
         '(?m)^          \$triage = @\(& \$exe triage \$exe\)$'
         '(?m)^          Write-Output ''R285_NATIVE_CLI_SOURCE_BOUNDARY_PASS positives=2 negatives=1''$'
+        '(?m)^      - name: R288 fail-closed owner admission mutation negative$'
+        '(?m)^          pwsh -NoProfile -NonInteractive -File \./tests/r288-owner-title-admission\.ps1$'
+        '(?m)^          if \(\$LASTEXITCODE -ne 0\) \{ throw ''R288_OWNER_ADMISSION_MUTATION_FAILED'' \}$'
+        '(?m)^          Write-Output ''R288_OWNER_ADMISSION_MUTATION_CI_PASS''$'
         '(?m)^      - name: R228 bounded native import scan$'
         '(?m)^      - name: Native executable positive and negative$',
         '(?m)^      - name: R222 native Windows import TLS differential$',
@@ -840,6 +844,12 @@ if ($SelfTest) {
         '          $coverage = @(& $exe coverage $exe)'
         '          $triage = @(& $exe triage $exe)'
         '          Write-Output ''R285_NATIVE_CLI_SOURCE_BOUNDARY_PASS positives=2 negatives=1'''
+        '      - name: R288 fail-closed owner admission mutation negative'
+        '        shell: pwsh'
+        '        run: |'
+        '          pwsh -NoProfile -NonInteractive -File ./tests/r288-owner-title-admission.ps1'
+        '          if ($LASTEXITCODE -ne 0) { throw ''R288_OWNER_ADMISSION_MUTATION_FAILED'' }'
+        '          Write-Output ''R288_OWNER_ADMISSION_MUTATION_CI_PASS'''
         '      - name: R228 bounded native import scan'
         '      - name: Native executable positive and negative'
         '      - name: R222 native Windows import TLS differential'
@@ -1186,6 +1196,22 @@ if ($SelfTest) {
         if (-not $caught) { throw ('R287_NATIVE_CLI_GATE_FAIL_OPEN ' + $requiredLine) }
     }
     Write-Output 'R287_NATIVE_CLI_GATE_NEGATIVES_PASS cases=4'
+    # R288: deleting the Windows mutation-test invocation or its fail gate
+    # must not produce a green publication policy.
+    $r288Required = @(
+        '      - name: R288 fail-closed owner admission mutation negative'
+        '          pwsh -NoProfile -NonInteractive -File ./tests/r288-owner-title-admission.ps1'
+        '          if ($LASTEXITCODE -ne 0) { throw ''R288_OWNER_ADMISSION_MUTATION_FAILED'' }'
+        "          Write-Output 'R288_OWNER_ADMISSION_MUTATION_CI_PASS'"
+    )
+    foreach ($requiredLine in $r288Required) {
+        if (-not $nativeFixture.Contains($requiredLine)) { throw 'R288_CI_FIXTURE_MISSING' }
+        $mutant = $nativeFixture.Replace($requiredLine, '')
+        $caught = $false
+        try { Assert-NativeCi $mutant } catch { $caught = $_.Exception.Message -like 'R211_NATIVE_CI_INCOMPLETE *' }
+        if (-not $caught) { throw ('R288_CI_FAIL_OPEN ' + $requiredLine) }
+    }
+    Write-Output 'R288_OWNER_ADMISSION_CI_MUTANTS_PASS cases=4'
     # R235 - mutate the original full synthetic native job; expect rejection.
     $cargoCommands = @(
         '        run: cargo fmt --all -- --check'
