@@ -1,4 +1,4 @@
-//! R227: bounded read-only PE32+ import DLL-name extraction.
+//! R228: bounded read-only PE32+ import DLL-name extraction.
 //! This does not resolve imports, load DLLs, inspect exports, or execute code.
 use crate::{
     PeError,

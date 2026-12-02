@@ -72,6 +72,28 @@ jobs:
           Write-Output 'R217_DUAL_FORMAT_CI_PASS'
       - name: Native executable build
         run: cargo build --locked
+      - name: R228 bounded native import scan
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $false
+          $exe = Join-Path $env:GITHUB_WORKSPACE 'target\debug\neptune-pe.exe'
+          if (-not (Test-Path -LiteralPath $exe -PathType Leaf)) { throw 'R228_NATIVE_EXE_MISSING' }
+          $lines = @(& $exe imports $exe)
+          if ($LASTEXITCODE -ne 0) { throw 'R228_POSITIVE_IMPORT_SCAN_FAILED' }
+          $summary = @($lines | Where-Object { $_ -cmatch '^imports_count [0-9]+$' })
+          if ($summary.Count -ne 1) { throw 'R228_MISSING_IMPORT_SUMMARY' }
+          $found = @($lines | Where-Object { $_ -cmatch '^import_module ' })
+          $count = [int]($summary[0].Split(' ')[1])
+          if ($found.Count -ne $count) { throw 'R228_IMPORT_COUNT_DIVERGENCE' }
+          $stdout = Join-Path $env:RUNNER_TEMP 'r228-negative.stdout'
+          $stderr = Join-Path $env:RUNNER_TEMP 'r228-negative.stderr'
+          & $exe imports (Join-Path $env:GITHUB_WORKSPACE 'README.md') 1> $stdout 2> $stderr
+          if ($LASTEXITCODE -ne 2) { throw 'R228_NON_PE_IMPORT_ACCEPTED' }
+          if (-not ((Get-Content -LiteralPath $stderr -Raw) -match 'malformed image: DOS header')) {
+            throw 'R228_WRONG_REJECTION_CAUSE'
+          }
+          Write-Output ('R228_BOUNDED_IMPORT_SCAN_CI_PASS count=' + $count + ' malformed_exit=2')
       # R222 is mandatory: native Windows loader and NEPTUNE inspect the same
       # newly built synthetic MSVC DLL. A C mutation must be rejected.
       - name: R222 native Windows import TLS differential
