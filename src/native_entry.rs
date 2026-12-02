@@ -1,11 +1,12 @@
-//! R230: execute only two hardcoded, independently authored leaf x86-64 fixtures.
+//! R230 fixed native leaves, R233 byte-verified mapped PE leaf, and R234
+//! original synthetic PE Win64 indirect import callback. Not a game loader.
 //!
-//! This deliberately does not accept PE bytes, image entry RVAs, external input
-//! code, Xbox services, imports, TLS or guest exceptions. No general JIT API.
-//! The raw leaf instructions do not modify nonvolatile registers or RSP.
+//! Executable bytes are independently authored, byte-verified and fixed.
+//! No unknown PE code, Xbox services, DLL lookup, guest TLS or exceptions.
+//! The R234 caller restores RSP and changes only volatile registers.
 //!
-//! W^X lifecycle: VirtualAlloc(RW) -> copy -> VirtualProtect(RX) ->
-//! FlushInstructionCache -> direct Win64 ABI call -> VirtualFree(MEM_RELEASE).
+//! W^X: VirtualAlloc(RW) -> copy/bind private IAT -> VirtualProtect(code RX)
+//! -> FlushInstructionCache -> Win64 call -> VirtualFree(MEM_RELEASE).
 #![cfg(all(target_os = "windows", target_arch = "x86_64"))]
 
 use std::{
@@ -241,6 +242,203 @@ pub fn run_verified_synthetic_pe_entry(
     // The only executable copy is still the original reviewed Win64 leaf.
     // The untrusted source PE never becomes an executable image.
     execute_fixed(entry, args)
+}
+
+// R234 fixed caller: LEA R11,[RIP+0xFF9] (second private page),
+// MOV RAX,[R11]; SUB RSP,0x28; CALL RAX; ADD RSP,0x28; RET.
+// RCX and RDX reach the callback unchanged. The caller reserves 32 bytes
+// of Win64 shadow space and aligns RSP for the nested call.
+const IMPORT_CALL_CODE: [u8; 21] = [
+    0x4c, 0x8d, 0x1d, 0xf9, 0x0f, 0x00, 0x00, 0x49, 0x8b, 0x03, 0x48, 0x83, 0xec, 0x28, 0xff, 0xd0,
+    0x48, 0x83, 0xc4, 0x28, 0xc3,
+];
+
+extern "system" fn original_host_sub_u32(a: u32, b: u32) -> u32 {
+    a.wrapping_sub(b)
+}
+
+fn r234_u16(b: &mut [u8], at: usize, value: u16) {
+    b[at..at + 2].copy_from_slice(&value.to_le_bytes());
+}
+fn r234_u32(b: &mut [u8], at: usize, value: u32) {
+    b[at..at + 4].copy_from_slice(&value.to_le_bytes());
+}
+fn r234_u64(b: &mut [u8], at: usize, value: u64) {
+    b[at..at + 8].copy_from_slice(&value.to_le_bytes());
+}
+
+/// Original independent R234 PE32+ fixture. Not a title-derived image.
+/// Exact bytes are the sole allowlisted input to the synthetic bridge.
+fn r234_fixed_source() -> [u8; 0x600] {
+    let mut b = [0u8; 0x600];
+    b[0..2].copy_from_slice(b"MZ");
+    r234_u32(&mut b, 0x3c, 0x80);
+    b[0x80..0x84].copy_from_slice(b"PE\0\0");
+    r234_u16(&mut b, 0x84, 0x8664);
+    r234_u16(&mut b, 0x86, 2);
+    r234_u16(&mut b, 0x94, 0xf0);
+    const OPT: usize = 0x98;
+    const SEC: usize = 0x188;
+    r234_u16(&mut b, OPT, 0x20b);
+    r234_u32(&mut b, OPT + 16, 0x1000);
+    r234_u64(&mut b, OPT + 24, 0x1_4000_0000);
+    r234_u32(&mut b, OPT + 32, 0x1000);
+    r234_u32(&mut b, OPT + 36, 0x200);
+    r234_u32(&mut b, OPT + 56, 0x3000);
+    r234_u32(&mut b, OPT + 60, 0x200);
+    r234_u32(&mut b, OPT + 108, 2);
+    r234_u32(&mut b, OPT + 120, 0x2040);
+    r234_u32(&mut b, OPT + 124, 40);
+    b[SEC..SEC + 5].copy_from_slice(b".text");
+    r234_u32(&mut b, SEC + 8, 0x200);
+    r234_u32(&mut b, SEC + 12, 0x1000);
+    r234_u32(&mut b, SEC + 16, 0x200);
+    r234_u32(&mut b, SEC + 20, 0x200);
+    r234_u32(&mut b, SEC + 36, 0x6000_0020);
+    let data = SEC + 40;
+    b[data..data + 6].copy_from_slice(b".idata");
+    r234_u32(&mut b, data + 8, 0x200);
+    r234_u32(&mut b, data + 12, 0x2000);
+    r234_u32(&mut b, data + 16, 0x200);
+    r234_u32(&mut b, data + 20, 0x400);
+    r234_u32(&mut b, data + 36, 0xc000_0040);
+    b[0x200..0x200 + IMPORT_CALL_CODE.len()].copy_from_slice(&IMPORT_CALL_CODE);
+    r234_u64(&mut b, 0x400, 0x20d0); // original IAT thunk
+    r234_u32(&mut b, 0x440, 0x20b0); // OriginalFirstThunk
+    r234_u32(&mut b, 0x44c, 0x2090); // DLL name RVA
+    r234_u32(&mut b, 0x450, 0x2000); // FirstThunk / IAT RVA
+    b[0x490..0x4a1].copy_from_slice(b"NEPTUNE_HOST.DLL\0");
+    r234_u64(&mut b, 0x4b0, 0x20d0); // lookup thunk
+    b[0x4d2..0x4e0].copy_from_slice(b"NeptuneSubU32\0");
+    b
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct SyntheticImportObservation {
+    pub value: u32,
+    pub code_before: u32,
+    pub code_after: u32,
+    pub data_after: u32,
+    pub bound_iat_nonzero: bool,
+    pub released: bool,
+}
+
+/// Execute an exact original synthetic PE32+ caller through a single host ABI
+/// service. This is NOT a generic PE import resolver or executable image loader.
+///
+/// The PE mapping remains data-only. Only the reviewed 21-byte Win64 caller
+/// is copied to a private RX page. Its relative IAT target is an adjacent
+/// private RW page containing the address of our *own* Rust callback.
+/// No DLL search, LoadLibrary, symbol lookup, title code, TLS, or unwind support.
+pub fn run_verified_synthetic_import_pe(
+    source: &[u8],
+    a: u32,
+    b: u32,
+) -> io::Result<SyntheticImportObservation> {
+    if source != r234_fixed_source() {
+        return Err(io::Error::other("R234_NOT_EXACT_ORIGINAL_IMPORT_IMAGE"));
+    }
+    let info = crate::inspect(source).map_err(|_| io::Error::other("R234_INVALID_PE"))?;
+    if info.image_base != 0x1_4000_0000
+        || info.entry_rva != 0x1000
+        || info.image_size != 0x3000
+        || info.headers_size != 0x200
+        || info.section_count != 2
+    {
+        return Err(io::Error::other("R234_UNSUPPORTED_IMAGE_LAYOUT"));
+    }
+    // Reuse R228's actual bounded import-descriptor parser, not a text match.
+    let imports = crate::import_scan::scan_import_names(
+        &mut std::io::Cursor::new(source),
+        source.len() as u64,
+    )
+    .map_err(|_| io::Error::other("R234_IMPORT_DESCRIPTOR_REJECTED"))?;
+    if imports.len() != 1 || imports[0] != "NEPTUNE_HOST.DLL" {
+        return Err(io::Error::other("R234_IMPORT_NAME_REJECTED"));
+    }
+    let mapped = crate::image_map::map_synthetic(source, info.image_base)
+        .map_err(|_| io::Error::other("R234_IMAGE_MAPPING_REJECTED"))?;
+    if mapped.dir64_fixups != 0
+        || mapped.bytes.get(0x1000..0x1000 + IMPORT_CALL_CODE.len())
+            != Some(IMPORT_CALL_CODE.as_slice())
+        || mapped.bytes.get(0x2000..0x2008) != Some(0x20d0u64.to_le_bytes().as_slice())
+    {
+        return Err(io::Error::other("R234_MAPPED_CODE_OR_IAT_MISMATCH"));
+    }
+
+    // Adjacent private pages preserve the RVA delta from 0x1000 to 0x2000.
+    // Only code becomes RX. The IAT page remains RW and is never executable.
+    let owned = Allocation::new(0x2000)?;
+    let code = owned.address.as_ptr().cast::<u8>();
+    // SAFETY: the allocation is 8192 bytes, so the second 4096-byte page is in bounds.
+    let data = unsafe { code.add(0x1000) };
+    let before = protection(code.cast())?;
+    if before != PAGE_READWRITE {
+        return Err(io::Error::other("R234_CODE_NOT_INITIAL_RW"));
+    }
+    // SAFETY: first page is RW and large enough for this fixed 21-byte caller.
+    unsafe { ptr::copy_nonoverlapping(IMPORT_CALL_CODE.as_ptr(), code, IMPORT_CALL_CODE.len()) };
+    let host_pointer = original_host_sub_u32 as *const () as usize;
+    // SAFETY: the second page is owned, committed RW, and usize is 8 bytes on Win64.
+    unsafe { ptr::write(data.cast::<usize>(), host_pointer) };
+    let bound_iat_nonzero = host_pointer != 0
+        // SAFETY: this reads the initialized, owner-controlled IAT slot.
+        && unsafe { ptr::read(data.cast::<usize>()) } == host_pointer;
+    if !bound_iat_nonzero {
+        return Err(io::Error::other("R234_IAT_BINDING_DRIFT"));
+    }
+
+    let mut prior = 0;
+    // SAFETY: protect only the first page; never turn the second IAT page executable.
+    if unsafe { VirtualProtect(code.cast(), 0x1000, PAGE_EXECUTE_READ, &mut prior) } == 0 {
+        return Err(io::Error::last_os_error());
+    }
+    let after = protection(code.cast())?;
+    if prior != PAGE_READWRITE || after != PAGE_EXECUTE_READ {
+        return Err(io::Error::other("R234_WX_CODE_PROTECTION_DRIFT"));
+    }
+    let mut data_info = MaybeUninit::<MemoryBasicInformation>::uninit();
+    // SAFETY: output points to a correctly sized mutable record.
+    let queried = unsafe {
+        VirtualQuery(
+            data.cast(),
+            data_info.as_mut_ptr(),
+            size_of::<MemoryBasicInformation>(),
+        )
+    };
+    if queried != size_of::<MemoryBasicInformation>() {
+        return Err(io::Error::last_os_error());
+    }
+    // SAFETY: VirtualQuery filled the full record.
+    let data_info = unsafe { data_info.assume_init() };
+    if data_info.base_address != data.cast()
+        || data_info.allocation_base != code.cast()
+        || data_info.state != MEM_COMMIT
+        || data_info.protect != PAGE_READWRITE
+    {
+        return Err(io::Error::other("R234_IAT_PAGE_NOT_PRIVATE_RW"));
+    }
+    // SAFETY: synchronize freshly copied, fixed instructions before call.
+    if unsafe { FlushInstructionCache(GetCurrentProcess(), code.cast(), IMPORT_CALL_CODE.len()) }
+        == 0
+    {
+        return Err(io::Error::last_os_error());
+    }
+    type GuestCaller = unsafe extern "system" fn(u32, u32) -> u32;
+    // SAFETY: exact original instruction bytes have no unknown branch, write
+    // only volatile RAX/R11, allocate Win64 shadow space, restore RSP and call
+    // only our in-process, non-unwinding, owner-controlled callback address.
+    let entry: GuestCaller = unsafe { std::mem::transmute(code) };
+    let value = unsafe { entry(a, b) };
+    owned.release()?;
+    Ok(SyntheticImportObservation {
+        value,
+        code_before: before,
+        code_after: after,
+        data_after: data_info.protect,
+        bound_iat_nonzero,
+        released: true,
+    })
 }
 
 #[cfg(test)]
