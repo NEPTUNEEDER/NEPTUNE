@@ -1,6 +1,24 @@
 NEPTUNE TASK LEDGER
 ===================
 
+Revision ID: R262-SPARSE-PE-LAYOUT
+Classification: EXPERIMENTAL read-only metadata integration
+Status: PASS for bounded owner Windows synthetic tests and private title layout
+Base Git Commit: d00af6b4edc6cf7c9f1721153270e740cecc2cfad6a569da9ae7c00a57958967
+Source: src/image_map.rs, src/main.rs, tests/sparse_layout.rs
+CI: .github/workflows/ci.yml, tests/source-policy.ps1
+Docs: docs/R262-SPARSE-PE-LAYOUT.md, README.md, docs/ENGINEERING-TIMELINE.md
+Owner Hardware: Windows x86-64, 10-section read-only GAME layout
+Synthetic Tests: RED exit 101 then GREEN 4/4, seven mutation rejections
+Memory: 1 GiB virtual mock file, 2048 bytes maximum observed header reads
+Source-Policy CI: missing step RED exit 1 then nine fail-closed mutants PASS
+Actual Guest Code: 0 executed; title boot BLOCKED; gameplay/FPS/soak NOT TESTED
+Release: BLOCKED; ETA UNKNOWN
+No GAME/ref asset or external source imported, R50 and team sources preserved
+Rollback: revert R262 commits only on a separate branch, reverify CI
+
+----------------------------------------
+
 Revision ID: R259-DXIL-COMPUTE-DISPATCH
 Classification: INVESTIGATION
 Status: PASS for bounded owner RTX 4060 synthetic DXIL compute dispatch and exact readback only.

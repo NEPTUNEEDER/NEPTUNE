@@ -1,6 +1,7 @@
 use std::{env, fs::File, io::Read, process::ExitCode};
 
 use neptune_pe::{
+    image_map::plan_read_only_image_layout,
     import_contract::{GapReason, audit_import_contracts},
     import_scan::{scan_first_hop_coverage, scan_import_names, scan_import_symbols},
     minidump::{MAX_DUMP_BYTES, parse_fault},
@@ -9,7 +10,7 @@ use neptune_pe::{
 
 fn usage() {
     println!(
-        "neptune-pe 0.1.0\nusage: neptune-pe inspect <path>\n       neptune-pe imports <path>\n       neptune-pe run-verified <path> (reviewed synthetic PE only)\n       neptune-pe run-import-verified <path> <a> <b> (reviewed synthetic IAT only)\n       neptune-pe run-ordinal-verified <path> <a> <b> (reviewed ordinal #77 only)\n       neptune-pe run-dual-verified <path> <a> <b> (two original synthetic imports)\n       neptune-pe run-pid-verified <path> <a> <b> (typed guest-to-host PID service)\n       neptune-pe run-win32-import-verified <path> (fixed kernel32 IAT only)\n       neptune-pe run-win32-two-verified <path> (two fixed kernel32 IAT entries)\n       neptune-pe run-win32-apiset-two-verified <path> (fixed public API-set PID/TID only)\n       neptune-pe symbols <path>\n       neptune-pe contracts <path> (read-only, never admits title execution)\n       neptune-pe first-hop <path> (redacted metadata; NEVER executes game)\n       neptune-pe first-uncovered <path> (redacted contract gap; read-only)\n       neptune-pe dump-fault <path> (read-only x64 MINIDUMP exception; never launches code)\n       neptune-pe probe-host-export <module> <symbol> <abi> (fixed Win32 probe)\n       neptune-pe --version\n       neptune-pe --help"
+        "neptune-pe 0.1.0\nusage: neptune-pe inspect <path>\n       neptune-pe imports <path>\n       neptune-pe layout <path> (read-only sparse PE image metadata)\n       neptune-pe run-verified <path> (reviewed synthetic PE only)\n       neptune-pe run-import-verified <path> <a> <b> (reviewed synthetic IAT only)\n       neptune-pe run-ordinal-verified <path> <a> <b> (reviewed ordinal #77 only)\n       neptune-pe run-dual-verified <path> <a> <b> (two original synthetic imports)\n       neptune-pe run-pid-verified <path> <a> <b> (typed guest-to-host PID service)\n       neptune-pe run-win32-import-verified <path> (fixed kernel32 IAT only)\n       neptune-pe run-win32-two-verified <path> (two fixed kernel32 IAT entries)\n       neptune-pe run-win32-apiset-two-verified <path> (fixed public API-set PID/TID only)\n       neptune-pe symbols <path>\n       neptune-pe contracts <path> (read-only, never admits title execution)\n       neptune-pe first-hop <path> (redacted metadata; NEVER executes game)\n       neptune-pe first-uncovered <path> (redacted contract gap; read-only)\n       neptune-pe dump-fault <path> (read-only x64 MINIDUMP exception; never launches code)\n       neptune-pe probe-host-export <module> <symbol> <abi> (fixed Win32 probe)\n       neptune-pe --version\n       neptune-pe --help"
     );
 }
 
@@ -177,6 +178,7 @@ fn main() -> ExitCode {
     }
     if args.len() != 2
         || (args[0] != "inspect"
+            && args[0] != "layout"
             && args[0] != "imports"
             && args[0] != "symbols"
             && args[0] != "contracts"
@@ -200,6 +202,41 @@ fn main() -> ExitCode {
             return ExitCode::from(1);
         }
     };
+    if args[0] == "layout" {
+        let plan = plan_read_only_image_layout(&mut file, length);
+        match file.metadata() {
+            Ok(metadata) if metadata.len() == length => {}
+            Ok(_) => {
+                eprintln!("read rejected: file size changed during sparse layout inspection");
+                return ExitCode::from(2);
+            }
+            Err(err) => {
+                eprintln!("read failed: {err}");
+                return ExitCode::from(1);
+            }
+        }
+        return match plan {
+            Ok(p) => {
+                println!("R262_IMAGE_BYTES={}", p.image_bytes);
+                println!("R262_RAW_SECTION_BYTES={}", p.raw_section_bytes);
+                println!("R262_ZERO_OR_GAP_BYTES={}", p.zero_or_gap_bytes);
+                println!("R262_SECTION_COUNT={}", p.sections.len());
+                println!("R262_IMAGE_MAPPED=0");
+                println!("R262_GUEST_EXECUTED=0");
+                println!("R262_BOOT_GATE=BLOCKED");
+                println!("R262_SPARSE_LAYOUT_PASS");
+                ExitCode::SUCCESS
+            }
+            Err(InspectError::Format(err)) => {
+                eprintln!("read rejected: {err}");
+                ExitCode::from(2)
+            }
+            Err(InspectError::Io(err)) => {
+                eprintln!("read failed: {err}");
+                ExitCode::from(1)
+            }
+        };
+    }
     if args[0] == "first-hop" {
         let result = scan_first_hop_coverage(&mut file, length);
         match file.metadata() {
