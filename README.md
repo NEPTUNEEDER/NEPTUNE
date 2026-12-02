@@ -12,6 +12,20 @@ GPU translation or gameplay.
 
 **development workspace, not a playable release.**
 
+**R264 single-pass first-gap host observation (2026-12-02, EXPERIMENTAL):**
+R263's host-name preflight replayed the same import metadata twice and
+compared symbol counts only. Original Rust Read+Seek regression proved
+6 header reads for the validated audit versus 12 for the host probe;
+this allows a same-count name mismatch between scans. R264 now captures
+the first unsupported name during the original complete validated scan,
+using the existing fixed 256-byte stack buffer. RED 12 != 6, GREEN
+6 == 6 and late-invalid IAT rejection 2/2 PASS on owner Windows.
+Required native CI now executes R263/R264 together and source policy
+rejects two absent R264 witnesses. No imported guest code bound, no
+Xbox ABI proved, no title boot; gameplay/FPS/soak NOT TESTED,
+production BLOCKED, ETA UNKNOWN.
+[R264 first-difference proof](docs/R264-SINGLE-PASS-IMPORT-OBSERVATION.md).
+
 **R263 first-gap native host-name presence (2026-12-02, INTEGRATION):** the first
 unrecognized owner GAME load-time import is still module 1 / thunk 0 of
 a public process/threads API-set. The new bounded, redacted, read-only

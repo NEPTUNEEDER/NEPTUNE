@@ -3,6 +3,21 @@
 Snapshot: 2026-12-02. Destination: NEPTUNEEDER/NEPTUNE. Default branch: main.
 Calendar deadline: UNKNOWN.
 
+R264 (2026-12-02) one-pass validated first-gap host import observation:
+the existing R263 host probe rescanned the same unbound PE import table
+and compared only module/name/ordinal counts, permitting a mismatched
+same-size name observation. Original Windows Read+Seek oracle:
+contract scan reads-at-zero=6, old host probe=12, RED exit101;
+after private callback in the same validated pass host probe=6,
+2/2 focused synthetic tests GREEN and late corrupt IAT still rejected.
+Source policy before workflow update failed R211_NATIVE_CI_INCOMPLETE
+as required. Existing native R263 CI step now executes R263+R264
+tests and rejects missing one-pass / malformed-negative witnesses,
+R264 CI mutants 2/2 PASS. No new game execution, no performance
+claim and no inherited code imported. GAME boot/production BLOCKED,
+gameplay/FPS/soak NOT TESTED, ETA UNKNOWN.
+[R264 exact first difference](R264-SINGLE-PASS-IMPORT-OBSERVATION.md).
+
 R263 (2026-12-02) first unsupported game import host-name existence investigation:
 reused the bounded R253/R255 import contract to locate first noncandidate
 module 1 / thunk 0 in a public process/threads API-set on the owner's
