@@ -1,6 +1,6 @@
 # R230 — Fixed native x64 entry boundary
 
-Classification: INVESTIGATION. Synthetic execution PASS on owner's physical Windows x86-64 machine. Actual title execution NOT TESTED. GitHub PR/main integration pending at initial recording.
+Classification: INVESTIGATION. Synthetic execution PASS on owner's physical Windows x86-64 machine. Actual title execution NOT TESTED. GitHub PR #30 and post-merge main CI both PASS on exact source. Production release BLOCKED.
 Date: 2026-12-02
 Base: NEPTUNEEDER/NEPTUNE main 0e38ce71e3e00bf14af27076beb06c9a3910d6e556395e5c7f866f9ea1e4aec8
 Scope: src/native_entry.rs, src/lib.rs, tests/native_entry.rs, required Windows CI step and source-policy negative controls
@@ -59,13 +59,22 @@ pwsh -NoProfile -NonInteractive -File ./tests/source-policy.ps1 -SelfTest
 pwsh -NoProfile -NonInteractive -File ./tests/source-policy.ps1 -RepoRoot .
 ```
 
-Observed owner-local: test/native-entry 4/4 PASS including 4,096 repeated allocation/protection/execution/release cycles; internal one-opcode mutant PASS (different machine result); full ordinary Rust 70/70 PASS, 2 prior R222 native DLL tests intentionally ignored by ordinary cargo test; strict Clippy/Rustfmt/build PASS. Separate native R222 script is required to run those two ignored tests and must be checked independently.
+Observed owner-local: test/native-entry 4/4 PASS including 4,096 repeated allocation/protection/execution/release cycles; internal one-opcode mutant PASS (different machine result); full ordinary Rust 70/70 PASS before R228 reconciliation, 86 nonignored Rust tests PASS on R228+R230 merged source; 2 prior R222 native DLL tests intentionally ignored by ordinary cargo test but explicitly rerun 2/2 PASS; strict Clippy/Rustfmt/build PASS. Separate native R222 script is required to run those two ignored tests and must be checked independently.
 
 ## RED evidence
 
 - Commit 8e711ae4946f39ffe840f6f77b05ddec165e6ddd5f3de08f41b387a91de5918b: test had unresolved `neptune_pe::native_entry` (compiler E0432, exit 101).
 - Commit 53ffa5672fd1d7f5ac9f04700b6921cf1b567843ece3aed570a6d8e5bc4c5217: source-policy introduced two required R230 workflow controls before workflow change. Owner machine SelfTest initially rejected eight removal mutants; after R228 source reconciliation, it rejects nine; actual source-policy fails with `R211_NATIVE_CI_INCOMPLETE ... R230 native x64 machine code differential` exit 1 until workflow execution is added.
 - The correction adds an explicit Windows R230 step with mandatory observed output markers for four-argument-register/fifth-stack-argument, stack alignment, scalar argument-order negative, 4,096 private-page lifetime cycles, and one-opcode native mutant.
+
+## GitHub exact-source integration evidence
+
+- Exact PR #30 source: c9caae65a2e00df54f8981125ef845c10261aba1e2ee928d59cf07e9c7109e1e, reconciled R228 import scan and R230 machine execution with both merge parents preserved before squash.
+- PR Actions: https://github.com/NEPTUNEEDER/NEPTUNE/actions/runs/46778260968 — publication-policy and windows-native completed SUCCESS; decoded raw logs include nine negative removal controls, R228 bounded import scan, R222 MSVC native loader differential, R230 original AMD64 code execution, 4,096 page lifetime iterations, stack alignment and opcode mutant, and native EXE smoke.
+- Main squash commit: bda2a25101f6912abb31950f2352f9d9bd6fd13d6a631644c30b94176454df5e.
+- Post-merge main Actions: https://github.com/NEPTUNEEDER/NEPTUNE/actions/runs/46778574641 — publication-policy SUCCESS and windows-native SUCCESS for exact main SHA, not reused PR evidence. Decoded logs include R230_REAL_WIN64_MACHINE_CODE_PASS and R230_NATIVE_CI_CONTRACT_NEGATIVES_PASS cases=9 plus R222, R228 and original executable smoke.
+- R50 known-good executable SHA-256 was read again on owner Windows host and matched the previous checkpoint: FC3C8F9BE91BC81140C60ED1023698FB21843947997DBD1E0471B86E3B119F0A.
+- Owner-local private-title import metadata preflight is not a title-execution or gameplay receipt. Private module names, title content and identifying hashes are not published to this repository. No independent human review is asserted.
 
 ## Risks and blockers
 
