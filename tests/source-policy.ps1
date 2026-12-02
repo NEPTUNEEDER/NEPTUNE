@@ -304,6 +304,31 @@ if ($SelfTest) {
     try { Assert-NativeCi $skipped } catch { $caught = $true }
     if (-not $caught) { throw 'R240_SKIPPED_NATIVE_GATE_ACCEPTED' }
     Write-Output 'R240_NATIVE_CI_CONTRACT_NEGATIVES_PASS cases=4'
+    # R242 test-first: static native CI gates must reject PowerShell early success
+    # even when the required command remains as source text in its named step.
+    $r242Transfers = @(
+        @{ Name = 'before-exit'; Statement = '          exit 0'; After = $false }
+        @{ Name = 'nested-if'; Statement = '          if ($true) { exit 0 }'; After = $false }
+        @{ Name = 'semicolon-exit'; Statement = '          $null = 1; exit 0'; After = $false }
+        @{ Name = 'before-return'; Statement = '          return'; After = $false }
+        @{ Name = 'nested-return'; Statement = '          if ($true) { return }'; After = $false }
+        @{ Name = 'after-command'; Statement = '          exit 0'; After = $true }
+        @{ Name = 'masked-if'; Statement = '          if ($LASTEXITCODE -ne 0) { exit 0 }'; After = $true }
+    )
+    $r242Rejected = 0
+    foreach ($case in $r242Transfers) {
+        $replacement = if ($case.After) { $r236Command + [Environment]::NewLine + $case.Statement } else { $case.Statement + [Environment]::NewLine + $r236Command }
+        $mutant = $nativeFixture.Replace($r236Command, $replacement)
+        if ($mutant -ceq $nativeFixture) { throw 'R242_NATIVE_FIXTURE_NOT_MUTATED' }
+        $caught = $false
+        try { Assert-NativeCi $mutant } catch { $caught = $_.Exception.Message -like 'R242_NATIVE_SCRIPT_EARLY_SUCCESS *' }
+        if (-not $caught) { throw ('R242_NATIVE_CONTROL_TRANSFER_ACCEPTED case=' + $case.Name) }
+        $r242Rejected++
+    }
+    # Source strings containing exit/return are not PowerShell control transfers.
+    $r242Safe = $nativeFixture.Replace($r236Command, ('          Write-Output ''literal exit 0 and return''' + [Environment]::NewLine + $r236Command))
+    Assert-NativeCi $r242Safe
+    Write-Output ('R242_NATIVE_AST_CONTROL_TRANSFER_REJECTED cases=' + $r242Rejected + ' literal_control=1')
     Write-Output 'R235_CI_BINDING_NEGATIVES_PASS cases=15'
     Write-Output 'R230_NATIVE_CI_CONTRACT_NEGATIVES_PASS cases=9'
     Write-Output 'R233_NATIVE_CI_CONTRACT_NEGATIVES_PASS cases=11'
