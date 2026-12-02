@@ -71,7 +71,7 @@ pwsh -NoProfile -NonInteractive -File ./tests/r240-d3d12-lifetime.ps1 -RepoRoot 
 
 GREEN: seven mutants rejected, one literal positive accepted, SelfTest exit 0.
 Tracked-text/history and actual CI workflow check exit 0.
-Full Rust test result: 102 passed, 0 failed, with 4 explicitly ignored.
+Full Rust test result: 111 passed, 0 failed, with 4 explicitly ignored.
 Rustfmt, strict Clippy and native build: exit 0 on owner Windows Rust 1.100.0.
 Owner physical RTX 4060 R240 unchanged fixture: 4 x 4096 bytes readback
 match independent scalar pattern, fences completed 1..4 before owners release,
