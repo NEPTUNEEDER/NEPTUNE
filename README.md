@@ -12,6 +12,18 @@ GPU translation or gameplay.
 
 **development workspace, not a playable release.**
 
+**R280 reconciliation in progress (2026-12-03):**
+Merged exact R275 source 44fcf48 with team PR #137 R279 source dec5b50
+without rewriting native runtime or bypassing main. Four documentation
+conflicts resolved preserving historical R275 material and all team
+commits. R272 HLSL preprocessor rejection and R279 forged DXIL magic
+negative controls now exist together; owner source-policy and focused
+DXIL cache tests PASS. Full combined-source Rust/native RTX4060 and
+hosted exact-head CI remain NOT TESTED until this reconciliation is
+committed. Active main ruleset still requires true PR-context checks.
+GAME boot BLOCKED; gameplay/FPS/soak NOT TESTED; ETA UNKNOWN.
+[Reconciliation evidence](docs/R280-TEAM-RECONCILIATION.md).
+
 **R275 checkout-root regression repaired (2026-12-03):**
 The inherited title preflight, title-import admission and CLI native
 tests still embedded compile-time absolute source directories. A

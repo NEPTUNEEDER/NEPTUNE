@@ -51,6 +51,22 @@ try {
     $fixedManifest = Compile $source
     if ($fixedManifest.Output -cnotcontains 'R271_DXIL_PRECOMPILE_REPAIRED_PASS' -or
         $fixedManifest.Hash -cne $first.Hash) { throw 'R271_CORRUPT_MANIFEST_NOT_REBUILT' }
+
+    # A matching artifact digest does not prove the artifact is executable
+    # DXIL. Recompute the claimed digest over a deliberately bad DXBC magic.
+    # This is an original synthetic cache fixture, never title shader bytes.
+    $forgedBytes = [IO.File]::ReadAllBytes($fixedManifest.Path)
+    [Array]::Copy([Text.Encoding]::ASCII.GetBytes('FAKE'), $forgedBytes, 4)
+    [IO.File]::WriteAllBytes($fixedManifest.Path, $forgedBytes)
+    $forgedDigest = (Get-FileHash -LiteralPath $fixedManifest.Path -Algorithm SHA256).Hash
+    [IO.File]::WriteAllText($manifest, $forgedDigest + [Environment]::NewLine, [Text.Encoding]::ASCII)
+    $magicRebuild = Compile $source
+    if ($magicRebuild.Output -cnotcontains 'R271_DXIL_PRECOMPILE_REPAIRED_PASS' -or
+        $magicRebuild.Hash -cne $first.Hash) {
+        throw 'R279_FORGED_DXIL_MAGIC_ACCEPTED'
+    }
+    Write-Output 'R279_DXIL_FORGED_DIGEST_MAGIC_NEGATIVE_PASS cases=1'
+
     # Source mutation must create a fresh key, not reuse unrelated compiled bytes.
     Add-Content -LiteralPath $source -Value '// R271 independent comment mutation'
     $changed = Compile $source
@@ -88,6 +104,29 @@ try {
         throw 'R271_OUTSIDE_TEMP_WRITES_ACCEPTED'
     }
     Write-Output 'R271_DXIL_PRECOMPILE_NEGATIVES_PASS cases=4'
+
+    # R272: an external HLSL include is not part of the R271 source-only
+    # content key. Until include dependencies are hashed, reject directives.
+    $includeSource = Join-Path $scratch 'body.hlsl'
+    Copy-Item -LiteralPath $shader -Destination $includeSource -ErrorAction Stop
+    $wrapper = Join-Path $scratch 'wrapper.hlsl'
+    [IO.File]::WriteAllText($wrapper, '#include "body.hlsl"' + [Environment]::NewLine)
+    $withMacro = Join-Path $scratch 'macro.hlsl'
+    [IO.File]::WriteAllText(
+        $withMacro, '#define R272_TEST_MACRO 1' + [Environment]::NewLine +
+        [IO.File]::ReadAllText($shader))
+    foreach ($blockedSource in @($wrapper, $withMacro)) {
+        $countBefore = @(Get-ChildItem -LiteralPath $cache -Filter '*.dxil' -File).Count
+        $lines = @(& pwsh -NoProfile -NonInteractive -File $compiler -ShaderPath $blockedSource -CacheRoot $cache 2>&1 |
+            ForEach-Object { $_.ToString() })
+        $status = $LASTEXITCODE
+        if ($status -eq 0 -or
+            (-not (($lines -join [Environment]::NewLine).Contains('R272_UNTRACKED_PREPROCESSOR_REJECTED'))) -or
+            @(Get-ChildItem -LiteralPath $cache -Filter '*.dxil' -File).Count -ne $countBefore) {
+            throw ('R272_SOURCE_DIRECTIVE_FAIL_OPEN ' + (Split-Path $blockedSource -Leaf))
+        }
+    }
+    Write-Output 'R272_SOURCE_PREPROCESSOR_NEGATIVES_PASS cases=2'
     Write-Output 'R271_DXIL_PRECOMPILE_TEST_PASS'
 } finally {
     if (Test-Path -LiteralPath $scratch) {

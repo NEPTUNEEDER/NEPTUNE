@@ -1,6 +1,22 @@
 NEPTUNE TASK LEDGER
 ===================
 
+Revision R280 — PR131 + PR137 source reconciliation
+Date: 2026-12-03 Asia/Bangkok
+Parents R275 44fcf487 and team R279 dec5b500
+Read-only merge-tree found four documentation conflicts only.
+Preserved both source histories via two-parent no-commit merge.
+Focused source-policy selftest/reporoot PASS.
+Focused DXIL source-keyed cache test PASS.
+R272 preprocessor negatives 2, R279 forged DXIL magic negative 1.
+Full merged commit Rust/Clippy/build/GPU NOT TESTED yet.
+Protected main required pull_request checks BLOCKED.
+GAME boot BLOCKED, gameplay/FPS/title soak NOT TESTED.
+Evidence docs/R280-TEAM-RECONCILIATION.md.
+ETA UNKNOWN.
+
+----------------------------------------
+
 Revision R275 — runtime checkout source identity
 Date: 2026-12-03 Asia/Bangkok
 Code commit a87f78c0863fa20fa0ef70f84321fe4327225cae5fb9ed7277e7b8b7d6ae0c1e

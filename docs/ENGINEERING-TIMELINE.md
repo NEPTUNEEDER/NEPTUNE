@@ -3,6 +3,17 @@
 Snapshot: 2026-12-03. Destination: NEPTUNEEDER/NEPTUNE. Default branch: main.
 Calendar deadline: UNKNOWN. No gameplay ETA is supported by current evidence.
 
+R280 (2026-12-03): exact two-parent integration under development,
+R275 44fcf48 + team PR #137 R279 dec5b50. Retains R275 runtime
+checkout negative controls and new R272 HLSL preprocessor rejection,
+R279 forged DXIL artifact magic rejection, original DXIL cache.
+Owner focused source-policy and cache test PASS. Combined
+full native Rust/GPU and hosted PR checks NOT TESTED until
+the reconciliation is committed. Actual GAME unchanged and boot
+still BLOCKED, gameplay/FPS/title soak NOT TESTED.
+Timeline ETA UNKNOWN.
+[Source merge evidence](R280-TEAM-RECONCILIATION.md).
+
 R275 (2026-12-03): red/green corrected 8 remaining compile-time
 CARGO_MANIFEST_DIR references in native integration tests for
 title preflight, title import admission and CLI. Before fix the
