@@ -513,6 +513,18 @@ jobs:
           }
           $rawPages | ForEach-Object { Write-Output $_ }
           Write-Output 'R266_NATIVE_RAW_PAGE_CI_PASS cases=4'
+      # R266: host-only CreateThread(HANDLE, SIZE_T, callback, LPVOID, DWORD, LPDWORD).
+      # Synthetic owned callback. No guest import or Xbox service.
+      - name: R266 owned Win64 CreateThread six-argument host ABI
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $threadAbi = @(& cargo.exe test --locked --offline --test thread_abi -- --nocapture --test-threads=1)
+          if ($LASTEXITCODE -ne 0 -or (($threadAbi -join [Environment]::NewLine) -notlike '*R266_OWNED_THREAD_HOST_ABI_PASS cases=4*') -or (($threadAbi -join [Environment]::NewLine) -notlike '*R266_UNREVIEWED_FLAGS_REJECTED cases=5*') -or (($threadAbi -join [Environment]::NewLine) -notlike '*R266_SERIAL_HANDLE_LIFETIME_PASS iterations=32*')) {
+            throw 'R266_HOST_THREAD_CI_FAILED'
+          }
+          $threadAbi | ForEach-Object { Write-Output $_ }
+          Write-Output 'R266_HOST_THREAD_NATIVE_CI_PASS cases=3'
       # R250: validate the Rust CONTEXT memory layout against the actual
       # Win64 SDK and verify RtlVirtualUnwind with the registered live frame.
       - name: R250 native Win64 virtual unwind and SDK layout oracle
