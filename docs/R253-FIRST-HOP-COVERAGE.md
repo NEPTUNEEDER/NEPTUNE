@@ -142,7 +142,25 @@ PASS; R222 native MSVC DLL/TLS/ordinal/forwarder PASS; R240 physical owner
 RTX 4060 D3D12 four 4096-byte exact copy/fence/readback loops PASS,
 with its negative mutations. These physical fixtures do not render game frames.
 
-Exact-head PR and post-main hosted CI: NOT TESTED at documentation snapshot.
+Exact-head PR and post-main hosted CI: NOT TESTED at original documentation snapshot.
+Subsequently verified on 2026-12-02:
+- GitHub PR #78: https://github.com/NEPTUNEEDER/NEPTUNE/pull/78
+- Exact-source PR Windows Actions:
+  https://github.com/NEPTUNEEDER/NEPTUNE/actions/runs/46876614090
+  completed SUCCESS, both publication-policy and windows-native. Raw
+  R231_PR_MERGE_SOURCE_BINDING_PASS merge=2bf18fbe source=93404fb parents=2.
+- Non-force guarded fast-forward main: 6d2d953 -> 93404fb, readback exact SHA.
+- Post-main Windows Actions:
+  https://github.com/NEPTUNEEDER/NEPTUNE/actions/runs/46877102520
+  completed SUCCESS, both required jobs. Raw R214_CI_IDENTITY_PASS
+  sha=93404fb, R253_FIRST_HOP_NATIVE_CI_PASS,
+  R253_FIRST_HOP_REDACTED_CANDIDATE_PASS positives=1 negatives=2,
+  R253_NATIVE_CI_CONTRACT_NEGATIVES_PASS cases=4, R222 loader,
+  R251 Win32 IAT, R240 D3D12 native CI, R250 unwind.
+- GitHub default branch=main; repository Description and Topics updated
+  after source verification. The existing original source and all concurrent
+  R251 title admission commits remain present in the Git history.
+
 No title instructions executed. Known-good R50 and all protected GAME/ref/dev
 workspaces remain unchanged. Only new original source on its isolated R253
 worktree is being proposed; no previous repo history is migrated.
