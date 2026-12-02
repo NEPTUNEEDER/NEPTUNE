@@ -117,6 +117,28 @@ jobs:
           # Native negative probe returned 2 by design; assertions above are the gate.
           # Explicitly return success only after all checks have executed.
           exit 0
+      # R253: exact synthetic import prototype/first-gap differential.
+      # No private title strings, host binding or guest entry.
+      - name: R253 read-only import contract first gap
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $false
+          $audit = @(& cargo.exe test --locked --offline --test import_contracts -- --nocapture --test-threads=1)
+          if ($LASTEXITCODE -ne 0) { throw 'R253_IMPORT_CONTRACT_NATIVE_TEST_FAILED' }
+          $r253ExpectedMarkers = @(
+              'R253_CONTRACT_FIRST_GAP_CLI_PASS',
+              'R253_LATE_INVALID_ORDINAL_NO_PARTIAL_RECEIPT_PASS',
+              'R253_DLL_CASE_AND_SYMBOL_CASE_DIFFERENTIAL_PASS',
+              'R253_MALFORMED_IAT_NO_PARTIAL_RECEIPT_PASS'
+          )
+          foreach ($marker in $r253ExpectedMarkers) {
+            if (($audit -join "`n") -notlike ('*' + $marker + '*')) {
+              throw ('R253_IMPORT_CONTRACT_WITNESS_MISSING ' + $marker)
+            }
+          }
+          $audit | ForEach-Object { Write-Output $_ }
+          Write-Output 'R253_IMPORT_CONTRACT_NATIVE_CI_PASS cases=4'
       # R222 is mandatory: native Windows loader and NEPTUNE inspect the same
       # newly built synthetic MSVC DLL. A C mutation must be rejected.
       - name: R222 native Windows import TLS differential
