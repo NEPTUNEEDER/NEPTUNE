@@ -1737,7 +1737,6 @@ fn r290_process_handle_serial_and_parallel_lifetimes() {
     println!("R290_PROCESS_HANDLE_LIFETIMES_PASS serial=128 parallel=128");
 }
 
-
 // R293 regression: the earlier 21-byte caller checks its epilog at +16,
 // but the R251/R259/R290 two-call variants also reported epilog=true while
 // checking +16 (body) instead of their actual epilog at +36/+31.
