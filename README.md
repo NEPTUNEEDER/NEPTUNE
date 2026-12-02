@@ -10,6 +10,22 @@ GPU commands and shader programs require translation.
 
 **development workspace, not a playable release.**
 
+**Public-main evidence boundary (2026-12-02):** the R39/R41 legacy
+VIctory-derived results below are historical workspace reports and do not
+prove that the current public `neptune-pe` source boots a title or renders
+gameplay. The current R256 first API-set import prototype is classified as
+metadata only; it is not a verified guest service binding. NEPTUNE main
+title entry and gameplay remain BLOCKED / NOT TESTED. Completion date UNKNOWN.
+
+**R257 external reference observation:** the owner ran a separate GPL
+ReVIctory binary with `--execute`. One session terminated with Windows
+`0xC0000409`; a later 20-sample read-only overlay/host-process probe
+reported p50 95.3 ms, p99 131.9 ms and 1,626–3,064 draws/frame.
+These are sampled HUD readings, not verified gameplay, long soak, or
+NEPTUNE main execution. No ReVIctory source, BCPack tables, shader/cache
+data or game assets were imported into this repository.
+[R257 evidence](docs/R257-EXTERNAL-VICTORY-TELEMETRY.md).
+
 ## machine path
 
 The native CPU and shader translation paths converge at the host graphics API.
