@@ -199,7 +199,23 @@ jobs:
             }
           }
           $bridgeResults | ForEach-Object { Write-Output $_ }
+          $r250ExpectedMarkers = @(
+              'R250_TWO_IMPORT_WIN64_ABI_PASS cases=6',
+              'R250_TWO_IMPORT_MUTANTS_REJECTED cases=15',
+              'R250_CLI_TWO_IMPORT_PASS positives=6 negatives=5',
+              'R250_WIN32_HOST_IAT_NATIVE_PASS',
+              'R250_HOST_IMPORT_MUTANTS_REJECTED cases=8',
+              'R250_WIN32_HOST_IAT_CLI_PASS positives=1 negatives=2',
+              'R250_NAMED_PID_HOST_ABI_PASS cases=6 negatives=8',
+              'R250_CLI_PID_HOST_IAT_PASS positives=4 negatives=4'
+          )
+          foreach ($marker in $r250ExpectedMarkers) {
+            if (($bridgeResults -join "`n") -notlike ('*' + $marker + '*')) {
+              throw ('R250_REQUIRED_MARKER_MISSING ' + $marker)
+            }
+          }
           Write-Output 'R234_REAL_WIN64_SYNTHETIC_IMPORT_CI_PASS'
+          Write-Output 'R252_R250_NATIVE_IMPORT_MARKERS_PASS cases=8'
       # R235: independent original host-work admission accounting only.
       # This is not a GPU residency query, async worker or title renderer.
       - name: R235 bounded host work budget differential
