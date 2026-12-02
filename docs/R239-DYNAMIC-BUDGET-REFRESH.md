@@ -78,6 +78,23 @@ standalone probe-process values, not renderer allocations.
 R237_ENVIRONMENT_RESTORED and
 R237_TWO_SEGMENT_CPU_ADMISSION_PASS gpu_allocations=0 were observed.
 
+## Concurrent R237 admission gateway reconciliation
+
+While R239 was under test, main independently advanced to
+`2516c228ec43c2129928178878585bf1c2fb0d22674d7a9976c6348eb6fe0e4c`,
+introducing `src/dxgi_admission.rs`, physical snapshot handoff tests, and
+mandatory R237 hosted CI checks. These files were merged without edits or
+dropped checks. The R239 addition is a different entry point: a caller-owned
+planned host-work quota update directly on the existing `BudgetQueue`.
+It does not replace `BudgetGate::admit` or query/validate DXGI itself.
+
+On the combined source, the owner Windows full Rust suite, Rustfmt,
+strict Clippy, build and R211/R237 source-policy tests all returned
+exit 0. The newly introduced owner-only R237 handoff reported:
+`R237_OWNER_DXGI_TO_RUST_GATE_PASS budget=7537164288 usage=0 outstanding=1048576 source=separate_probe_process`
+and `R237_OWNER_LIVE_SAMPLE_HANDOFF_PASS source=separate_probe_process`.
+The 1 MiB outstanding amount is synthetic CPU accounting, not allocated VRAM.
+
 ## Integration and limitations
 
 CI runner will execute the new three tests via the existing mandatory

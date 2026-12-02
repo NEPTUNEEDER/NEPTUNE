@@ -224,6 +224,30 @@ jobs:
           }
           $observedDxgi | ForEach-Object { Write-Output $_ }
           Write-Output 'R236_DXGI_NATIVE_CI_PASS'
+      # R237 is an independent original CPU-only changing-budget admission
+      # model. Hosted CI runs synthetic work, not a physical GPU query.
+      - name: R237 changing DXGI budget admission differential
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $false
+          $dynamicResults = @(& cargo.exe test --locked --offline --test dxgi_admission -- --nocapture --test-threads=1)
+          if ($LASTEXITCODE -ne 0) { throw 'R237_DYNAMIC_BUDGET_TEST_FAILED' }
+          foreach ($marker in @(
+              'R237_DYNAMIC_BUDGET_SCALAR_ORACLE_PASS events=4096',
+              'R237_BUDGET_SHRINK_NO_MUTATION_PASS',
+              'R237_ADAPTER_SEGMENT_MUTANTS_REJECTED',
+              'R237_SATURATING_HEADROOM_BOUNDARIES_PASS',
+              'R237_RESERVATION_HINTS_UNMODIFIED_PASS',
+              'R237_HOST_FENCE_LIFETIME_PRESERVED',
+              'R237_R236_RECORDED_BUDGET_FIXTURE_PASS'
+          )) {
+            if (($dynamicResults -join "`n") -notlike ('*' + $marker + '*')) {
+              throw ('R237_MARKER_MISSING ' + $marker)
+            }
+          }
+          $dynamicResults | ForEach-Object { Write-Output $_ }
+          Write-Output 'R237_DYNAMIC_BUDGET_CI_PASS'
       - name: Native executable positive and negative
         shell: pwsh
         run: |
