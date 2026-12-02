@@ -55,6 +55,8 @@ function Assert-NativeCi([string]$Workflow) {
         '(?m)^          \$live = @\(& cargo\.exe test --locked --offline --test r256_gpu_fence_trace r261_ -- --nocapture --test-threads=1\)$'
         '(?m)^      - name: R262 sparse PE image header-only native differential$'
         '(?m)^          \$sparse = @\(& cargo\.exe test --locked --offline --test sparse_layout -- --nocapture --test-threads=1\)$'
+        '(?m)^      - name: R264 Windows sparse virtual memory ownership differential$'
+        '(?m)^          \$vm = @\(& cargo\.exe test --locked --offline --test sparse_vm -- --nocapture --test-threads=1\)$'
         '(?m)^      - name: R258 bounded WER fail-fast signature differential$'
         '(?m)^      - name: R260 bounded x64 minidump and CLI differential$'
         '(?m)^          \$wer = @\(& pwsh -NoProfile -NonInteractive -File \./tests/r258-wer-crash\.ps1 -RepoRoot \$env:GITHUB_WORKSPACE\)$'
@@ -130,6 +132,7 @@ function Assert-NativeCi([string]$Workflow) {
         @{ Name = 'R263 bounded first-gap host export name differential'; Run = '          $hostProbe = @(& cargo.exe test --locked --offline --test import_contracts r263_ -- --nocapture --test-threads=1)' }
         @{ Name = 'R261 bounded live DXGI telemetry differential'; Run = '          $live = @(& cargo.exe test --locked --offline --test r256_gpu_fence_trace r261_ -- --nocapture --test-threads=1)' }
         @{ Name = 'R262 sparse PE image header-only native differential'; Run = '          $sparse = @(& cargo.exe test --locked --offline --test sparse_layout -- --nocapture --test-threads=1)' }
+        @{ Name = 'R264 Windows sparse virtual memory ownership differential'; Run = '          $vm = @(& cargo.exe test --locked --offline --test sparse_vm -- --nocapture --test-threads=1)' }
         @{ Name = 'R258 bounded WER fail-fast signature differential'; Run = '          $wer = @(& pwsh -NoProfile -NonInteractive -File ./tests/r258-wer-crash.ps1 -RepoRoot $env:GITHUB_WORKSPACE)' }
         @{ Name = 'R260 bounded x64 minidump and CLI differential'; Run = '          $dump = @(& cargo.exe test --locked --offline --test minidump_fault -- --nocapture --test-threads=1)' }
     )) {
@@ -340,6 +343,32 @@ function Assert-NativeCi([string]$Workflow) {
                 if (-not $condition.Contains($requiredMarker)) {
                     throw ('R260_MINIDUMP_NATIVE_GUARD_MISSING ' + $requiredMarker)
                 }
+            }
+        }
+        # R264: source-bind all four native OS page-state witnesses to an
+        # actual top-level guard that throws on native failure or missing output.
+        if ($gate.Name -ceq 'R264 Windows sparse virtual memory ownership differential') {
+            $guards = @($scriptAst.EndBlock.Statements | Where-Object {
+                ($_ -is [System.Management.Automation.Language.IfStatementAst]) -and
+                ($_.Extent.Text.Contains('R264_SPARSE_VM_NATIVE_CI_FAILED'))
+            })
+            if ($guards.Count -ne 1 -or
+                $guards[0].Clauses.Count -ne 1 -or
+                $null -ne $guards[0].ElseClause -or
+                -not ($guards[0].Clauses[0].Item1.Extent.Text.Contains('$LASTEXITCODE') -and
+                      $guards[0].Clauses[0].Item1.Extent.Text.Contains('$vm') -and
+                      $guards[0].Clauses[0].Item1.Extent.Text.Contains('-notlike') -and
+                      $guards[0].Clauses[0].Item1.Extent.Text.Contains('R264_VIRTUAL_RESERVE_SELECTIVE_COMMIT_PASS reserved=201326592 committed=8192') -and
+                      $guards[0].Clauses[0].Item1.Extent.Text.Contains('R264_PRECOMMIT_FAIL_CLOSED_PASS negatives=7') -and
+                      $guards[0].Clauses[0].Item1.Extent.Text.Contains('R264_MALFORMED_RESERVATION_REJECTED cases=5') -and
+                      $guards[0].Clauses[0].Item1.Extent.Text.Contains('R264_RELEASE_CYCLES_PASS cycles=32 guest_executed=0')) -or
+                $guards[0].Clauses[0].Item2.Statements.Count -ne 1 -or
+                $guards[0].Clauses[0].Item2.Statements[0] -isnot [System.Management.Automation.Language.ThrowStatementAst] -or
+                -not $guards[0].Clauses[0].Item2.Statements[0].Extent.Text.Contains('R264_SPARSE_VM_NATIVE_CI_FAILED')) {
+                throw 'R264_SPARSE_VM_NATIVE_CI_NOT_FAIL_CLOSED'
+            }
+            if ($step.Value -cnotmatch "(?m)^          Write-Output 'R264_SPARSE_VM_NATIVE_CI_PASS cases=4'$") {
+                throw 'R264_SPARSE_VM_SUCCESS_MARKER_MISSING'
             }
         }
         # R262: the native Rust executable test must run and report four
@@ -750,6 +779,15 @@ if ($SelfTest) {
         '            throw ''R262_SPARSE_NATIVE_CI_FAILED'''
         '          }'
         '          Write-Output ''R262_SPARSE_NATIVE_CI_PASS cases=4'''
+        '      - name: R264 Windows sparse virtual memory ownership differential'
+        '        shell: pwsh'
+        '        run: |'
+        '          $ErrorActionPreference = ''Stop'''
+        '          $vm = @(& cargo.exe test --locked --offline --test sparse_vm -- --nocapture --test-threads=1)'
+        '          if ($LASTEXITCODE -ne 0 -or (($vm -join [Environment]::NewLine) -notlike ''*R264_VIRTUAL_RESERVE_SELECTIVE_COMMIT_PASS reserved=201326592 committed=8192*'') -or (($vm -join [Environment]::NewLine) -notlike ''*R264_PRECOMMIT_FAIL_CLOSED_PASS negatives=7*'') -or (($vm -join [Environment]::NewLine) -notlike ''*R264_MALFORMED_RESERVATION_REJECTED cases=5*'') -or (($vm -join [Environment]::NewLine) -notlike ''*R264_RELEASE_CYCLES_PASS cycles=32 guest_executed=0*'')) {'
+        '            throw ''R264_SPARSE_VM_NATIVE_CI_FAILED'''
+        '          }'
+        '          Write-Output ''R264_SPARSE_VM_NATIVE_CI_PASS cases=4'''
         '      - name: R258 bounded WER fail-fast signature differential'
         '        shell: pwsh'
         '        run: |'
@@ -1181,6 +1219,32 @@ if ($SelfTest) {
     try { Assert-NativeCi $disabled } catch { $caught = $true }
     if (-not $caught) { throw 'R262_SPARSE_DISABLED_STEP_ACCEPTED' }
     Write-Output 'R262_SPARSE_NATIVE_CI_NEGATIVES_PASS cases=9'
+    # R264: require one real, enabled native VM test and four exact witnesses.
+    $r264Step = '      - name: R264 Windows sparse virtual memory ownership differential'
+    $r264Missing = @(
+        $r264Step
+        '          $vm = @(& cargo.exe test --locked --offline --test sparse_vm -- --nocapture --test-threads=1)'
+        '            throw ''R264_SPARSE_VM_NATIVE_CI_FAILED'''
+        'R264_VIRTUAL_RESERVE_SELECTIVE_COMMIT_PASS reserved=201326592 committed=8192'
+        'R264_PRECOMMIT_FAIL_CLOSED_PASS negatives=7'
+        'R264_MALFORMED_RESERVATION_REJECTED cases=5'
+        'R264_RELEASE_CYCLES_PASS cycles=32 guest_executed=0'
+        '          Write-Output ''R264_SPARSE_VM_NATIVE_CI_PASS cases=4'''
+    )
+    foreach ($missing in $r264Missing) {
+        if (-not $nativeFixture.Contains($missing)) { throw 'R264_SELFTEST_FIXTURE_DRIFT' }
+        $mutant = $nativeFixture.Replace($missing, '')
+        $caught = $false
+        try { Assert-NativeCi $mutant } catch { $caught = $true }
+        if (-not $caught) { throw ('R264_NATIVE_CI_FAIL_OPEN ' + $missing) }
+    }
+    $disabled = $nativeFixture.Replace(
+        $r264Step,
+        ($r264Step + [Environment]::NewLine + '        if: false'))
+    $caught = $false
+    try { Assert-NativeCi $disabled } catch { $caught = $true }
+    if (-not $caught) { throw 'R264_NATIVE_CI_DISABLED_ACCEPTED' }
+    Write-Output 'R264_NATIVE_CI_NEGATIVES_PASS cases=9'
     # R242 test-first: static native CI gates must reject PowerShell early success
     # even when the required command remains as source text in its named step.
     $r242Transfers = @(
