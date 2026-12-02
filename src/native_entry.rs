@@ -371,11 +371,28 @@ fn r250_fixed_dual_source() -> [u8; 0x600] {
     b
 }
 
+// Independently authored fixed R250 synthetic PE for the real Win32 export.
+// Original 21-byte Win64 caller, exact KERNEL32.DLL!GetCurrentProcessId
+// import metadata, no unknown or game instructions.
+fn r250_fixed_win32_source() -> [u8; 0x600] {
+    let mut b = r234_fixed_source();
+    b[0x490..0x4a1].fill(0);
+    b[0x490..0x49d].copy_from_slice(b"KERNEL32.DLL\0");
+    b[0x4d2..0x4e6].copy_from_slice(b"GetCurrentProcessId\0");
+    b
+}
+
+pub(crate) fn r250_win32_image_matches(source: &[u8]) -> bool {
+    source == r250_fixed_win32_source()
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum SyntheticImportKind {
     Named,
     Ordinal,
     Dual,
+    // Pointer must come from the pinned, exact kernel32 export owner.
+    Win32ProcessId(usize),
 }
 
 // Bind no private IAT slot until ALL required fixed in-process providers
@@ -387,6 +404,7 @@ fn fixed_service_table(kind: SyntheticImportKind, available: [bool; 2]) -> io::R
         SyntheticImportKind::Named if available[0] => Ok([named, 0]),
         SyntheticImportKind::Ordinal if available[1] => Ok([ordinal, 0]),
         SyntheticImportKind::Dual if available[0] && available[1] => Ok([named, ordinal]),
+        SyntheticImportKind::Win32ProcessId(pointer) if pointer != 0 => Ok([pointer, 0]),
         _ => Err(io::Error::other("R250_ATOMIC_SERVICE_TABLE_INCOMPLETE")),
     }
 }
@@ -440,6 +458,23 @@ pub fn run_verified_synthetic_dual_import_pe(
     run_fixed_synthetic_import_pe(source, a, b, SyntheticImportKind::Dual)
 }
 
+/// Real Win32 GetCurrentProcessId is admitted only through its pinned
+/// kernel32 owner in host_export.rs. No guest-driven DLL resolution.
+pub(crate) fn run_verified_synthetic_win32_import_pe(
+    source: &[u8],
+    host_pointer: *const c_void,
+) -> io::Result<SyntheticImportObservation> {
+    if host_pointer.is_null() {
+        return Err(io::Error::other("R250_NULL_HOST_EXPORT_NO_EXECUTION"));
+    }
+    run_fixed_synthetic_import_pe(
+        source,
+        0,
+        0,
+        SyntheticImportKind::Win32ProcessId(host_pointer as usize),
+    )
+}
+
 fn run_fixed_synthetic_import_pe(
     source: &[u8],
     a: u32,
@@ -450,6 +485,7 @@ fn run_fixed_synthetic_import_pe(
         SyntheticImportKind::Named => r234_fixed_source(),
         SyntheticImportKind::Ordinal => r249_fixed_ordinal_source(),
         SyntheticImportKind::Dual => r250_fixed_dual_source(),
+        SyntheticImportKind::Win32ProcessId(_) => r250_fixed_win32_source(),
     };
     let (call_code, unwind_code): (&[u8], &[u8]) = if kind == SyntheticImportKind::Dual {
         (&DUAL_IMPORT_CALL_CODE, &DUAL_IMPORT_UNWIND)
@@ -474,24 +510,26 @@ fn run_fixed_synthetic_import_pe(
         source.len() as u64,
     )
     .map_err(|_| io::Error::other("R234_IMPORT_DESCRIPTOR_REJECTED"))?;
-    if imports.len() != 1 || imports[0] != "NEPTUNE_HOST.DLL" {
-        return Err(io::Error::other("R234_IMPORT_NAME_REJECTED"));
+    let expected_module = match kind {
+        SyntheticImportKind::Win32ProcessId(_) => "KERNEL32.DLL",
+        _ => "NEPTUNE_HOST.DLL",
+    };
+    if imports.len() != 1 || imports[0] != expected_module {
+        return Err(io::Error::other("R250_IMPORT_NAME_REJECTED"));
     }
-    if kind != SyntheticImportKind::Named {
-        // Use the real bounded PE symbol walker before executable mapping.
-        let symbols = crate::import_scan::scan_import_symbols(
-            &mut std::io::Cursor::new(source),
-            source.len() as u64,
-        )
-        .map_err(|_| io::Error::other("R250_IMPORT_SYMBOL_SCAN_REJECTED"))?;
-        let expected_counts = match kind {
-            SyntheticImportKind::Ordinal => (1, 0, 1),
-            SyntheticImportKind::Dual => (1, 1, 1),
-            SyntheticImportKind::Named => unreachable!(),
-        };
-        if (symbols.modules, symbols.named, symbols.ordinal) != expected_counts {
-            return Err(io::Error::other("R250_IMPORT_SYMBOL_COUNT_MISMATCH"));
-        }
+    // Scan actual bounded name/ordinal thunk metadata for EVERY variant.
+    let symbols = crate::import_scan::scan_import_symbols(
+        &mut std::io::Cursor::new(source),
+        source.len() as u64,
+    )
+    .map_err(|_| io::Error::other("R250_IMPORT_SYMBOL_SCAN_REJECTED"))?;
+    let expected_counts = match kind {
+        SyntheticImportKind::Named | SyntheticImportKind::Win32ProcessId(_) => (1, 1, 0),
+        SyntheticImportKind::Ordinal => (1, 0, 1),
+        SyntheticImportKind::Dual => (1, 1, 1),
+    };
+    if (symbols.modules, symbols.named, symbols.ordinal) != expected_counts {
+        return Err(io::Error::other("R250_IMPORT_SYMBOL_COUNT_MISMATCH"));
     }
     let mapped = crate::image_map::map_synthetic(source, info.image_base)
         .map_err(|_| io::Error::other("R234_IMAGE_MAPPING_REJECTED"))?;
@@ -499,6 +537,7 @@ fn run_fixed_synthetic_import_pe(
         SyntheticImportKind::Named => [0x20d0_u64, 0],
         SyntheticImportKind::Ordinal => [R249_ORDINAL_77, 0],
         SyntheticImportKind::Dual => [0x20d0, R249_ORDINAL_77],
+        SyntheticImportKind::Win32ProcessId(_) => [0x20d0, 0],
     };
     let mut source_iat = [0u8; 16];
     source_iat[..8].copy_from_slice(&source_slots[0].to_le_bytes());

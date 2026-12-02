@@ -77,3 +77,13 @@ No peer-review gate is required by owner instruction. Exact-head GitHub Actions 
 Rollback: revert only the eventual R250 integration commit on a new branch and rerun source-bound CI. Never force main or delete protected snapshots.
 
 Next boundary: independently specified Xbox service-provider contracts and all-or-none binding, first on synthetic import tables, before any authorized title entry.
+
+## Parallel R250 reconciliation on 2026-12-02
+
+Concurrent main 7a75750b2020206cc4d3d33f064a1e242c925341b17b8a351bcc42dd76e7d38a integrates a separate independently authored exact 1536-byte Win32 IAT fixture calling the pinned real kernel32 GetCurrentProcessId export (R250-WIN32-IAT-EXECUTION.md). This worktree preserves that complete existing API, CLI and three test cases while retaining the original two-service synthetic fixture and tests from R250 dual branch. Both share one exact-source-admission native engine, not arbitrary dynamic DLL or Xbox dispatch.
+
+The merged source adds the distinct Win32ProcessId service kind to the fixed provider enum, with a non-null pointer admitted only through the existing host_export fixed kernel32 owner (which pins module, resolves exact GetCurrentProcessId, releases after native execution). All four variants run bounded real import descriptor and symbol scanning. Dual calls bind both owner-defined functions atomically to adjacent slots; Win32 calls bind one pinned OS export pointer to the single exact synthetic IAT slot. Each fixture keeps separate exact-byte admission.
+
+Before Git merge commit, fresh combined owner Windows focused result: six R250 integration tests PASS (three dual and three real Win32 IAT) plus one missing-provider unit PASS and strict Clippy exit 0. Full Rust tests, offline build and source-policy SelfTest PASS. The first source-policy RepoRoot check failed R211_UNSUPPORTED_GIT_ENTRY because the merge index had unresolved stage-1 entries; this is an index-state failure, not a source-code regression. The conflict must be resolved with git add and the policy rerun before the new merge commit is accepted.
+
+No source from the owner's GAME was executed. No game boot, Xbox service ABI, frame, FPS, gameplay or long-soak result. The new combined source requires fresh owner exact-head regression and new GitHub PR CI; older hosted R250 PR CI applied to the prior head only.
