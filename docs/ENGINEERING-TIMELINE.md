@@ -3,6 +3,16 @@
 Snapshot: 2026-12-02. Destination: NEPTUNEEDER/NEPTUNE. Default branch: main.
 Calendar deadline: UNKNOWN.
 
+R270 (2026-12-02) owner RTX 4060 synthetic GPU evidence readback.
+After R269's parser fix, R240 native D3D12 -ProbeHardware exit0:
+adapter 10de:2882, 4 x 4096-byte buffer copies, 16384 bytes total,
+native script scratch cleaned. The 4958-byte private raw log SHA-256
+77BA739960D23F0E4319115BF9B517D01428AE6E71E5EFD94D0D7EBDA548BB52
+was replayed through R256/R235: 1/1 PASS, jobs=4, planned
+high-water=196608 bytes. Documentation only; no new guest execution,
+FPS measurement or gameplay. Title boot/release still BLOCKED.
+[Private-log identity and replay commands](R269-GPU-FAULT-WITNESS.md).
+
 R269 (2026-12-02) original native GPU fault witness verifier fix.
 RED demonstrated success marker laundering: known R240 failure text plus
 an otherwise valid event stream produced a success GpuReceipt. GREEN

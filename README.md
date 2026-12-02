@@ -19,7 +19,12 @@ Test-first RED exit101 proved false-positive GpuReceipt admission.
 A narrow exact-token check now rejects five observed native fault events
 before or after the complete positive log (10 negative cases); focused
 suite 13 PASS / 1 owner-only ignored, six CI bypass controls rejected.
-This validates log consistency only, not a GPU frame or title execution.
+Owner RTX 4060 later reran the synthetic R240 physical D3D12 fixture:
+4 x 4096-byte GPU copies/readbacks, with the R256 bounded event ledger
+replay passing for four jobs (196608-byte planned high-water).
+Raw log SHA-256: 77BA739960D23F0E4319115BF9B517D01428AE6E71E5EFD94D0D7EBDA548BB52; raw log stays private.
+This validates log consistency and a bounded synthetic GPU control,
+not a rendered game frame, title FPS or guest execution.
 [Commands, source and first difference](docs/R269-GPU-FAULT-WITNESS.md).
 
 **R268 native six-argument IAT ABI (2026-12-02, EXPERIMENTAL):**

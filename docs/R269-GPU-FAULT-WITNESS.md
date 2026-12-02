@@ -39,6 +39,38 @@ tests/source-policy.ps1 has an AST-bound command guard and six negative
 mutations (step, command, marker, throw, success witness, disabled step).
 Local source-policy -SelfTest and -RepoRoot PASS.
 
+## Owner physical synthetic positive control — R270
+
+Owner Windows x86-64 / NVIDIA RTX 4060 (10de:2882) re-ran the existing
+native R240 D3D12 fixture after the R269 fix at exact source commit
+90cd599b70251a17d8656a460fb42236883c6eea663e4e68a075e34926b99561.
+
+Command:
+pwsh -NoProfile -NonInteractive -File ./tests/r240-d3d12-lifetime.ps1 -RepoRoot . -ProbeHardware
+
+Observed exit 0, R240_PHYSICAL_D3D12_PASS adapter=10de:2882
+loops=4 bytes_per_buffer=4096 gpu_copy_bytes=16384.
+R240_OWNER_PHYSICAL_D3D12_PASS and R240_OWNED_SCRATCH_CLEANED
+also appeared in the live process output.
+
+Private raw log (not committed):
+%LOCALAPPDATA%\NEPTUNE\private-probes\r269-physical-r240-20261202\r240-physical.private.log
+
+Raw log bytes: 4958
+Raw log SHA-256: 77BA739960D23F0E4319115BF9B517D01428AE6E71E5EFD94D0D7EBDA548BB52
+
+Explicit owner log replay used NEPTUNE_R256_GPU_LOG pointing at the
+private path and ran:
+
+cargo test --locked --offline --test r256_gpu_fence_trace owner_real_gpu_receipt_replays_r235_ledger -- --exact --ignored --nocapture --test-threads=1
+
+Result: 1 passed / 0 failed, witness
+R256_R235_OWNER_GPU_EVENT_LEDGER_PASS jobs=4 high_water=196608 bytes=16384.
+
+This is physical synthetic D3D12 copy/fence/readback and receipt
+accounting, not gameplay, image parity, sustained FPS or a GPU soak.
+No game bytes were used and the scratch directory was cleaned.
+
 ## Reproduction
 
 cargo fmt --all -- --check
