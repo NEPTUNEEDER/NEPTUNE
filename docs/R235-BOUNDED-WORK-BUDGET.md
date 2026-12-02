@@ -87,8 +87,35 @@ This is a small state machine. Do not call it a GPU residency engine.
    added the actual Windows-native cargo test command and all five
    required markers. Local source-policy and focused native test PASS.
    `R235_BOUNDED_WORK_BUDGET_CI_PASS` observed.
-5. Additional documentation/README/timeline commit records will be
-   checked against exact PR and merged-main CI separately.
+5. Exact-head PR #39 Windows GitHub Actions run:
+   https://github.com/NEPTUNEEDER/NEPTUNE/actions/runs/46835675476
+   completed SUCCESS for both `publication-policy` and `windows-native`
+   on source SHA-256 `59ada07b37777f2d1107098df104d76707840e0f3125fb50319ec6cba4991452`.
+   Decoded raw logs confirmed `R231_PR_MERGE_SOURCE_BINDING_PASS`,
+   `R214_CI_IDENTITY_PASS`, R211/R217/R222/R228/R230/R233/R234
+   and five positive R235 markers. The source-policy selftest printed
+   `R235_NATIVE_CI_CONTRACT_NEGATIVES_PASS cases=15`.
+6. Squash merged into default `main` with guarded head/base/CI checks,
+   no force-push: `494c0442a40811fb8479b9d7a390a63dbe6b7265a45a6776c7a31765f7849a15`.
+   The **separate post-merge** Windows Actions run
+   https://github.com/NEPTUNEEDER/NEPTUNE/actions/runs/46835996849
+   completed SUCCESS for both required jobs on that exact SHA.
+   Independently decoded raw logs contained all required R235 witness
+   strings, prior native R222/R230/R233/R234 controls, CI source
+   identity and 15 mandatory-step negative controls. Missing markers: 0.
+7. The protected `D:\Projects\NEPTUNE\R50\NEPTUNE.exe`
+   SHA-256 was read before and after exact-head full Windows regression:
+   `FC3C8F9BE91BC81140C60ED1023698FB21843947997DBD1E0471B86E3B119F0A`.
+   No private GAME executable was launched or submitted.
+8. Read-only owner-local GPU device observations identified
+   `NVIDIA GeForce RTX 4060` and Windows CIM driver
+   `32.0.16.2101`. These are **device enumeration**, not D3D12
+   residency or completion-fence proof. Owner-local free space on D:
+   increased from 7,793,651,712 to 7,913,308,160 bytes
+   (observed delta 119,656,448) after deleting only the R234
+   investigation worktree's inspected untracked Cargo `target`
+   directory with no reparse links or active build processes.
+   Git status and R50 SHA-256 were verified unchanged.
 
 ### Independent oracle
 
