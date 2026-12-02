@@ -217,3 +217,191 @@ pub fn scan_import_names<R: Read + Seek>(
         Err(malformed("unterminated import descriptor table"))
     }
 }
+
+/// R246: aggregate import-by-name and ordinal metadata without loading modules,
+/// resolving exports or printing owner-specific symbol strings.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ImportSymbolCounts {
+    pub modules: usize,
+    pub named: usize,
+    pub ordinal: usize,
+}
+
+const MAX_THUNKS_PER_MODULE: usize = 4096;
+const MAX_TOTAL_SYMBOLS: usize = 8192;
+const MAX_SYMBOL_NAME: usize = 256;
+
+fn valid_symbol_name<R: Read + Seek>(
+    reader: &mut R,
+    file_size: u64,
+    image_size: u32,
+    sections: &[Section],
+    name_rva: u32,
+) -> Result<(), InspectError> {
+    for i in 0..MAX_SYMBOL_NAME {
+        let rva = name_rva
+            .checked_add(i as u32)
+            .ok_or_else(|| malformed("import symbol name RVA overflow"))?;
+        let source = raw_offset(sections, rva, 1, file_size, image_size)?;
+        let mut byte = [0u8; 1];
+        read_at(
+            reader,
+            file_size,
+            source,
+            &mut byte,
+            "import symbol name truncated",
+        )?;
+        if byte[0] == 0 {
+            return if i == 0 {
+                Err(malformed("empty import symbol name"))
+            } else {
+                Ok(())
+            };
+        }
+        if !(0x21..=0x7e).contains(&byte[0]) {
+            return Err(malformed("invalid import symbol name"));
+        }
+    }
+    Err(malformed("unterminated import symbol name"))
+}
+
+/// Read-only bounded import thunk classification for unbound PE32+ imports.
+/// A positive result is a metadata observation, NOT export resolution or boot.
+pub fn scan_import_symbols<R: Read + Seek>(
+    reader: &mut R,
+    file_size: u64,
+) -> Result<ImportSymbolCounts, InspectError> {
+    // Reuse the validated descriptor termination, name, overlap and count gate.
+    let modules = scan_import_names(reader, file_size)?;
+    let mut summary = ImportSymbolCounts {
+        modules: modules.len(),
+        named: 0,
+        ordinal: 0,
+    };
+    if modules.is_empty() {
+        return Ok(summary);
+    }
+    let info = inspect_reader(reader, file_size)?;
+    let mut header = vec![0u8; info.headers_size as usize];
+    read_at(reader, file_size, 0, &mut header, "import header truncated")?;
+    let pe = usize::try_from(u32_at(&header, 0x3c)?).map_err(|_| malformed("PE offset width"))?;
+    let optional = pe
+        .checked_add(24)
+        .ok_or_else(|| malformed("optional header overflow"))?;
+    let optional_size = usize::from(u16_at(&header, pe + 20)?);
+    let section_table = optional
+        .checked_add(optional_size)
+        .ok_or_else(|| malformed("section table overflow"))?;
+    let mut sections = Vec::with_capacity(info.section_count as usize);
+    for i in 0..usize::from(info.section_count) {
+        let at = section_table
+            .checked_add(i * 40)
+            .ok_or_else(|| malformed("section table overflow"))?;
+        sections.push(Section {
+            rva: u32_at(&header, at + 12)?,
+            raw_size: u32_at(&header, at + 16)?,
+            raw_offset: u32_at(&header, at + 20)?,
+        });
+    }
+    let table_rva = u32_at(&header, optional + 120)?;
+    for module in 0..modules.len() {
+        let desc_rva = table_rva
+            .checked_add((module * IMPORT_DESCRIPTOR_BYTES) as u32)
+            .ok_or_else(|| malformed("import descriptor RVA overflow"))?;
+        let source = raw_offset(
+            &sections,
+            desc_rva,
+            IMPORT_DESCRIPTOR_BYTES as u32,
+            file_size,
+            info.image_size,
+        )?;
+        let mut desc = [0u8; IMPORT_DESCRIPTOR_BYTES];
+        read_at(
+            reader,
+            file_size,
+            source,
+            &mut desc,
+            "import descriptor truncated",
+        )?;
+        if u32_at(&desc, 4)? != 0 || u32_at(&desc, 8)? != 0 {
+            return Err(malformed("bound import descriptor unsupported"));
+        }
+        let oft = u32_at(&desc, 0)?;
+        let iat = u32_at(&desc, 16)?;
+        if iat == 0 || iat % 8 != 0 || (oft != 0 && oft % 8 != 0) {
+            return Err(malformed("missing or misaligned import thunk table"));
+        }
+        let lookup = if oft != 0 { oft } else { iat };
+        let mut terminated = false;
+        for index in 0..=MAX_THUNKS_PER_MODULE {
+            let delta = (index as u32)
+                .checked_mul(8)
+                .ok_or_else(|| malformed("import thunk offset overflow"))?;
+            let lookup_rva = lookup
+                .checked_add(delta)
+                .ok_or_else(|| malformed("import thunk RVA overflow"))?;
+            let iat_rva = iat
+                .checked_add(delta)
+                .ok_or_else(|| malformed("IAT RVA overflow"))?;
+            let offset = raw_offset(&sections, lookup_rva, 8, file_size, info.image_size)?;
+            let iat_offset = raw_offset(&sections, iat_rva, 8, file_size, info.image_size)?;
+            let mut thunk = [0u8; 8];
+            let mut iat_bytes = [0u8; 8];
+            read_at(
+                reader,
+                file_size,
+                offset,
+                &mut thunk,
+                "import thunk truncated",
+            )?;
+            read_at(
+                reader,
+                file_size,
+                iat_offset,
+                &mut iat_bytes,
+                "IAT thunk truncated",
+            )?;
+            if thunk != iat_bytes {
+                return Err(malformed("bound or inconsistent import thunk"));
+            }
+            let value = u64::from_le_bytes(thunk);
+            if value == 0 {
+                terminated = true;
+                break;
+            }
+            if index == MAX_THUNKS_PER_MODULE {
+                return Err(malformed("too many imports per module"));
+            }
+            if summary.named + summary.ordinal == MAX_TOTAL_SYMBOLS {
+                return Err(malformed("too many total import symbols"));
+            }
+            if value & (1u64 << 63) != 0 {
+                if value & !((1u64 << 63) | 0xffff) != 0 {
+                    return Err(malformed("invalid ordinal import thunk bits"));
+                }
+                summary.ordinal += 1;
+            } else {
+                let symbol_rva =
+                    u32::try_from(value).map_err(|_| malformed("import symbol RVA width"))?;
+                let source = raw_offset(&sections, symbol_rva, 2, file_size, info.image_size)?;
+                let mut hint = [0u8; 2];
+                read_at(
+                    reader,
+                    file_size,
+                    source,
+                    &mut hint,
+                    "import hint truncated",
+                )?;
+                let name_rva = symbol_rva
+                    .checked_add(2)
+                    .ok_or_else(|| malformed("import symbol name RVA overflow"))?;
+                valid_symbol_name(reader, file_size, info.image_size, &sections, name_rva)?;
+                summary.named += 1;
+            }
+        }
+        if !terminated {
+            return Err(malformed("unterminated import thunk table"));
+        }
+    }
+    Ok(summary)
+}
