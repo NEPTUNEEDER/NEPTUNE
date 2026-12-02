@@ -67,7 +67,9 @@ function Assert-NativeCi([string]$Workflow) {
         '(?m)^      - name: R234 fixed Win64 synthetic IAT callback differential$',
         '(?m)^          \$bridgeResults = @\(& cargo\.exe test --locked --offline --test import_bridge -- --nocapture --test-threads=1\)$',
         '(?m)^      - name: R235 bounded host work budget differential$',
-        '(?m)^          \$budgetResults = @\(& cargo\.exe test --locked --offline --test work_budget -- --nocapture --test-threads=1\)$'
+        '(?m)^          \$budgetResults = @\(& cargo\.exe test --locked --offline --test work_budget -- --nocapture --test-threads=1\)$',
+        '(?m)^      - name: R236 native DXGI budget ABI selftest$',
+        '(?m)^          \$observedDxgi = @\(& pwsh -NoProfile -NonInteractive -File \./tests/r236-dxgi-budget\.ps1 -RepoRoot \$env:GITHUB_WORKSPACE\)$'
     )
     foreach ($pattern in $required) {
         if ($nativeJob.Value -cnotmatch $pattern) { throw ('R211_NATIVE_CI_INCOMPLETE ' + $pattern) }
@@ -89,6 +91,7 @@ function Assert-NativeCi([string]$Workflow) {
         @{ Name = 'R233 fixed synthetic PE entry differential'; Run = '          $mappedResults = @(& cargo.exe test --locked --offline --test mapped_entry -- --nocapture --test-threads=1)' }
         @{ Name = 'R234 fixed Win64 synthetic IAT callback differential'; Run = '          $bridgeResults = @(& cargo.exe test --locked --offline --test import_bridge -- --nocapture --test-threads=1)' }
         @{ Name = 'R235 bounded host work budget differential'; Run = '          $budgetResults = @(& cargo.exe test --locked --offline --test work_budget -- --nocapture --test-threads=1)' }
+        @{ Name = 'R236 native DXGI budget ABI selftest'; Run = '          $observedDxgi = @(& pwsh -NoProfile -NonInteractive -File ./tests/r236-dxgi-budget.ps1 -RepoRoot $env:GITHUB_WORKSPACE)' }
     )) {
         $stepPattern = '(?ms)^      - name: ' + [regex]::Escape($gate.Name) + '\n.*?(?=^      - name:|\z)'
         $step = [regex]::Match($nativeJob.Value, $stepPattern)
@@ -168,6 +171,11 @@ if ($SelfTest) {
         '        run: |'
         '          $ErrorActionPreference = ''Stop'''
         '          $budgetResults = @(& cargo.exe test --locked --offline --test work_budget -- --nocapture --test-threads=1)'
+        '      - name: R236 native DXGI budget ABI selftest'
+        '        shell: pwsh'
+        '        run: |'
+        '          $ErrorActionPreference = ''Stop'''
+        '          $observedDxgi = @(& pwsh -NoProfile -NonInteractive -File ./tests/r236-dxgi-budget.ps1 -RepoRoot $env:GITHUB_WORKSPACE)'
     ) -join [Environment]::NewLine
     Assert-NativeCi $nativeFixture
     foreach ($drop in @('    needs: publication-policy', '      - name: Native Rust regression tests', '      - name: Cross-format Git blob SHA-1 and SHA-256', '      - name: R228 bounded native import scan', '      - name: Native executable positive and negative', '      - name: R222 native Windows import TLS differential', '          $observed = @(& $script -RepoRoot $env:GITHUB_WORKSPACE)', '      - name: R230 native x64 machine code differential', '          $entryResults = @(& cargo.exe test --locked --offline --test native_entry -- --nocapture --test-threads=1)', '      - name: R233 fixed synthetic PE entry differential', '          $mappedResults = @(& cargo.exe test --locked --offline --test mapped_entry -- --nocapture --test-threads=1)', '      - name: R234 fixed Win64 synthetic IAT callback differential', '          $bridgeResults = @(& cargo.exe test --locked --offline --test import_bridge -- --nocapture --test-threads=1)', '      - name: R235 bounded host work budget differential', '          $budgetResults = @(& cargo.exe test --locked --offline --test work_budget -- --nocapture --test-threads=1)')) {
@@ -226,6 +234,21 @@ if ($SelfTest) {
         if (-not $caught) { throw ('R235_WRONG_STEP_COMMAND_ACCEPTED ' + $command) }
     }
     Write-Output 'R235_CROSS_STEP_COMMAND_MUTANTS_REJECTED cases=5'
+    # R236 refuses a missing native DXGI step, missing exact invocation
+    # and a command displaced into an unrelated CI step.
+    $r236Command = '          $observedDxgi = @(& pwsh -NoProfile -NonInteractive -File ./tests/r236-dxgi-budget.ps1 -RepoRoot $env:GITHUB_WORKSPACE)'
+    foreach ($drop in @('      - name: R236 native DXGI budget ABI selftest', $r236Command)) {
+        $mutant = $nativeFixture.Replace($drop, '')
+        $caught = $false
+        try { Assert-NativeCi $mutant } catch { $caught = $true }
+        if (-not $caught) { throw ('R236_MISSING_NATIVE_GATE_ACCEPTED ' + $drop) }
+    }
+    $misplaced = $nativeFixture.Replace($r236Command, '')
+    $misplaced = $misplaced.Replace('      - name: Rust format', ($r236Command + "`n      - name: Rust format"))
+    $caught = $false
+    try { Assert-NativeCi $misplaced } catch { $caught = $true }
+    if (-not $caught) { throw 'R236_MISPLACED_COMMAND_ACCEPTED' }
+    Write-Output 'R236_NATIVE_CI_CONTRACT_NEGATIVES_PASS cases=3'
     Write-Output 'R235_CI_BINDING_NEGATIVES_PASS cases=15'
     Write-Output 'R230_NATIVE_CI_CONTRACT_NEGATIVES_PASS cases=9'
     Write-Output 'R233_NATIVE_CI_CONTRACT_NEGATIVES_PASS cases=11'
