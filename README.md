@@ -12,6 +12,19 @@ GPU translation or gameplay.
 
 **development workspace, not a playable release.**
 
+**R297 owner admission runner integrity (2026-12-03, INTEGRATION):**
+An exact-main Windows x64 native build ran five owner-local metadata probes.
+Observed 68 import modules / 587 symbols / 5 reviewed / 582 unresolved,
+first gap module 1 thunk 4; guest ABI/bindings/execution remain zero.
+The original R288 admission runner could change during its probes and still
+print PASS. R297 synthetic test-first RED observed a false success
+(`R297_MUTATED_RUNNER_ACCEPTED exit=0`). The fix rehashes the runner
+after the final probe, before PASS; Windows GREEN confirmed both title-
+mutation and runner-mutation negatives plus the real read-only title gate.
+No arbitrary title code executed. Hosted exact-head CI remains the merge
+gate. Boot BLOCKED; gameplay, FPS and title soak NOT TESTED, ETA UNKNOWN.
+[Raw scope, exact commands, limits and rollback](docs/R297-OWNER-RUNNER-INTEGRITY.md).
+
 **R296 exact HANDLE-to-PID import contract (2026-12-03, INTEGRATION):**
 The existing R290 original synthetic Win64 IAT already calls
 GetCurrentProcess() -> HANDLE and GetProcessId(HANDLE) -> DWORD through
