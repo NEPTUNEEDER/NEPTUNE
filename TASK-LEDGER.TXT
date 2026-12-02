@@ -1,5 +1,21 @@
 NEPTUNE TASK LEDGER
 
+Revision ID: R299-PARSED-BIND-BYTE-IDENTITY
+Classification: INTEGRATION / original read-only evidence verifier
+Base main: e5778af9ce161a8a12561a312bc70e7bf8dbd561a731df30d02ff1b38a4ca104
+Defect: pre/post disk hash did not pin bytes actually parsed
+Test-first RED commit d67acb4, owner WinPS5.1 exit1 (helper missing)
+Fix commit 0a37395, exact in-memory SHA256 required
+GREEN owner exit0: two new negatives, six inherited negatives, positive
+Owner private transcript exit0: 5 images, 134 HLE, 718 host, 72 title, 0 missing
+Owner native title bind-only replay exit0, runner/title hashes unchanged
+DEADBYTE process-session launch root authorization denied; no workaround
+Guest executed 0; gameplay/FPS/title soak NOT TESTED, boot BLOCKED
+GitHub exact-final-head publication-policy/windows-native CI required
+Evidence: docs/R299-PARSED-BIND-BYTE-IDENTITY.md
+Rollback: revert resulting R299 squash and rerun CI; preserve R50, GAME, ref, dev
+----------------------------------------
+
 Revision ID: R297-OWNER-RUNNER-POSTHASH
 Classification: INTEGRATION / fail-closed original PowerShell
 Source baseline: 4d96dc765d2963b5f5d782cfc7574f48be64f75cc74f45d489aceb752a056773
