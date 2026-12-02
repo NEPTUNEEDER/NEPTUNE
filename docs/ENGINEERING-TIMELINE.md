@@ -3,6 +3,22 @@
 Snapshot: 2026-12-02. Destination: NEPTUNEEDER/NEPTUNE. Default branch: main.
 Calendar deadline: UNKNOWN.
 
+R271 (2026-12-02) original source-keyed DXIL precompilation:
+the R259 Windows compute fixture now consumes a bounded cache keyed
+by HLSL SHA-256, installed Windows SDK DXC SHA-256, cs_6_0 and main.
+Owner Win64 cache HIT/MISS 2 PASS, corrupt blob/digest and source
+mutation 3 PASS, invalid/missing/oversized/outside-TEMP 4 rejected.
+Both cold and warm RTX 4060 D3D12 compute runs matched 256-word
+scalar oracle and released original owned scratch. Full Rust suite
+219 PASS, 0 FAIL, 5 ignored; build/fmt/Clippy PASS, required CI
+source-policy 9 mutation negatives PASS. This does NOT persist a GPU
+PSO or support title shaders. GAME read-only probe: KERNEL32 host
+export present, guest ABI/bound/executed 0; run-verified exit2;
+GAME SHA-256 unchanged. Title boot/release BLOCKED; gameplay/FPS/title
+long soak NOT TESTED. [R271 raw receipt and rollback](R271-DXIL-PRECOMPILE-CACHE.md).
+Calendar ETA stays UNKNOWN until actual title admission and measured
+frame stream exist.
+
 R270 (2026-12-02) owner RTX 4060 synthetic GPU evidence readback.
 After R269's parser fix, R240 native D3D12 -ProbeHardware exit0:
 adapter 10de:2882, 4 x 4096-byte buffer copies, 16384 bytes total,

@@ -12,6 +12,18 @@ GPU translation or gameplay.
 
 **development workspace, not a playable release.**
 
+**R271 synthetic shader precompilation (2026-12-02, EXPERIMENTAL):**
+the original R259 Windows SDK DXC cs_6_0 fixture now compiles DXIL
+once into a bounded source/compiler-hash keyed TEMP cache. Repeated
+runs reuse validated DXIL rather than compiling HLSL each time.
+Owner tests: HIT/MISS 2/2, invalidations 3/3, malformed/path negatives
+4/4, native GPU 256/256 readback words on RTX 4060 for both cold and
+warm runs. Full Rust 219 PASS, 0 FAIL, 5 ignored. CI source-policy
+rejects 9 native gate mutations. No NVIDIA binaries or GAME bytes
+included; no title shader ISA lifting or PSO caching yet. **Title boot
+BLOCKED, gameplay/FPS/title soak NOT TESTED, ETA UNKNOWN.**
+[Commands, hashes and scope](docs/R271-DXIL-PRECOMPILE-CACHE.md).
+
 **R269 synthetic owned Win64 thread IAT (2026-12-02, EXPERIMENTAL):**
 reuses the original R268 38-byte six-argument x86-64 PE caller and
 R266 owned CreateThread lifetime, without importing GPL code or guest
