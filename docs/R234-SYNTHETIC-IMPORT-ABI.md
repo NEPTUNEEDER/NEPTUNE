@@ -105,9 +105,17 @@ cargo build --locked --offline
 pwsh -NoProfile -NonInteractive -File ./tests/r222-native-loader.ps1 -RepoRoot .
 ```
 
-Owner full-run verification / exact PR SHA and exact postmerge main SHA
-must be recorded as separate receipts. A test's exit 0 is not a game
-frame or a runtime release.
+## Exact source-bound integration receipts
+
+- Physical owner Windows exact reconciled feature HEAD `7bc59eb2222074aaf495fb821669d82a1fc3f48dab4721f1586b70ac3a57fe70`: strict offline Clippy, Rustfmt, full Rust tests, native build, R211 publication policy, R214 identity, R217 Git dual SHA1/SHA256 canonical oracle, six dedicated R234 native tests and separate R222 MSVC Win32 loader/TLS tests 2/2 completed with exit 0. The ordinary cargo test ignores only the 2 R222 fixtures and these were explicitly exercised by the standalone native differential. R50 SHA-256 readback preserved `FC3C8F9BE91BC81140C60ED1023698FB21843947997DBD1E0471B86E3B119F0A`.
+- PR #36 exact-head GitHub Actions: https://github.com/NEPTUNEEDER/NEPTUNE/actions/runs/46790855319 — both `publication-policy` and `windows-native` SUCCESS on `7bc59eb2222074aaf495fb821669d82a1fc3f48dab4721f1586b70ac3a57fe70`; decoded raw logs confirm R231_PR_MERGE_SOURCE_BINDING_PASS (PR source SHA bound to merge second parent), R214_CI_IDENTITY_PASS, R222_REAL_WINDOWS_LOADER_DIFFERENTIAL_PASS, R230_REAL_WIN64_MACHINE_CODE_PASS, R233_REAL_FIXED_PE_ENTRY_CI_PASS, R234_REAL_WIN64_SYNTHETIC_IMPORT_CI_PASS, 13 native CI contract negatives and all six R234 functional markers.
+- Squash-merged default `main` commit: `adf3e66c951dbec0025465301bc26bf31ffca6e4bc87572c813a549fa3f9b440`; source branch was merged only after exact expected HEAD, unchanged main base, mergeability, and both PR CI jobs were independently checked.
+- **Separate post-merge main run**: https://github.com/NEPTUNEEDER/NEPTUNE/actions/runs/46791186513 — both jobs completed SUCCESS on exact merged main SHA. Decoded raw logs confirmed R214/R231 negative controls, R217, R222, R228, R230, R233, and all R234 positives and negatives. No required witness was missing.
+- Owner-local private GAME `D:\Projects\NEPTUNE\GAME\GTA6.Xbox.v1.0.2.1\game_scarlett_master.exe` was inspected **read-only** with native `neptune-pe.exe`. Observed file size 120181760 bytes; AMD64 PE32+; image_size 184995840; 68 load-time import module rows and declared count 68; before/after private-file SHA-256 equality. Inspector SHA-256 `6857160C438691524C7CCD4565C6DD85889D8F28474F81FF5088B3D328F4F836`. **No title entrypoint or game code executed**, no private module strings published.
+- D: allocated-volume free bytes increased from 7,958,794,240 to 8,168,931,328 after strictly scoped deletion of two explicitly inspected, clean, ignored, untracked, generated Cargo `target` caches belonging to R231/R233 investigation worktrees (delta 210,137,088 bytes). No source, history, R50, GAME, dirty legacy `dev` or `github-workspace` was deleted.
+- Third-party Victory Diagnostics and Mr Hydrate reference bundles were inventoried read-only. Third-party diagnostics executable was not run because it requests Administrator and no native title-rendering process exists to bind a per-PID PresentMon capture. Reference screenshots and notes are not an authorized gameplay or GPU receipt.
+
+Classification: R234 synthetic Win64 IAT callback PASS. General title loader, Microsoft/Xbox service parity, graphics, gameplay/FPS, frame graph, HUD and long soak NOT TESTED. Inherited source redistribution and production release BLOCKED. Completion ETA UNKNOWN.
 
 ## Boundaries / rollback
 
