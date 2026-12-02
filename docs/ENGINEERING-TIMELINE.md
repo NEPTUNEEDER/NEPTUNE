@@ -3,6 +3,18 @@
 Snapshot: 2026-12-03. Destination: NEPTUNEEDER/NEPTUNE. Default branch: main.
 Calendar deadline: UNKNOWN. No gameplay ETA is supported by current evidence.
 
+R291 (2026-12-03): reconciled R289 native CLI SHA-256 admission with
+R288 owner title evidence and the separate GetCurrentProcess metadata.
+Windows exact committed merge `6d0890a` passed source policy, Rustfmt,
+strict Clippy, 241 Rust tests with 0 failed and 5 ignored, original
+R288 negative, native build, RTX 4060 synthetic DXIL probe, GAME
+read-only preflight and wrong-CLI-digest refusal. `run-verified` returned
+exit 2; original GAME SHA-256 unchanged. GitHub PR #151 exact HEAD
+`b11f38e` had `publication-policy` and `windows-native` SUCCESS in
+run `46959627629`. Squash main `5d71c1ff` confirmed by GitHub readback.
+A post-merge main push run requires separate confirmation. No actual
+title entry, gameplay, real FPS or title long-session soak was proven.
+
 R288 (2026-12-03): owner-local source-pinned title metadata admission.
 Fresh Windows positive script exit 0 with five bounded probes and unchanged
 title SHA-256; wrong runner SHA, missing title and reused evidence path
