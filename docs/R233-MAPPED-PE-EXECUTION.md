@@ -70,7 +70,7 @@ pwsh -NoProfile -NonInteractive -File ./tests/source-policy.ps1 -RepoRoot .
 pwsh -NoProfile -NonInteractive -File ./tests/r222-native-loader.ps1 -RepoRoot .
 ```
 
-Last command and exact-final-commit GitHub PR/main CI must be observed separately before any PASS claim about R222 or integration in this revision.
+Final owner-local exact revision bc99b88723a76a94e804025087fe62376d630ef0f415519ce5a3cde455fae90d: all listed commands including the separate R222 MSVC native DLL/LoadLibraryExW differential returned success. R222 two explicitly enabled native tests 2/2 PASS with callback-order mutant, missing DLL and missing export negatives; owned scratch cleaned. Full ordinary Rust 91/91 nonignored PASS and 2 R222 fixture tests ignored only in the *ordinary* cargo run. R50 executable SHA-256 observed unchanged FC3C8F9BE91BC81140C60ED1023698FB21843947997DBD1E0471B86E3B119F0A.
 
 ## Risk, provenance and rollback
 
@@ -79,5 +79,12 @@ The only executable leaf is original independently authored synthetic code. The 
 R50, owner legacy `dev` and `github-workspace` remain unmodified. Inherited source/history licensing is unresolved; do not migrate or publish that code until authority and provenance are proven.
 
 Rollback before merge: discard only this owned investigation branch. After merge: reviewed revert of the R233 implementation/CI squash commit followed by exact-source Windows regression; preserve the old R230 probe and all known-good R50 material. No force push.
+
+## Source-bound GitHub integration witnesses
+
+- PR #34 exact-head GitHub Actions: https://github.com/NEPTUNEEDER/NEPTUNE/actions/runs/46787112315. Source SHA-256 bc99b88723a76a94e804025087fe62376d630ef0f415519ce5a3cde455fae90d. publication-policy SUCCESS; windows-native SUCCESS. Decoded raw logs include R214_CI_IDENTITY_PASS, R233_NATIVE_CI_CONTRACT_NEGATIVES_PASS cases=11, R233_REAL_FIXED_PE_ENTRY_CI_PASS, R233_MAPPED_PE_NATIVE_ABI_PASS cases=4, four negative markers, R222_REAL_WINDOWS_LOADER_DIFFERENTIAL_PASS, R228_BOUNDED_IMPORT_SCAN_CI_PASS, R230_REAL_WIN64_MACHINE_CODE_PASS, R216_NATIVE_EXE_SMOKE_PASS.
+- Squash merged main: 56a8bd7775716f3808b23c81194875f3f964c77a54dcabf3201890c2e0717259.
+- Independent post-merge main Actions: https://github.com/NEPTUNEEDER/NEPTUNE/actions/runs/46787417222. The same two jobs completed SUCCESS on **exact merged main** SHA; decoded raw R233, R222, R228, R230, Git identity and source policy markers verified independently. These are physical Windows runners executing independently authored synthetic fixture bytes, not game code.
+- Owner-local private GAME was scanned with the exact R233 native `neptune-pe.exe`: Windows executable `neptune-pe 0.1.0`, PE32+ header check exit 0, image-size metadata 184995840 bytes, load-time import metadata count 68 with 68 rows, file hash unchanged before/after; no title code or module list published. Read-only command wrapper initially failed at an incorrect PowerShell -join expression after the header scan; it was corrected and rerun with all checks passing. This is **not** an actual title execution receipt.
 
 ETA: UNKNOWN. Synthetic PE native execution is not gameplay and does not prove GPU, frame generation, F1 HUD, or long-soak stability.
