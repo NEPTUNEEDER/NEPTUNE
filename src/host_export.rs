@@ -95,3 +95,31 @@ pub fn probe_host_export(
         module_released: true,
     })
 }
+
+/// Run only the byte-verified R250 synthetic PE32+ caller through the real
+/// pinned Win32 GetCurrentProcessId export. It is NOT an Xbox host service.
+/// Unknown guest bytes are rejected before any native export lookup.
+pub fn run_verified_win32_import_pe(
+    source: &[u8],
+) -> io::Result<crate::native_entry::SyntheticImportObservation> {
+    if !crate::native_entry::r250_win32_image_matches(source) {
+        return Err(io::Error::new(
+            io::ErrorKind::PermissionDenied,
+            "R250_UNREVIEWED_IMPORT_NO_EXECUTION",
+        ));
+    }
+    let pin = PinnedModule::acquire()?;
+    // SAFETY: an exact allowlisted NUL name in an already pinned module.
+    let address = unsafe { GetProcAddress(pin.0, EXPORT.as_ptr()) };
+    if address.is_null() {
+        return Err(io::Error::last_os_error());
+    }
+    // Keep the module pinned for the entire indirect machine-code call.
+    // No function-pointer cast to an inferred Xbox or guest signature.
+    let observation = crate::native_entry::run_verified_synthetic_win32_import_pe(source, address)?;
+    pin.release()?;
+    if observation.value != std::process::id() {
+        return Err(io::Error::other("R250_WIN32_IAT_PID_MISMATCH"));
+    }
+    Ok(observation)
+}

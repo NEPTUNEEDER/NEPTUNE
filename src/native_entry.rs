@@ -345,6 +345,20 @@ fn r249_fixed_ordinal_source() -> [u8; 0x600] {
     b
 }
 
+// R250: independent original PE metadata for one real Win32 no-argument API.
+// Executable bytes remain the fixed R234 21-byte Win64 indirect caller.
+fn r250_fixed_win32_source() -> [u8; 0x600] {
+    let mut b = r234_fixed_source();
+    b[0x490..0x4a1].fill(0);
+    b[0x490..0x49d].copy_from_slice(b"KERNEL32.DLL\0");
+    b[0x4d2..0x4e6].copy_from_slice(b"GetCurrentProcessId\0");
+    b
+}
+
+pub(crate) fn r250_win32_image_matches(source: &[u8]) -> bool {
+    source == r250_fixed_win32_source()
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct SyntheticImportObservation {
     pub value: u32,
@@ -370,7 +384,7 @@ pub fn run_verified_synthetic_import_pe(
     a: u32,
     b: u32,
 ) -> io::Result<SyntheticImportObservation> {
-    run_fixed_synthetic_import_pe(source, a, b, false)
+    run_fixed_synthetic_import_pe(source, a, b, FixedImport::OriginalSub)
 }
 
 /// Bind only the exact synthetic PE import-by-ordinal #77 to our typed
@@ -380,19 +394,44 @@ pub fn run_verified_synthetic_ordinal_import_pe(
     a: u32,
     b: u32,
 ) -> io::Result<SyntheticImportObservation> {
-    run_fixed_synthetic_import_pe(source, a, b, true)
+    run_fixed_synthetic_import_pe(source, a, b, FixedImport::OriginalOrdinal77)
+}
+
+#[derive(Clone, Copy)]
+enum FixedImport {
+    OriginalSub,
+    OriginalOrdinal77,
+    // Caller owns the strong kernel32 reference for the complete nested call.
+    Win32ProcessId(usize),
+}
+
+/// The only external host pointer accepted is a fixed, already resolved
+/// GetCurrentProcessId export. The caller keeps its module reference live.
+pub(crate) fn run_verified_synthetic_win32_import_pe(
+    source: &[u8],
+    host_pointer: *const c_void,
+) -> io::Result<SyntheticImportObservation> {
+    if host_pointer.is_null() {
+        return Err(io::Error::other("R250_NULL_HOST_EXPORT_NO_EXECUTION"));
+    }
+    run_fixed_synthetic_import_pe(
+        source,
+        0,
+        0,
+        FixedImport::Win32ProcessId(host_pointer as usize),
+    )
 }
 
 fn run_fixed_synthetic_import_pe(
     source: &[u8],
     a: u32,
     b: u32,
-    ordinal: bool,
+    service: FixedImport,
 ) -> io::Result<SyntheticImportObservation> {
-    let expected = if ordinal {
-        r249_fixed_ordinal_source()
-    } else {
-        r234_fixed_source()
+    let expected = match service {
+        FixedImport::OriginalSub => r234_fixed_source(),
+        FixedImport::OriginalOrdinal77 => r249_fixed_ordinal_source(),
+        FixedImport::Win32ProcessId(_) => r250_fixed_win32_source(),
     };
     if source != expected {
         return Err(io::Error::other("R249_NOT_EXACT_REGISTERED_IMPORT_IMAGE"));
@@ -412,23 +451,32 @@ fn run_fixed_synthetic_import_pe(
         source.len() as u64,
     )
     .map_err(|_| io::Error::other("R234_IMPORT_DESCRIPTOR_REJECTED"))?;
-    if imports.len() != 1 || imports[0] != "NEPTUNE_HOST.DLL" {
-        return Err(io::Error::other("R234_IMPORT_NAME_REJECTED"));
+    let expected_module = match service {
+        FixedImport::Win32ProcessId(_) => "KERNEL32.DLL",
+        FixedImport::OriginalSub | FixedImport::OriginalOrdinal77 => "NEPTUNE_HOST.DLL",
+    };
+    if imports.len() != 1 || imports[0] != expected_module {
+        return Err(io::Error::other("R250_IMPORT_NAME_REJECTED"));
     }
-    if ordinal {
-        // Use the real bounded PE symbol walker before executable mapping.
-        let symbols = crate::import_scan::scan_import_symbols(
-            &mut std::io::Cursor::new(source),
-            source.len() as u64,
-        )
-        .map_err(|_| io::Error::other("R249_ORDINAL_SYMBOL_SCAN_REJECTED"))?;
-        if symbols.modules != 1 || symbols.named != 0 || symbols.ordinal != 1 {
-            return Err(io::Error::other("R249_ORDINAL_IMPORT_COUNT_MISMATCH"));
-        }
+    // Verify actual import thunk metadata before any code is made executable.
+    let symbols = crate::import_scan::scan_import_symbols(
+        &mut std::io::Cursor::new(source),
+        source.len() as u64,
+    )
+    .map_err(|_| io::Error::other("R250_IMPORT_SYMBOL_SCAN_REJECTED"))?;
+    let (named, ordinal) = match service {
+        FixedImport::OriginalOrdinal77 => (0, 1),
+        FixedImport::OriginalSub | FixedImport::Win32ProcessId(_) => (1, 0),
+    };
+    if symbols.modules != 1 || symbols.named != named || symbols.ordinal != ordinal {
+        return Err(io::Error::other("R250_IMPORT_SYMBOL_COUNT_MISMATCH"));
     }
     let mapped = crate::image_map::map_synthetic(source, info.image_base)
         .map_err(|_| io::Error::other("R234_IMAGE_MAPPING_REJECTED"))?;
-    let original_thunk = if ordinal { R249_ORDINAL_77 } else { 0x20d0 };
+    let original_thunk = match service {
+        FixedImport::OriginalOrdinal77 => R249_ORDINAL_77,
+        FixedImport::OriginalSub | FixedImport::Win32ProcessId(_) => 0x20d0,
+    };
     if mapped.dir64_fixups != 0
         || mapped.bytes.get(0x1000..0x1000 + IMPORT_CALL_CODE.len())
             != Some(IMPORT_CALL_CODE.as_slice())
@@ -449,10 +497,10 @@ fn run_fixed_synthetic_import_pe(
     }
     // SAFETY: first page is RW and large enough for this fixed 21-byte caller.
     unsafe { ptr::copy_nonoverlapping(IMPORT_CALL_CODE.as_ptr(), code, IMPORT_CALL_CODE.len()) };
-    let host_pointer = if ordinal {
-        original_host_ordinal77 as *const () as usize
-    } else {
-        original_host_sub_u32 as *const () as usize
+    let host_pointer = match service {
+        FixedImport::OriginalOrdinal77 => original_host_ordinal77 as *const () as usize,
+        FixedImport::OriginalSub => original_host_sub_u32 as *const () as usize,
+        FixedImport::Win32ProcessId(pointer) => pointer,
     };
     // SAFETY: the second page is owned, committed RW, and usize is 8 bytes on Win64.
     unsafe { ptr::write(data.cast::<usize>(), host_pointer) };
