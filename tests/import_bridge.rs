@@ -1647,3 +1647,92 @@ fn r259_api_set_native_serial_parallel_page_and_unwind_lifetimes() {
     });
     println!("R259_APISET_LIFETIMES_PASS serial=256 parallel=256");
 }
+
+// Independent byte specification for the R290 HANDLE(void) -> DWORD(HANDLE)
+// Win64 caller. Source is original synthetic PE32+, not a title extract.
+const R290_PROCESS_HANDLE_CALL: [u8; 36] = [
+    0x4c, 0x8d, 0x1d, 0xf9, 0x0f, 0, 0, 0x49, 0x8b, 0x03, 0x48, 0x83, 0xec, 0x28, 0xff, 0xd0, 0x48,
+    0x89, 0xc1, 0x4c, 0x8d, 0x1d, 0xee, 0x0f, 0, 0, 0x49, 0x8b, 0x03, 0xff, 0xd0, 0x48, 0x83, 0xc4,
+    0x28, 0xc3,
+];
+
+fn r290_process_handle_pe() -> Vec<u8> {
+    let mut pe = r259_api_set_two_win32_pe();
+    pe[0x200..0x200 + R290_PROCESS_HANDLE_CALL.len()].copy_from_slice(&R290_PROCESS_HANDLE_CALL);
+    pe[0x4d2..0x4e6].fill(0);
+    pe[0x4d2..0x4e4].copy_from_slice(b"GetCurrentProcess\0");
+    pe[0x4f2..0x505].fill(0);
+    pe[0x4f2..0x4ff].copy_from_slice(b"GetProcessId\0");
+    pe
+}
+
+#[test]
+fn r290_native_process_handle_roundtrip_preserves_wx_unwind_and_source() {
+    let source = r290_process_handle_pe();
+    let original = source.clone();
+    let call = neptune_pe::host_export::run_verified_process_handle_roundtrip_pe(&source)
+        .expect("R290 native HANDLE -> DWORD roundtrip");
+    assert_eq!(call.value, std::process::id());
+    assert_eq!(call.bound_slots, 2);
+    assert!(call.bound_iat_nonzero);
+    assert_eq!(call.code_before, PAGE_READWRITE);
+    assert_eq!(call.code_after, PAGE_EXECUTE_READ);
+    assert_eq!(call.data_after, PAGE_READWRITE);
+    assert!(call.unwind_registered && call.unwind_removed);
+    assert!(call.virtual_unwind_prolog && call.virtual_unwind_body && call.virtual_unwind_epilog);
+    assert!(call.released);
+    assert_eq!(source, original);
+    println!(
+        "R290_NATIVE_PROCESS_HANDLE_ROUNDTRIP_PASS pid={}",
+        call.value
+    );
+}
+
+#[test]
+fn r290_process_handle_mutants_fail_closed() {
+    let exact = r290_process_handle_pe();
+    for (name, offset) in [
+        ("call", 0x210),
+        ("first_name", 0x4d2),
+        ("second_name", 0x4f2),
+        ("module", 0x520),
+    ] {
+        let mut mutant = exact.clone();
+        mutant[offset] ^= 1;
+        let error = neptune_pe::host_export::run_verified_process_handle_roundtrip_pe(&mutant)
+            .expect_err("R290 unregistered image reached native execution");
+        assert_eq!(error.kind(), std::io::ErrorKind::PermissionDenied, "{name}");
+    }
+    let mut oversized = exact;
+    oversized.push(0);
+    let error = neptune_pe::host_export::run_verified_process_handle_roundtrip_pe(&oversized)
+        .expect_err("R290 oversized image reached native execution");
+    assert_eq!(error.kind(), std::io::ErrorKind::PermissionDenied);
+    println!("R290_PROCESS_HANDLE_NEGATIVES_PASS mutants=5");
+}
+
+#[test]
+fn r290_process_handle_serial_and_parallel_lifetimes() {
+    let source = r290_process_handle_pe();
+    for _ in 0..128 {
+        let call =
+            neptune_pe::host_export::run_verified_process_handle_roundtrip_pe(&source).unwrap();
+        assert_eq!(call.value, std::process::id());
+        assert!(call.released && call.unwind_removed);
+    }
+    std::thread::scope(|scope| {
+        for _ in 0..4 {
+            let source = &source;
+            scope.spawn(move || {
+                for _ in 0..32 {
+                    let call =
+                        neptune_pe::host_export::run_verified_process_handle_roundtrip_pe(source)
+                            .unwrap();
+                    assert_eq!(call.value, std::process::id());
+                    assert!(call.released && call.unwind_removed);
+                }
+            });
+        }
+    });
+    println!("R290_PROCESS_HANDLE_LIFETIMES_PASS serial=128 parallel=128");
+}
