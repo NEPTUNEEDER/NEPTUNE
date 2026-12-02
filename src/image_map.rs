@@ -1,7 +1,14 @@
 //! R220: bounded offline PE32+ image mapping for synthetic fixtures only.
 //! No executable memory, imports, TLS callbacks, threads, or entry-point calls.
-use crate::{PeError, inspect};
-use std::{collections::BTreeSet, fmt};
+use crate::{
+    PeError, inspect,
+    reader::{InspectError, inspect_reader, read_at},
+};
+use std::{
+    collections::BTreeSet,
+    fmt,
+    io::{Read, Seek},
+};
 
 pub const MAX_SYNTHETIC_IMAGE: usize = 16 * 1024 * 1024;
 
@@ -247,5 +254,159 @@ pub fn map_synthetic(input: &[u8], mapped_base: u64) -> Result<SyntheticImage, M
         mapped_base,
         entry_rva: pe.entry_rva,
         dir64_fixups: fixups,
+    })
+}
+
+// R262: metadata-only sparse virtual image plan. Unlike map_synthetic,
+// this never copies sections, allocates SizeOfImage, applies relocations,
+// changes page protection or executes guest bytes. A plan is not admission.
+pub const MAX_SPARSE_SECTIONS: usize = 256;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct SparseSection {
+    pub virtual_rva: u32,
+    pub virtual_bytes: u32,
+    pub raw_offset: u32,
+    pub raw_bytes: u32,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SparseImagePlan {
+    pub image_bytes: u32,
+    pub header_bytes: u32,
+    pub entry_rva: u32,
+    pub raw_section_bytes: u64,
+    pub zero_or_gap_bytes: u64,
+    pub sections: Vec<SparseSection>,
+}
+
+fn layout_invalid(reason: &'static str) -> InspectError {
+    InspectError::Format(PeError::Malformed(reason))
+}
+fn layout_dword(header: &[u8], at: usize) -> Result<u32, InspectError> {
+    let bytes: [u8; 4] = header
+        .get(
+            at..at
+                .checked_add(4)
+                .ok_or_else(|| layout_invalid("layout offset overflow"))?,
+        )
+        .ok_or_else(|| layout_invalid("layout field bounds"))?
+        .try_into()
+        .map_err(|_| layout_invalid("layout field width"))?;
+    Ok(u32::from_le_bytes(bytes))
+}
+fn layout_word(header: &[u8], at: usize) -> Result<u16, InspectError> {
+    let bytes: [u8; 2] = header
+        .get(
+            at..at
+                .checked_add(2)
+                .ok_or_else(|| layout_invalid("layout offset overflow"))?,
+        )
+        .ok_or_else(|| layout_invalid("layout field bounds"))?
+        .try_into()
+        .map_err(|_| layout_invalid("layout field width"))?;
+    Ok(u16::from_le_bytes(bytes))
+}
+
+/// Validate bounded PE32+ section geometry on an arbitrarily large seekable
+/// input. Reads at most twice the <=1 MiB header prefix; no raw section data.
+/// Does not prove relocations/imports/TLS/entry ABI or allow execution.
+pub fn plan_read_only_image_layout<R: Read + Seek>(
+    reader: &mut R,
+    file_size: u64,
+) -> Result<SparseImagePlan, InspectError> {
+    let pe = inspect_reader(reader, file_size)?;
+    if usize::from(pe.section_count) > MAX_SPARSE_SECTIONS {
+        return Err(layout_invalid("sparse section count limit"));
+    }
+    let mut header = vec![0u8; pe.headers_size as usize];
+    read_at(reader, file_size, 0, &mut header, "sparse header truncated")?;
+    let nt = layout_dword(&header, 0x3c)? as usize;
+    let optional = nt
+        .checked_add(24)
+        .ok_or_else(|| layout_invalid("layout offset overflow"))?;
+    let opt_size = usize::from(layout_word(&header, nt + 20)?);
+    let table = optional
+        .checked_add(opt_size)
+        .ok_or_else(|| layout_invalid("layout offset overflow"))?;
+    let file_alignment = layout_dword(&header, optional + 36)?;
+    let section_alignment = layout_dword(&header, optional + 32)?;
+    if !file_alignment.is_power_of_two()
+        || !(512..=65536).contains(&file_alignment)
+        || !section_alignment.is_power_of_two()
+        || section_alignment < file_alignment
+    {
+        return Err(layout_invalid("unsupported section/file alignment"));
+    }
+    if pe.headers_size % file_alignment != 0 || pe.image_size % section_alignment != 0 {
+        return Err(layout_invalid("unaligned image/header size"));
+    }
+    let mut sections: Vec<SparseSection> = Vec::with_capacity(usize::from(pe.section_count));
+    let mut raw_bytes = 0u64;
+    for i in 0..usize::from(pe.section_count) {
+        let at = table
+            .checked_add(
+                i.checked_mul(40)
+                    .ok_or_else(|| layout_invalid("layout table overflow"))?,
+            )
+            .ok_or_else(|| layout_invalid("layout table overflow"))?;
+        let virtual_size = layout_dword(&header, at + 8)?;
+        let virtual_rva = layout_dword(&header, at + 12)?;
+        let raw_size = layout_dword(&header, at + 16)?;
+        let raw_offset = layout_dword(&header, at + 20)?;
+        let extent = virtual_size.max(raw_size);
+        if extent == 0 || virtual_rva < pe.headers_size || virtual_rva % section_alignment != 0 {
+            return Err(layout_invalid("invalid section layout"));
+        }
+        let virtual_end = virtual_rva
+            .checked_add(extent)
+            .ok_or_else(|| layout_invalid("range exceeds image"))?;
+        if virtual_end > pe.image_size {
+            return Err(layout_invalid("range exceeds image"));
+        }
+        if raw_size != 0 {
+            if raw_offset < pe.headers_size || raw_offset % file_alignment != 0 {
+                return Err(layout_invalid("unaligned raw section"));
+            }
+            let raw_end = u64::from(raw_offset) + u64::from(raw_size);
+            if raw_end > file_size {
+                return Err(layout_invalid("raw section past input"));
+            }
+        }
+        for old in &sections {
+            let old_end = old.virtual_rva + old.virtual_bytes;
+            if virtual_rva < old_end && old.virtual_rva < virtual_end {
+                return Err(layout_invalid("overlapping virtual sections"));
+            }
+            if raw_size != 0 && old.raw_bytes != 0 {
+                let raw_end = u64::from(raw_offset) + u64::from(raw_size);
+                let old_end = u64::from(old.raw_offset) + u64::from(old.raw_bytes);
+                if u64::from(raw_offset) < old_end && u64::from(old.raw_offset) < raw_end {
+                    return Err(layout_invalid("overlapping raw sections"));
+                }
+            }
+        }
+        raw_bytes = raw_bytes
+            .checked_add(u64::from(raw_size))
+            .ok_or_else(|| layout_invalid("raw byte count overflow"))?;
+        sections.push(SparseSection {
+            virtual_rva,
+            virtual_bytes: extent,
+            raw_offset,
+            raw_bytes: raw_size,
+        });
+    }
+    // The checked, disjoint virtual spans imply the raw aggregate fits.
+    let zero_or_gap_bytes = u64::from(pe.image_size)
+        .checked_sub(u64::from(pe.headers_size))
+        .and_then(|n| n.checked_sub(raw_bytes))
+        .ok_or_else(|| layout_invalid("virtual accounting overflow"))?;
+    Ok(SparseImagePlan {
+        image_bytes: pe.image_size,
+        header_bytes: pe.headers_size,
+        entry_rva: pe.entry_rva,
+        raw_section_bytes: raw_bytes,
+        zero_or_gap_bytes,
+        sections,
     })
 }
