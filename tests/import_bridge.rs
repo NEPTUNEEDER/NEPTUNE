@@ -1737,7 +1737,7 @@ fn r290_process_handle_serial_and_parallel_lifetimes() {
     println!("R290_PROCESS_HANDLE_LIFETIMES_PASS serial=128 parallel=128");
 }
 
- 
+
 // R293 regression: the earlier 21-byte caller checks its epilog at +16,
 // but the R251/R259/R290 two-call variants also reported epilog=true while
 // checking +16 (body) instead of their actual epilog at +36/+31.
@@ -1756,8 +1756,9 @@ fn r293_unwind_pc_matches_actual_machine_epilog() {
         .expect("R293 two Win32 imports unwind");
     let api_observed = neptune_pe::host_export::run_verified_two_apiset_win32_import_pe(&api_set)
         .expect("R293 public API-set imports unwind");
-    let handle_observed = neptune_pe::host_export::run_verified_process_handle_roundtrip_pe(&process_handle)
-        .expect("R293 Win64 HANDLE forwarding unwind");
+    let handle_observed =
+        neptune_pe::host_export::run_verified_process_handle_roundtrip_pe(&process_handle)
+            .expect("R293 Win64 HANDLE forwarding unwind");
 
     const EPILOG: &[u8] = &[0x48, 0x83, 0xc4, 0x28, 0xc3]; // add rsp,40; ret
     for (name, image, expected_offset, observation) in [
@@ -1768,7 +1769,8 @@ fn r293_unwind_pc_matches_actual_machine_epilog() {
     ] {
         let start = 0x200 + usize::from(expected_offset);
         assert_eq!(
-            &image[start..start + EPILOG.len()], EPILOG,
+            &image[start..start + EPILOG.len()],
+            EPILOG,
             "{name}: test oracle must point to actual executable epilog bytes"
         );
         assert!(observation.virtual_unwind_prolog, "{name}: prolog");
