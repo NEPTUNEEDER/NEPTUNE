@@ -23,6 +23,17 @@ intentional bypass mutants in source-policy selftests. No real guest
 service was bound. **GTA VI boot BLOCKED; gameplay/FPS/soak NOT TESTED.**
 [R268 exact native evidence](docs/R268-SIX-ARG-IAT.md).
 
+**R267 exact-main Windows verification (2026-12-02, INTEGRATION):**
+On original `main` `2033b24f` the owner ran 205 Rust tests (0 failed),
+Rustfmt, strict Clippy, offline build and both source-policy gates: PASS.
+Physical RTX 4060 synthetic D3D12 readback (4 x 4096 bytes) and DXIL
+compute (256 words) matched their scalar oracles. Owner `GAME` read-only
+API-set probe found the host KERNEL32 export but proved no guest ABI or
+binding. `run-verified` refused title execution (exit 2); the private input
+hash was unchanged. **Title boot/release BLOCKED, gameplay/FPS/title long
+soak NOT TESTED, completion date UNKNOWN.** This is not a playable port.
+[R267 commands, hashes and failure boundary](docs/R267-EXACT-MAIN-NATIVE-EVIDENCE.md).
+
 **R266 sparse PE raw-backed Win32 pages (2026-12-02, EXPERIMENTAL):**
 extends the existing R262 metadata plan and R264 private Windows
 virtual reservation. A source-bound original PE32+ fixture (1024 bytes)
