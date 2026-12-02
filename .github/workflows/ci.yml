@@ -436,6 +436,19 @@ jobs:
             if ($computeResults -cnotcontains $marker) { throw ('R259_NATIVE_MARKER_MISSING ' + $marker) }
           }
           Write-Output 'R259_NATIVE_DXIL_CI_PASS'
+      # R263: unbound public Win32 host export NAME presence on synthetic PE.
+      # Do not execute guest code, infer ABI or claim title boot from a hit.
+      - name: R263 bounded first-gap host export name differential
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $false
+          $hostProbe = @(& cargo.exe test --locked --offline --test import_contracts r263_ -- --nocapture --test-threads=1)
+          if ($LASTEXITCODE -ne 0 -or (($hostProbe -join [Environment]::NewLine) -notlike '*R263_PUBLIC_HOST_NAME_ONLY_PASS*') -or (($hostProbe -join [Environment]::NewLine) -notlike '*R263_WRONG_CASE_MODULE_ORDINAL_REJECTED cases=3*') -or (($hostProbe -join [Environment]::NewLine) -notlike '*R263_LATE_CORRUPT_IAT_NO_RECEIPT_PASS*')) {
+            throw 'R263_HOST_NAME_CI_FAILED'
+          }
+          $hostProbe | ForEach-Object { Write-Output $_ }
+          Write-Output 'R263_FIRST_GAP_HOST_NAME_CI_PASS'
       # R261: the original R240/R254 live DXGI fields are required by the
       # bounded offline GPU-fence receipt. Never run a game in hosted CI.
       - name: R261 bounded live DXGI telemetry differential
