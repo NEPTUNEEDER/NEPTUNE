@@ -10,7 +10,7 @@ use neptune_pe::{
 
 fn usage() {
     println!(
-        "neptune-pe 0.1.0\nusage: neptune-pe inspect <path>\n       neptune-pe imports <path>\n       neptune-pe layout <path> (read-only sparse PE image metadata)\n       neptune-pe run-verified <path> (reviewed synthetic PE only)\n       neptune-pe run-import-verified <path> <a> <b> (reviewed synthetic IAT only)\n       neptune-pe run-ordinal-verified <path> <a> <b> (reviewed ordinal #77 only)\n       neptune-pe run-dual-verified <path> <a> <b> (two original synthetic imports)\n       neptune-pe run-pid-verified <path> <a> <b> (typed guest-to-host PID service)\n       neptune-pe run-win32-import-verified <path> (fixed kernel32 IAT only)\n       neptune-pe run-win32-two-verified <path> (two fixed kernel32 IAT entries)\n       neptune-pe run-win32-apiset-two-verified <path> (fixed public API-set PID/TID only)\n       neptune-pe symbols <path>\n       neptune-pe contracts <path> (read-only, never admits title execution)\n       neptune-pe first-hop <path> (redacted metadata; NEVER executes game)\n       neptune-pe first-uncovered <path> (redacted contract gap; read-only)\n       neptune-pe dump-fault <path> (read-only x64 MINIDUMP exception; never launches code)\n       neptune-pe probe-first-gap-host <path> (name presence only; NEVER executes guest)\n       neptune-pe probe-host-export <module> <symbol> <abi> (fixed Win32 probe)\n       neptune-pe --version\n       neptune-pe --help"
+        "neptune-pe 0.1.0\nusage: neptune-pe inspect <path>\n       neptune-pe imports <path>\n       neptune-pe layout <path> (read-only sparse PE image metadata)\n       neptune-pe run-verified <path> (reviewed synthetic PE only)\n       neptune-pe run-import-verified <path> <a> <b> (reviewed synthetic IAT only)\n       neptune-pe run-ordinal-verified <path> <a> <b> (reviewed ordinal #77 only)\n       neptune-pe run-dual-verified <path> <a> <b> (two original synthetic imports)\n       neptune-pe run-pid-verified <path> <a> <b> (typed guest-to-host PID service)\n       neptune-pe run-win32-import-verified <path> (fixed kernel32 IAT only)\n       neptune-pe run-win32-two-verified <path> (two fixed kernel32 IAT entries)\n       neptune-pe run-win32-apiset-two-verified <path> (fixed public API-set PID/TID only)\n       neptune-pe symbols <path>\n       neptune-pe contracts <path> (read-only, never admits title execution)\n       neptune-pe first-hop <path> (redacted metadata; NEVER executes game)\n       neptune-pe first-uncovered <path> (redacted contract gap; read-only)\n       neptune-pe dump-fault <path> (read-only x64 MINIDUMP exception; never launches code)\n       neptune-pe probe-first-gap-host <path> (name presence only; NEVER executes guest)\n       neptune-pe probe-first-gap-apiset <path> (fixed OS loader contract; never runs guest)\n       neptune-pe probe-host-export <module> <symbol> <abi> (fixed Win32 probe)\n       neptune-pe --version\n       neptune-pe --help"
     );
 }
 
@@ -184,7 +184,8 @@ fn main() -> ExitCode {
             && args[0] != "contracts"
             && args[0] != "first-hop"
             && args[0] != "first-uncovered"
-            && args[0] != "probe-first-gap-host")
+            && args[0] != "probe-first-gap-host"
+            && args[0] != "probe-first-gap-apiset")
     {
         usage();
         return ExitCode::from(2);
@@ -292,6 +293,68 @@ fn main() -> ExitCode {
         #[cfg(not(all(target_os = "windows", target_arch = "x86_64")))]
         {
             eprintln!("R263_NATIVE_HOST_PROBE_UNSUPPORTED");
+            return ExitCode::from(2);
+        }
+    }
+    if args[0] == "probe-first-gap-apiset" {
+        #[cfg(all(target_os = "windows", target_arch = "x86_64"))]
+        {
+            let result = neptune_pe::import_contract::probe_first_gap_apiset(&mut file, length);
+            match file.metadata() {
+                Ok(metadata) if metadata.len() == length => {}
+                Ok(_) => {
+                    eprintln!("read rejected: file size changed during API-set inspection");
+                    return ExitCode::from(2);
+                }
+                Err(err) => {
+                    eprintln!("read failed: {err}");
+                    return ExitCode::from(1);
+                }
+            }
+            return match result {
+                Ok(probe) => {
+                    match probe.first_gap {
+                        Some(gap) => {
+                            println!("R264_FIRST_MODULE_INDEX={}", gap.module_index);
+                            println!("R264_FIRST_THUNK_INDEX={}", gap.thunk_index);
+                        }
+                        None => {
+                            println!("R264_FIRST_MODULE_INDEX=NONE");
+                            println!("R264_FIRST_THUNK_INDEX=NONE");
+                        }
+                    }
+                    println!("R264_REVIEWED_APISET={}", u8::from(probe.reviewed_apiset));
+                    println!(
+                        "R264_HOST_PROVIDER_MAPPED={}",
+                        u8::from(probe.host_provider_mapped)
+                    );
+                    println!(
+                        "R264_PROVIDER_IS_KERNEL32={}",
+                        u8::from(probe.provider_is_kernel32)
+                    );
+                    println!(
+                        "R264_HOST_EXPORT_PRESENT={}",
+                        u8::from(probe.host_export_present)
+                    );
+                    println!("R264_GUEST_ABI_VERIFIED=0");
+                    println!("R264_GUEST_BOUND=0");
+                    println!("R264_GUEST_EXECUTED=0");
+                    println!("R264_BOOT_GATE=BLOCKED");
+                    ExitCode::SUCCESS
+                }
+                Err(InspectError::Format(err)) => {
+                    eprintln!("{err}");
+                    ExitCode::from(2)
+                }
+                Err(InspectError::Io(err)) => {
+                    eprintln!("read failed: {err}");
+                    ExitCode::from(1)
+                }
+            };
+        }
+        #[cfg(not(all(target_os = "windows", target_arch = "x86_64")))]
+        {
+            eprintln!("R264_NATIVE_APISET_PROBE_UNSUPPORTED");
             return ExitCode::from(2);
         }
     }

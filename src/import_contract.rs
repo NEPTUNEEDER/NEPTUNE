@@ -46,6 +46,14 @@ pub struct ImportContractAudit {
     pub first_gap: Option<FirstContractGap>,
 }
 
+// Only these two exact PUBLIC API-set contract versions are admitted for
+// host-loader metadata observation. No wildcard version or guest DLL paths.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum FixedProcessThreadsApiSet {
+    V110,
+    V112,
+}
+
 /// Complete, streaming metadata audit on an unbound PE32+ image.
 /// No symbols are retained or printed and no module is loaded. The result
 /// is constructed ONLY after the underlying parser validates every thunk.
@@ -54,6 +62,27 @@ pub fn audit_import_contracts<R: Read + Seek>(
     reader: &mut R,
     file_size: u64,
 ) -> Result<ImportContractAudit, InspectError> {
+    Ok(audit_with_first_gap_name(reader, file_size)?.audit)
+}
+
+// One bounded import pass binds the gap coordinate, module class and bounded
+// symbol bytes to the same complete validated observation. Private only.
+struct FirstGapNameSnapshot {
+    audit: ImportContractAudit,
+    name: [u8; 256],
+    name_len: usize,
+    reviewed_source_module: bool,
+    fixed_version: Option<FixedProcessThreadsApiSet>,
+}
+
+fn audit_with_first_gap_name<R: Read + Seek>(
+    reader: &mut R,
+    file_size: u64,
+) -> Result<FirstGapNameSnapshot, InspectError> {
+    let mut first_gap_name = [0u8; 256];
+    let mut first_gap_name_len = 0usize;
+    let mut reviewed_source_module = false;
+    let mut first_gap_fixed_apiset = None;
     let mut recognized_win32_u32_void = 0;
     let mut recognized_win32_bool_handle_bool = 0;
     let mut unresolved_named = 0;
@@ -94,6 +123,24 @@ pub fn audit_import_contracts<R: Read + Seek>(
             if first_gap.is_none()
                 && let Some(reason) = gap_reason
             {
+                if let ImportIdentity::Name(export) = identity
+                    && (reviewed_id_module || process_threads_api_set)
+                {
+                    let bytes = export.as_bytes();
+                    // The existing parser rejects names over 255 ASCII bytes.
+                    first_gap_name[..bytes.len()].copy_from_slice(bytes);
+                    first_gap_name_len = bytes.len();
+                    reviewed_source_module = true;
+                    first_gap_fixed_apiset = if module
+                        .eq_ignore_ascii_case("api-ms-win-core-processthreads-l1-1-0.dll")
+                    {
+                        Some(FixedProcessThreadsApiSet::V110)
+                    } else if process_threads_api_set {
+                        Some(FixedProcessThreadsApiSet::V112)
+                    } else {
+                        None
+                    };
+                }
                 first_gap = Some(FirstContractGap {
                     module_index,
                     thunk_index,
@@ -110,13 +157,56 @@ pub fn audit_import_contracts<R: Read + Seek>(
             + unresolved_ordinal,
         symbols.named + symbols.ordinal
     );
-    Ok(ImportContractAudit {
-        symbols,
-        recognized_win32_u32_void,
-        recognized_win32_bool_handle_bool,
-        unresolved_named,
-        unresolved_ordinal,
-        first_gap,
+    Ok(FirstGapNameSnapshot {
+        audit: ImportContractAudit {
+            symbols,
+            recognized_win32_u32_void,
+            recognized_win32_bool_handle_bool,
+            unresolved_named,
+            unresolved_ordinal,
+            first_gap,
+        },
+        name: first_gap_name,
+        name_len: first_gap_name_len,
+        reviewed_source_module,
+        fixed_version: first_gap_fixed_apiset,
+    })
+}
+
+#[cfg(all(target_os = "windows", target_arch = "x86_64"))]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct FirstGapApiSetObservation {
+    pub first_gap: Option<FirstContractGap>,
+    pub reviewed_apiset: bool,
+    pub host_provider_mapped: bool,
+    pub provider_is_kernel32: bool,
+    pub host_export_present: bool,
+}
+
+/// R264 first-gap probe. The public API-set contract is fixed at compile
+/// time; guest DLL names are never passed to the OS loader. The existing
+/// bounded parser must validate *all* imports before reporting anything.
+#[cfg(all(target_os = "windows", target_arch = "x86_64"))]
+pub fn probe_first_gap_apiset<R: Read + Seek>(
+    reader: &mut R,
+    file_size: u64,
+) -> Result<FirstGapApiSetObservation, InspectError> {
+    let snapshot = audit_with_first_gap_name(reader, file_size)?;
+    let host = if let Some(version) = snapshot.fixed_version {
+        crate::host_export::probe_fixed_public_apiset_name(
+            &snapshot.name[..snapshot.name_len],
+            version,
+        )
+        .map_err(InspectError::Io)?
+    } else {
+        Default::default()
+    };
+    Ok(FirstGapApiSetObservation {
+        first_gap: snapshot.audit.first_gap,
+        reviewed_apiset: snapshot.fixed_version.is_some(),
+        host_provider_mapped: host.provider_mapped,
+        provider_is_kernel32: host.provider_is_kernel32,
+        host_export_present: host.host_export_present,
     })
 }
 
@@ -137,45 +227,19 @@ pub fn probe_first_gap_host_presence<R: Read + Seek>(
     reader: &mut R,
     file_size: u64,
 ) -> Result<FirstGapHostPresence, InspectError> {
-    // No partial result can escape a malformed import table. Reuse the one
-    // validated parser; no second PE parser or guest code loader is created.
-    let contract = audit_import_contracts(reader, file_size)?;
-    let mut name = [0u8; 256];
-    let mut name_len = 0;
-    let mut reviewed_source_module = false;
-    let symbols = scan_import_symbols_with(
-        reader,
-        file_size,
-        |module_index, thunk_index, module, identity| {
-            if let (Some(gap), ImportIdentity::Name(export)) = (contract.first_gap, identity)
-                && gap.module_index == module_index
-                && gap.thunk_index == thunk_index
-                && (reviewed_u32_void_module(module)
-                    || module.eq_ignore_ascii_case("api-ms-win-core-processthreads-l1-1-2.dll"))
-            {
-                reviewed_source_module = true;
-                let bytes = export.as_bytes();
-                // The common R246 parser bounds symbol names to <= 255 ASCII.
-                name[..bytes.len()].copy_from_slice(bytes);
-                name_len = bytes.len();
-            }
-        },
-    )?;
-    if symbols != contract.symbols {
-        return Err(InspectError::Format(crate::PeError::Malformed(
-            "import counts changed during first-gap probe",
-        )));
-    }
-    let kernel32_name_present = if reviewed_source_module {
-        crate::host_export::kernel32_export_name_present(&name[..name_len])
+    // The name, module eligibility and gap coordinate are captured together
+    // in the ONE complete validated import pass. No second symbol read.
+    let snapshot = audit_with_first_gap_name(reader, file_size)?;
+    let kernel32_name_present = if snapshot.reviewed_source_module {
+        crate::host_export::kernel32_export_name_present(&snapshot.name[..snapshot.name_len])
             .map_err(InspectError::Io)?
     } else {
         false
     };
     Ok(FirstGapHostPresence {
-        symbols,
-        first_gap: contract.first_gap,
-        reviewed_source_module,
+        symbols: snapshot.audit.symbols,
+        first_gap: snapshot.audit.first_gap,
+        reviewed_source_module: snapshot.reviewed_source_module,
         kernel32_name_present,
     })
 }

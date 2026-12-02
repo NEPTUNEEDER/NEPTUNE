@@ -9,6 +9,8 @@ unsafe extern "system" {
     fn GetModuleHandleExW(flags: u32, module_name: *const u16, module: *mut *mut c_void) -> i32;
     fn GetProcAddress(module: *mut c_void, function_name: *const u8) -> *const c_void;
     fn FreeLibrary(module: *mut c_void) -> i32;
+    fn LoadLibraryW(module_name: *const u16) -> *mut c_void;
+    fn GetModuleFileNameW(module: *mut c_void, buffer: *mut u16, capacity: u32) -> u32;
     fn GetCurrentThreadId() -> u32;
 }
 
@@ -16,6 +18,12 @@ unsafe extern "system" {
 const MODULE: [u16; 13] = [107, 101, 114, 110, 101, 108, 51, 50, 46, 100, 108, 108, 0];
 const EXPORT: &[u8] = b"GetCurrentProcessId\0";
 const EXPORT_THREAD: &[u8] = b"GetCurrentThreadId\0";
+// Literal, public OS contract. Never derived from a PE import table.
+const PROCESSTHREADS_APISET: [u16; 42] = [
+    97, 112, 105, 45, 109, 115, 45, 119, 105, 110, 45, 99, 111, 114, 101, 45, 112, 114, 111, 99,
+    101, 115, 115, 116, 104, 114, 101, 97, 100, 115, 45, 108, 49, 45, 49, 45, 50, 46, 100, 108,
+    108, 0,
+];
 
 struct PinnedModule(*mut c_void);
 
@@ -71,6 +79,72 @@ pub(crate) fn kernel32_export_name_present(name: &[u8]) -> io::Result<bool> {
     let present = !unsafe { GetProcAddress(pin.0, terminated.as_ptr()) }.is_null();
     pin.release()?;
     Ok(present)
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub(crate) struct ApiSetNameObservation {
+    pub provider_mapped: bool,
+    pub provider_is_kernel32: bool,
+    pub host_export_present: bool,
+}
+
+/// R264: ask the host Windows loader to resolve exactly one literal public
+/// API-set. Export names come from the bounded PE reader, never DLL paths.
+/// No guest import is bound and GetProcAddress results are NEVER invoked.
+pub(crate) fn probe_fixed_public_apiset_name(
+    name: &[u8],
+    version: crate::import_contract::FixedProcessThreadsApiSet,
+) -> io::Result<ApiSetNameObservation> {
+    if name.is_empty() || name.len() >= 256 || !name.iter().all(|byte| (0x21..=0x7e).contains(byte))
+    {
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidInput,
+            "R264_UNSAFE_EXPORT_NAME",
+        ));
+    }
+    let mut terminated = [0u8; 256];
+    terminated[..name.len()].copy_from_slice(name);
+    // Only two exact, public API-set contract versions. Do not use an
+    // arbitrary version, guest DLL string or OS wildcard version fallback.
+    const _: () = assert!(PROCESSTHREADS_APISET[36] == b'2' as u16);
+    let mut fixed_contract = PROCESSTHREADS_APISET;
+    if matches!(
+        version,
+        crate::import_contract::FixedProcessThreadsApiSet::V110
+    ) {
+        fixed_contract[36] = u16::from(b'0');
+    }
+    // SAFETY: fixed NUL-terminated public API-set contract, no guest path.
+    let raw = unsafe { LoadLibraryW(fixed_contract.as_ptr()) };
+    if raw.is_null() {
+        return Ok(ApiSetNameObservation::default());
+    }
+    // LoadLibrary increments an owned reference. The established RAII guard
+    // frees it on error/early exit, or on explicit release below.
+    let pin = PinnedModule(raw);
+    let mut path = [0u16; 260];
+    // SAFETY: pinned module and writable UTF-16 buffer with exact capacity.
+    let len = unsafe { GetModuleFileNameW(pin.0, path.as_mut_ptr(), path.len() as u32) };
+    if len == 0 {
+        return Err(io::Error::last_os_error());
+    }
+    if len as usize >= path.len() {
+        return Err(io::Error::other("R264_TRUNCATED_HOST_MODULE_NAME"));
+    }
+    let path_text = String::from_utf16_lossy(&path[..len as usize]);
+    let provider_is_kernel32 = path_text
+        .rsplit(['\\', '/'])
+        .next()
+        .is_some_and(|base| base.eq_ignore_ascii_case("kernel32.dll"));
+    // SAFETY: bounded printable ASCII NUL-terminated export name.
+    // Pointer presence only: no call, no signature inference, no IAT write.
+    let host_export_present = !unsafe { GetProcAddress(pin.0, terminated.as_ptr()) }.is_null();
+    pin.release()?;
+    Ok(ApiSetNameObservation {
+        provider_mapped: true,
+        provider_is_kernel32,
+        host_export_present,
+    })
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
