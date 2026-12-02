@@ -8,6 +8,15 @@ param(
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 if ([string]::IsNullOrWhiteSpace($RepoRoot)) { $RepoRoot = Join-Path $PSScriptRoot '..' }
+# R232: Git text eol=crlf requires an LF-normalized repository blob.
+# A CRLF index blob makes a clean Windows checkout appear modified.
+$scriptIndexEol = @(git.exe -C $RepoRoot ls-files --eol -- tests/source-policy.ps1)
+if ($LASTEXITCODE -ne 0 -or $scriptIndexEol.Count -ne 1) {
+    throw 'R232_SCRIPT_INDEX_EOL_UNAVAILABLE'
+}
+if ($scriptIndexEol[0] -cnotmatch '^i/lf\s') {
+    throw ('R232_SCRIPT_INDEX_NOT_LF ' + $scriptIndexEol[0])
+}
 
 function Get-ForbiddenReason([string]$Path) {
     $p = $Path.Replace('\', '/')
