@@ -7,7 +7,7 @@ use neptune_pe::{
 
 fn usage() {
     println!(
-        "neptune-pe 0.1.0\nusage: neptune-pe inspect <path>\n       neptune-pe imports <path>\n       neptune-pe --version\n       neptune-pe --help"
+        "neptune-pe 0.1.0\nusage: neptune-pe inspect <path>\n       neptune-pe imports <path>\n       neptune-pe run-verified <path> (reviewed synthetic PE only)\n       neptune-pe --version\n       neptune-pe --help"
     );
 }
 
@@ -20,6 +20,17 @@ fn main() -> ExitCode {
     if args.len() == 1 && args[0] == "--help" {
         usage();
         return ExitCode::SUCCESS;
+    }
+    if args.len() == 2 && args[0] == "run-verified" {
+        #[cfg(all(target_os = "windows", target_arch = "x86_64"))]
+        {
+            return run_verified(&args[1]);
+        }
+        #[cfg(not(all(target_os = "windows", target_arch = "x86_64")))]
+        {
+            eprintln!("R247_NATIVE_PLATFORM_UNSUPPORTED");
+            return ExitCode::from(2);
+        }
     }
     if args.len() != 2 || (args[0] != "inspect" && args[0] != "imports") {
         usage();
@@ -99,6 +110,74 @@ fn main() -> ExitCode {
         Err(InspectError::Io(err)) => {
             eprintln!("read failed: {err}");
             ExitCode::from(1)
+        }
+    }
+}
+
+#[cfg(all(target_os = "windows", target_arch = "x86_64"))]
+fn run_verified(path: &std::ffi::OsStr) -> ExitCode {
+    use std::io::Read;
+
+    let mut file = match File::open(std::path::Path::new(path)) {
+        Ok(file) => file,
+        Err(err) => {
+            eprintln!("read failed: {err}");
+            return ExitCode::from(1);
+        }
+    };
+    let length = match file.metadata() {
+        Ok(metadata) => metadata.len(),
+        Err(err) => {
+            eprintln!("read failed: {err}");
+            return ExitCode::from(1);
+        }
+    };
+    // No arbitrary title is permitted to reach an executable mapping.
+    // Limit reads to the R233 original 1024-byte one-section acceptance fixture.
+    if length != 0x400 {
+        eprintln!("R247_UNSUPPORTED_TITLE_NO_EXECUTION");
+        return ExitCode::from(2);
+    }
+    let mut bytes = [0u8; 0x400];
+    if let Err(err) = file.read_exact(&mut bytes) {
+        eprintln!("read failed: {err}");
+        return ExitCode::from(1);
+    }
+    match file.metadata() {
+        Ok(metadata) if metadata.len() == length => {}
+        Ok(_) => {
+            eprintln!("R247_INPUT_LENGTH_CHANGED_NO_EXECUTION");
+            return ExitCode::from(2);
+        }
+        Err(err) => {
+            eprintln!("read failed: {err}");
+            return ExitCode::from(1);
+        }
+    }
+
+    match neptune_pe::native_entry::run_verified_synthetic_pe_entry(&bytes, [20, 2, 3, 5, 7]) {
+        Ok(observed)
+            if observed.value == 15
+                && observed.protection_before == neptune_pe::native_entry::PAGE_READWRITE
+                && observed.protection_after == neptune_pe::native_entry::PAGE_EXECUTE_READ
+                && observed.released =>
+        {
+            println!(
+                "R247_REVIEWED_SYNTHETIC_NATIVE_PASS value={} before={} after={} released={}",
+                observed.value,
+                observed.protection_before,
+                observed.protection_after,
+                observed.released
+            );
+            ExitCode::SUCCESS
+        }
+        Ok(_) => {
+            eprintln!("R247_NATIVE_RESULT_MISMATCH");
+            ExitCode::from(2)
+        }
+        Err(_) => {
+            eprintln!("R247_UNREVIEWED_ENTRY_NO_EXECUTION");
+            ExitCode::from(2)
         }
     }
 }
