@@ -438,6 +438,19 @@ jobs:
             if ($computeResults -cnotcontains $marker) { throw ('R259_NATIVE_MARKER_MISSING ' + $marker) }
           }
           Write-Output 'R259_NATIVE_DXIL_CI_PASS'
+      # R264: two FIXED public API-set versions and single-pass first gap.
+      # No guest code, inferred ABI, private DLL path or title execution.
+      - name: R264 public API-set loader first-gap differential
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $false
+          $apiSetProbe = @(& cargo.exe test --locked --offline --test import_contracts r264_ -- --nocapture --test-threads=1)
+          if ($LASTEXITCODE -ne 0 -or (($apiSetProbe -join [Environment]::NewLine) -notlike '*R264_SINGLE_SCAN_FIRST_GAP_PASS*') -or (($apiSetProbe -join [Environment]::NewLine) -notlike '*R264_APISET_LOADER_NAME_ONLY_PASS*') -or (($apiSetProbe -join [Environment]::NewLine) -notlike '*R264_V110_PUBLIC_APISET_LOADER_PASS*') -or (($apiSetProbe -join [Environment]::NewLine) -notlike '*R264_APISET_CASE_MODULE_ORDINAL_NEGATIVES_PASS cases=4*') -or (($apiSetProbe -join [Environment]::NewLine) -notlike '*R264_CORRUPT_IAT_NO_PARTIAL_OBSERVATION_PASS*')) {
+            throw 'R264_APISET_NATIVE_CI_FAILED'
+          }
+          $apiSetProbe | ForEach-Object { Write-Output $_ }
+          Write-Output 'R264_APISET_NATIVE_CI_PASS'
       # R263: unbound public Win32 host export NAME presence on synthetic PE.
       # Do not execute guest code, infer ABI or claim title boot from a hit.
       - name: R263 bounded first-gap host export name differential
