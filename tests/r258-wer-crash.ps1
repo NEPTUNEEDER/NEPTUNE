@@ -17,6 +17,7 @@ $required = @(
     'R258_WER_DUPLICATE_REJECTED_PASS'
     'R258_WER_UNTRUSTED_IMAGE_REJECTED_PASS'
     'R258_WER_WRONG_EVENT_REJECTED_PASS'
+    'R258_WER_LONG_CRITICAL_REJECTED_PASS'
     'R258_WER_GROUPING_PASS'
     'R258_WER_SELFTEST_PASS'
 )
@@ -77,4 +78,4 @@ finally {
         Remove-Item -LiteralPath $root -Recurse -Force
     }
 }
-Write-Output 'R258_NATIVE_WER_CONTRACT_PASS cases=8'
+Write-Output 'R258_NATIVE_WER_CONTRACT_PASS cases=9'
