@@ -26,6 +26,48 @@ CI NOT TESTED until PR run. GAME entry BLOCKED; gameplay,
 FPS and title soak NOT TESTED. ETA UNKNOWN.
 [R284 evidence](R284-DXBC-PART-BOUNDS.md).
 
+R284 (2026-12-03) bounded read-only module family triage:
+Original Rust code commit 0498b55 extends R283 validated scanner only.
+New CLI triage groups Windows host, console HLE and other candidates
+without retaining names or binding symbols. TEST-FIRST RED 0/4 exit101,
+GREEN 5/5 exit0, incl exact-match negative and late ordinal rejection
+without partial stdout. Owner private GAME read-only pass, unchanged
+SHA256, no title execution and no gameplay. Compared reference
+DexNom/VIctory at 64bd58f (GPL-3.0-or-later). Reference-loader offline
+test FAILED exit101 because required hidapi was not in Cargo cache;
+no third-party code or separately licensed BCPack table copied.
+PR #139 existing branch. Required GitHub PR CI exact HEAD currently
+pending/missing; do not assert success or bypass active branch ruleset.
+[Technical evidence and rollback](R284-IMPORT-FAMILY-TRIAGE.md).
+
+R283 (2026-12-03) read-only bounded PE import module coverage:
+Source branch integration/r283-bounded-import-coverage-20261203 from
+exact main 654631d3. Reuses validated scanner, <=256 module descriptors,
+<=8192 total symbols. Keeps no private name or guest-derived byte.
+Owner RED 0/3 exit101, GREEN 3/3 exit0; late invalid ordinal rejected
+without partial stdout. Owner GAME read-only exit0, 35 ms single sample,
+68 modules, 587 imports, 4 reviewed, 583 unresolved. Largest missing
+module index=4 count=113; next index62=41 and index47=38.
+GAME SHA-256 unchanged. Guest binding and entry remain BLOCKED.
+Private owner coverage log SHA-256:
+0738BC9FF0D43FC9D7E6495316B5C0C1C097FE530F8A50B116D28FF28AB90ABB.
+[Source, test and rollback](R283-BOUNDED-IMPORT-COVERAGE.md).
+
+R282 (2026-12-03) exact-main merge and physical repeat:
+GitHub PR #133 merged by squash to main commit
+654631d3a8a44f6f7a617d22fe7133df08085c9cf723cb7ee1827dfa8450cf39.
+Genuine pull_request CI run 46938849742 at head 3f90907:
+publication-policy SUCCESS, windows-native SUCCESS. Full raw job log
+contained R271 precompile, R259 GPU fixture, R269 GPU fault and native
+unwind markers; metadata status appeared late after log completion.
+Owner GPU repeat of synthetic R259 on RTX 4060: 24/24 exit0 in 72.427s.
+Owner private GPU repeat log SHA-256:
+47447DE8A03E92E4CC5577DE9D38B09F9F8CA7FA7B2B9509D3DAD0571D317224.
+This is repeated physical process testing, NOT long title soak.
+Original GAME boot BLOCKED, gameplay/FPS/title soak NOT TESTED.
+BCPack tables in VIctory-NVIDIA carry an explicit non-GPL exception
+per its docs/asset-policy.md. No external binaries or tables copied.
+
 R282 (2026-12-03): incorporate concurrently updated main
 654631d into existing R281 integration 56e89ab. Main adds
 R280 public Win64 CreateThread prototype metadata, no
