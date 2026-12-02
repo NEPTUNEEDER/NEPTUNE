@@ -282,6 +282,12 @@ jobs:
               'R240_SYNTHETIC_PATTERN_PASS iterations=4 bytes=4096',
               'R240_NATIVE_CPP_SELFTEST_PASS',
               'R240_ARGUMENT_NEGATIVE_REJECTED exit=2',
+              'R244_INJECTED_TIMEOUT_FAIL_CLOSED exit=54',
+              'R244_INJECTED_PREMATURE_FAIL_CLOSED exit=54',
+              'R244_INJECTED_REMOVED_FAIL_CLOSED exit=54',
+              'R244_INJECTED_WAIT_FAILED_FAIL_CLOSED exit=54',
+              'R244_INJECTED_READY_SAFE_RELEASE_PASS',
+              'R244_FAIL_CLOSED_DIFFERENTIAL_PASS negatives=4 positive=1',
               'R240_NATIVE_D3D12_CI_SELFTEST_PASS',
               'R240_OWNED_SCRATCH_CLEANED'
           )) {
