@@ -2,11 +2,13 @@
 
 native execution. native graphics. no full-system emulation.
 
-NEPTUNE is an experimental x86-64 Windows compatibility and graphics runtime
-derived from VIctory. the objective is a native PC execution path for Xbox
-Series software, with the smallest platform translation layer that actually
-works. the title's CPU code runs on the host processor; its console services,
-GPU commands and shader programs require translation.
+NEPTUNE aims to build a native Windows x86-64 compatibility and graphics
+runtime for console workloads. The current `main` executable is
+`neptune-pe`: an original, bounded PE32+ reader plus synthetic native
+Win64 ABI and D3D12 fixtures. It is NOT yet a runnable title compatibility
+runtime. Historical NEPTUNE/VIctory work is retained for architectural
+reference; historical guest execution does not prove current-main boot,
+GPU translation or gameplay.
 
 **development workspace, not a playable release.**
 
@@ -47,7 +49,29 @@ runtime with native CPU execution and shader recompilation. not every console
 API or GPU behavior is implemented. CPU-native execution is not proof of
 correct rendering, security, or gameplay.
 
-## current evidence
+## current executable evidence — 2026-12-02
+
+The latest R255 investigation on the R256 source reuses the shared
+`src/import_contract.rs` audit and does not duplicate the PE parser.
+On the owner-authorized 120181760-byte private GAME file:
+587 load-time imports, one reviewed Win64 API-set *prototype* candidate,
+586 unresolved, first contract gap module 1/thunk 0 (`unsupported-module`),
+zero verified Xbox guest service bindings and zero guest instructions.
+`run-verified` returned exit 2 with `R247_UNSUPPORTED_TITLE_NO_EXECUTION`.
+Owner source and native CLI SHA-256 were unchanged.
+Original Windows synthetic `import_symbols` 11/11 and
+`import_contracts` 13/13, full offline Rust suite, Rustfmt, strict Clippy,
+native build and source-policy gates PASS on the R255 linear integration
+branch. Physical D3D12 fixture evidence is separate from gameplay.
+Title boot BLOCKED; graphics parity, gameplay FPS and game soak NOT TESTED;
+production release BLOCKED, completion ETA UNKNOWN.
+[Read-only R255 receipt](docs/R255-FIRST-NON-CANDIDATE.md),
+[dated milestones](docs/ENGINEERING-TIMELINE.md) and
+[read-only pinned VIctory backend provenance](docs/R257-VICTORY-BACKEND-SOURCE-INVENTORY.md).
+No VIctory GPU crate or restricted BCPack tables were added to the
+current `neptune-pe` dependency-free codebase.
+
+## historical VIctory evidence — not current-main proof
 
 checkpoint: R41B, 2026-11-28. Executable evidence uses the R39F source baseline; R40A compares build profiles without changing release defaults. Windows 11 x64, Intel Core i5-12400F,
 NVIDIA GeForce RTX 4060 8 GB. Rust 1.100.0.
@@ -346,7 +370,9 @@ preserves the full credits, historical measurements and upstream notes.
 Those measurements are not NEPTUNE results.
 
 The repository's [LICENSE](LICENSE) is the GNU GPL version 3 text, and
-Cargo metadata identifies `GPL-3.0-or-later`. Inherited VIctory code retains
+the current `Cargo.toml` identifies `GPL-3.0-only`. Imported historical
+VIctory components cannot be relicensed by README text. Inherited VIctory
+code retains
 its original licensing and required attribution. No CC0 relicensing of inherited
 code is asserted. Third-party components retain their own licenses.
 
