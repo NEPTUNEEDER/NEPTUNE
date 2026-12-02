@@ -12,6 +12,21 @@ GPU translation or gameplay.
 
 **development workspace, not a playable release.**
 
+**R271 exact-main CI replay (2026-12-02, INVESTIGATION):**
+The R269 merge commit had no observed GitHub push workflow run,
+despite passing exact PR-head CI and owner-local full regression.
+The existing workflow now permits owner-initiated `workflow_dispatch`
+on a named ref with both unchanged publication and native Windows jobs.
+Source policy requires this trigger and rejects an omitted-trigger
+mutant. Owner Windows RED RepoRoot exit 1, GREEN SelfTest/RepoRoot,
+Rustfmt, strict Clippy, full Rust tests and build exit 0. Manual GitHub dispatch run 46927167271 on `main` fb2bf70 failed
+at `tests/ci-identity.ps1` with `R231_UNSUPPORTED_CI_EVENT`.
+R273 adds a main-only SHA-bound dispatch admission path and four
+ref/type/repository/host negative controls. Hosted R273 exact-main
+verification remains BLOCKED until a successful run is observed.
+Game boot remains **BLOCKED**.
+[R271 exact-main replay boundary](docs/R271-EXACT-MAIN-CI-REPLAY.md).
+
 **R271 synthetic shader precompilation (2026-12-02, EXPERIMENTAL):**
 the original R259 Windows SDK DXC cs_6_0 fixture now compiles DXIL
 once into a bounded source/compiler-hash keyed TEMP cache. Repeated

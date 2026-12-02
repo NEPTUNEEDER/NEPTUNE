@@ -3,6 +3,30 @@
 Snapshot: 2026-12-02. Destination: NEPTUNEEDER/NEPTUNE. Default branch: main.
 Calendar deadline: UNKNOWN. No gameplay ETA is supported by current evidence.
 
+R273 (2026-12-02) manual native CI identity first difference:
+`main` fb2bf70 push CI 46927069373 PASS, but manual dispatch
+46927167271 failed `R231_UNSUPPORTED_CI_EVENT` in the native Windows
+`Exact native source identity` step. The new `workflow_dispatch` YAML
+trigger had no matching ci-identity.ps1 event handler. Candidate repair
+admits only `GITHUB_ACTIONS=true`, `refs/heads/main`, branch and exact
+`NEPTUNEEDER/NEPTUNE` repository after source SHA/toolchain/dirty checks;
+four synthetic negative controls reject wrong context. R271/R272 shader
+cache integration also retains 11 AST source-policy mutants.
+Manual replay after integrated main is not yet PASS; game boot BLOCKED.
+
+
+R271 (2026-12-02) exact-main hosted CI replay: after R269 squash
+merge afbc0dbe, no automated push workflow run was observed for that
+SHA. Exact PR-head CI and fresh owner Windows main tests passed, but
+they do not substitute for hosted checks on merged main. The existing
+CI workflow now adds workflow_dispatch while preserving unchanged
+push/pull_request triggers, both required jobs, source SHA identity
+and read-only token permissions. Source-policy rejects an omitted
+manual trigger (1 negative); RED repo exit1 then GREEN local selftest,
+source-policy, rustfmt, Clippy, full Rust tests and build. Manual
+dispatch must be verified after this change reaches default main.
+[R271 replay evidence](R271-EXACT-MAIN-CI-REPLAY.md).
+
 R269 (2026-12-02) exact-main native CI source integrity:
 Original main 7b7e384b, SHA-256 Git object format. R268 wildcard
 accepted invalid cases=100 as cases=10 on owner PowerShell.
