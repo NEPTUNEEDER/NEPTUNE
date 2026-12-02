@@ -57,7 +57,11 @@ Test Commands and Results:
 - pwsh -NoProfile -NonInteractive -File .\tests\source-policy.ps1 -SelfTest: PASS exit 0, R259 native CI contract negatives=3.
 - pwsh -NoProfile -NonInteractive -File .\tests\source-policy.ps1 -RepoRoot .: PASS exit 0, 122 tracked text files.
 - git diff --check: PASS exit 0 before documentation commit.
-- Hosted PR and post-main exact-source CI: NOT TESTED at this snapshot.
+- Exact-source PR #91 Actions 46894805324 on 26f99ee9c1bf4be088ddcd793051206c96fc1939c6798156563e4c948e88b8ee:
+  PASS publication-policy and windows-native; decoded R259_NATIVE_DXIL_CI_PASS.
+- Hosted DXIL SHA-256: 6B049218467EB6FC3C963D97771464913D3C404253C72117F8D7E3B8FE0C8283.
+  Different SDK DXC output is recorded separately from owner DXIL.
+- Post-main exact-source CI: NOT TESTED at this snapshot.
 
 Failed Tests and Expected RED:
 - Harness before C++ implementation: expected FAIL exit 1 R259_NATIVE_SOURCE_MISSING.
