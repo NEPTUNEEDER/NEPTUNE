@@ -204,7 +204,9 @@ jobs:
           if ($LASTEXITCODE -ne 0 -or
               (($dump -join "`n") -notlike '*R260_MINIDUMP_SYNTHETIC_PASS cases=9 negatives=8*') -or
               (($dump -join "`n") -notlike '*R260_MINIDUMP_CLI_ROUNDTRIP_PASS*') -or
-              (($dump -join "`n") -notlike '*R260_MINIDUMP_CLI_BAD_MAGIC_REJECTED_PASS*')) {
+              (($dump -join "`n") -notlike '*R260_MINIDUMP_CLI_BAD_MAGIC_REJECTED_PASS*') -or
+              (($dump -join "`n") -notlike '*R265_MINIDUMP_SYSTEM_INFO_BOUNDS_PASS negatives=4 positive=1*') -or
+              (($dump -join "`n") -notlike '*R265_MINIDUMP_CLI_SHORT_SYSTEM_REJECTED_PASS*')) {
             throw 'R260_MINIDUMP_CI_DIFFERENTIAL_FAILED'
           }
           $dump | ForEach-Object { Write-Output $_ }

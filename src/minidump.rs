@@ -144,7 +144,9 @@ pub fn parse_fault(b: &[u8]) -> Result<FaultReport, DumpError> {
         }
     }
     let (system_rva, system_len) = system.ok_or(DumpError("missing system stream"))?;
-    if system_len < 2 {
+    // MINIDUMP_SYSTEM_INFO is 56 bytes (32-byte fixed header + 24-byte CPU_INFORMATION).
+    // An architecture field alone is not a complete system information record.
+    if system_len < 56 {
         return Err(DumpError("system stream short"));
     }
     let arch = u16::from_le_bytes(

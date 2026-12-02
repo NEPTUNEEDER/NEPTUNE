@@ -12,6 +12,8 @@ GPU translation or gameplay.
 
 **development workspace, not a playable release.**
 
+**R265 minidump structural bound (2026-12-02, INVESTIGATION):** an original synthetic MINIDUMP_SYSTEM_INFO with a truncated 2-byte stream previously produced a false-positive FaultReport. Test-first RED exit 101; narrow 56-byte structure extent check; GREEN 4/4 minidump regressions including four invalid extents, one exact-length positive control and the CLI rejection/no-success-witness check; full owner Windows Cargo suite exit 0. This fixes read-only crash metadata admission only. Crash root cause UNKNOWN; title boot BLOCKED; gameplay/FPS/soak NOT TESTED. [R265 source and evidence](docs/R265-MINIDUMP-SYSTEM-INFO.md).
+
 **R263 first-gap native host-name presence (2026-12-02, INTEGRATION):** the first
 unrecognized owner GAME load-time import is still module 1 / thunk 0 of
 a public process/threads API-set. The new bounded, redacted, read-only
