@@ -34,6 +34,30 @@ static bool fence_ready(UINT64 completed, UINT64 target) noexcept {
     return completed != UINT64_MAX && completed >= target;
 }
 
+// R254: subtraction-only budget arithmetic. Never add potentially hostile
+// DXGI usage or proposed allocation sizes to test for pressure.
+static bool budget_headroom_allows(UINT64 budget, UINT64 used,
+                                   UINT64 margin, UINT64 planned) noexcept {
+    return planned != 0 && used <= budget &&
+           margin <= budget - used &&
+           planned <= budget - used - margin;
+}
+
+// Allocation info comes from the selected physical D3D12 device, not from
+// raw buffer Width. Charge all three buffers against BOTH memory groups:
+// this deliberately avoids assuming the upload/readback physical segment.
+static bool checked_three_buffer_charge(UINT64 allocation, UINT64 alignment,
+                                        UINT64* charge) noexcept {
+    if (!charge || allocation < kBytes || alignment == 0 ||
+        (alignment & (alignment - 1)) != 0 ||
+        allocation % alignment != 0 ||
+        allocation > UINT64_MAX / 3) {
+        return false;
+    }
+    *charge = allocation * 3;
+    return true;
+}
+
 enum class FenceOutcome : unsigned {
     ready, timeout, premature, removed, wait_failed, other
 };
@@ -123,6 +147,32 @@ static int synthetic_selftest() noexcept {
     }
     if (fence_ready(0, 1) || !fence_ready(1, 1) || !fence_ready(4, 2) ||
         fence_ready(UINT64_MAX, 1)) { return 14; }
+    // R254 RED: current R240 GPU fixture observes DXGI budget only after
+    // allocating buffers. Reject pressure and invalid allocation size before
+    // the first CreateCommittedResource, using the same real admission helper.
+    UINT64 total_charge = 0;
+    if (!budget_headroom_allows(100, 20, 10, 70) ||
+        budget_headroom_allows(100, 20, 10, 71) ||
+        budget_headroom_allows(5, 6, 0, 1) ||
+        budget_headroom_allows(7, 0, 8, 1) ||
+        budget_headroom_allows(100, 20, 10, 0) ||
+        budget_headroom_allows(0, 0, 0, 1) ||
+        !budget_headroom_allows(UINT64_MAX, 0, 0, UINT64_MAX) ||
+        budget_headroom_allows(UINT64_MAX, UINT64_MAX - 1, 1, 1)) {
+        std::fputs("R254_BUDGET_SCALAR_FIRST_DIFFERENCE\n", stderr);
+        return 15;
+    }
+    if (!checked_three_buffer_charge(65536, 65536, &total_charge) ||
+        total_charge != 196608 ||
+        checked_three_buffer_charge(0, 65536, &total_charge) ||
+        checked_three_buffer_charge(4096, 65536, &total_charge) ||
+        checked_three_buffer_charge(12345, 4096, &total_charge) ||
+        checked_three_buffer_charge(UINT64_MAX, 65536, &total_charge) ||
+        checked_three_buffer_charge(65536, 0, &total_charge)) {
+        std::fputs("R254_ALLOCATION_INFO_FIRST_DIFFERENCE\n", stderr);
+        return 16;
+    }
+    std::puts("R254_BUDGET_SCALAR_NEGATIVES_PASS cases=13");
     std::puts("R240_FENCE_REMOVAL_SENTINEL_REJECTED");
     std::puts("R240_FIRST_DIFFERENCE_MUTANT_REJECTED byte=127");
     std::puts("R240_SYNTHETIC_PATTERN_PASS iterations=4 bytes=4096");
@@ -185,10 +235,66 @@ static bool budget_read(IDXGIAdapter3* adapter, const char* phase,
     return true;
 }
 
+// Same-process DXGI sampling BEFORE each of the three committed GPU buffers.
+// This is a bounded admission estimate, not explicit MakeResident or eviction.
+// A WDDM budget may change after this sample; no GPU memory guarantee is made.
+static bool admit_before_gpu_buffers(ID3D12Device* device,
+                                     IDXGIAdapter3* adapter,
+                                     unsigned iteration) noexcept {
+    const D3D12_RESOURCE_DESC desc = buffer_desc();
+    const D3D12_RESOURCE_ALLOCATION_INFO info =
+        device->GetResourceAllocationInfo(0, 1, &desc);
+    UINT64 planned = 0;
+    if (!checked_three_buffer_charge(info.SizeInBytes, info.Alignment, &planned)) {
+        std::fputs("R254_ALLOCATION_INFO_INVALID_NO_GPU_BUFFER\n", stderr);
+        return false;
+    }
+    DXGI_QUERY_VIDEO_MEMORY_INFO local{};
+    DXGI_QUERY_VIDEO_MEMORY_INFO nonlocal{};
+    if (!check(adapter->QueryVideoMemoryInfo(
+                   0, DXGI_MEMORY_SEGMENT_GROUP_LOCAL, &local),
+               "r254-dxgi-local") ||
+        !check(adapter->QueryVideoMemoryInfo(
+                   0, DXGI_MEMORY_SEGMENT_GROUP_NON_LOCAL, &nonlocal),
+               "r254-dxgi-nonlocal")) {
+        return false;
+    }
+    constexpr UINT64 kMargin = 8ULL * 1024 * 1024;
+    if (!budget_headroom_allows(local.Budget, local.CurrentUsage,
+                                kMargin, planned) ||
+        !budget_headroom_allows(nonlocal.Budget, nonlocal.CurrentUsage,
+                                kMargin, planned)) {
+        std::fprintf(stderr,
+                     "R254_BUDGET_PRESSURE_NO_GPU_BUFFER iteration=%u charge=%llu "
+                     "local_budget=%llu local_usage=%llu "
+                     "nonlocal_budget=%llu nonlocal_usage=%llu\n",
+                     iteration, static_cast<unsigned long long>(planned),
+                     static_cast<unsigned long long>(local.Budget),
+                     static_cast<unsigned long long>(local.CurrentUsage),
+                     static_cast<unsigned long long>(nonlocal.Budget),
+                     static_cast<unsigned long long>(nonlocal.CurrentUsage));
+        return false;
+    }
+    std::printf(
+        "R254_DXGI_PREALLOCATION_ADMITTED iteration=%u aligned_buffer=%llu "
+        "batch_charge=%llu margin_per_group=%llu "
+        "local_budget=%llu local_usage=%llu "
+        "nonlocal_budget=%llu nonlocal_usage=%llu\n",
+        iteration, static_cast<unsigned long long>(info.SizeInBytes),
+        static_cast<unsigned long long>(planned),
+        static_cast<unsigned long long>(kMargin),
+        static_cast<unsigned long long>(local.Budget),
+        static_cast<unsigned long long>(local.CurrentUsage),
+        static_cast<unsigned long long>(nonlocal.Budget),
+        static_cast<unsigned long long>(nonlocal.CurrentUsage));
+    return true;
+}
+
 static bool run_one(ID3D12Device* device, ID3D12CommandQueue* queue,
                     ID3D12Fence* fence, IDXGIAdapter3* adapter,
                     unsigned iteration) noexcept {
     const D3D12_RESOURCE_DESC desc = buffer_desc();
+    if (!admit_before_gpu_buffers(device, adapter, iteration)) { return false; }
     const D3D12_HEAP_PROPERTIES up = heap_properties(D3D12_HEAP_TYPE_UPLOAD);
     const D3D12_HEAP_PROPERTIES gpu = heap_properties(D3D12_HEAP_TYPE_DEFAULT);
     const D3D12_HEAP_PROPERTIES down = heap_properties(D3D12_HEAP_TYPE_READBACK);
