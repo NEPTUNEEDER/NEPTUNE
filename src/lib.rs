@@ -1,8 +1,11 @@
-//! Bounded PE32+ header inspection. No loading, relocation, or execution.
-//! This is independently authored for NEPTUNE R214. Never read past input.
+//! Independent bounded PE32+ inspection, offline synthetic mapping and metadata.
+//! R230 native_entry is a fixed-code Windows AMD64 probe, not a game loader.
+//! Original code; do not execute unknown PE bytes or inherited game payloads.
 
 pub mod image_map;
 pub mod import_scan;
+#[cfg(all(target_os = "windows", target_arch = "x86_64"))]
+pub mod native_entry;
 pub mod pe_directories;
 pub mod reader;
 
