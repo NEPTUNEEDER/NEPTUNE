@@ -136,3 +136,50 @@ Execution Receipts:
 - 536d4ad native CI stdout-before-exit fix.
 - 4fa3c54 Windows 2022 MSVC C4127 compile fix.
 - Documentation/ledger commit follows this immutable source verification.
+
+=== R265 SINGLE-PASS FIRST-GAP HOST-NAME CHECKPOINT (2026-12-02) ===
+Revision ID: R265
+Git Commit: e9537422d0c407fa738665baf693f5077faad1ea5ae697d9eb0c9d99a4683963 (source/test/doc)
+Source Changes: capture first unsupported import name during its one complete
+  validated scan; eliminate the second import scan and count-only coherence check.
+Files Modified: src/import_contract.rs, tests/import_contracts.rs,
+  docs/R265-FIRST-GAP-SINGLE-PASS.md, TASK-LEDGER.TXT.
+Source SHA-256: src/import_contract.rs
+  229DB8002FDB8DC4FE8408478156D8D48AFDD0B5E94223157E464DBFFEBEF284
+  tests/import_contracts.rs
+  5FB8D373C5DAEFC19CFE0B420BBF2C2195E2F5C5836BBE453302F7D7B3929981
+Build Configuration: Windows NT 10.0.26300.0, rustc 1.100.0 MSVC,
+  cargo build --locked --offline --release.
+Artifact SHA-256: target/release/neptune-pe.exe
+  3BB2C35A724827AFFA1E8A96E48E477AA401A859A6E4D59D84B3792A65BC2FA8
+  size 266240 bytes (local investigation artifact, not published).
+Test Commands and Results:
+  RED cargo test --locked --offline --test import_contracts
+    r264_first_gap_name_is_read_once -- --exact --nocapture --test-threads=1:
+    FAIL exit 101, R264_SECOND_SYMBOL_SCAN, before source edit. The same
+    original test was moved into this isolated branch as r265_first_gap_name_is_read_once.
+  GREEN cargo test --locked --offline --test import_contracts -- --nocapture
+    --test-threads=1: PASS 19/19, 0 ignored in this test binary.
+  cargo clippy --locked --offline --all-targets -- -D warnings: PASS exit 0.
+  cargo test --locked --offline --all-targets: PASS exit 0; aggregate ignored
+    count not recorded from the bounded output; do not treat ignored as PASS.
+  pwsh -NoProfile -File tests/source-policy.ps1 -SelfTest: PASS exit 0.
+  pwsh -NoProfile -File tests/source-policy.ps1 -RepoRoot .: PASS exit 0.
+  cargo build --locked --offline --release: PASS exit 0.
+Failed Tests: expected RED above. No post-fix failing test observed.
+Ignored Tests: aggregate count UNKNOWN in this run; one observed ignored
+  dxgi_live_sample test requires fresh owner-local R236 sample.
+Hardware and Driver: NVIDIA GeForce RTX 4060, 32.0.16.2101; physical GPU
+  execution NOT TESTED for R265.
+Benchmark Raw Data: NOT APPLICABLE to FPS. Deterministic first-symbol reads:
+  baseline 2 (second read triggered test error); R265 1. No timing claim.
+Runtime Logs: NOT APPLICABLE; no title runtime executed or generated.
+Known Limitations: API-set provider and Xbox CreateThread semantics remain
+  unverified; no title binding, gameplay, FPS, frame time or shader result.
+  GPL-3.0-only inherited repository blocks CC0-only release claim.
+GAME SHA-256 pre/post: E95020B2FA4A721DB3DF59FDECF75621730AC559D8835252F6C3B658D5A08993.
+Rollback Information: investigation base 7023d2f; revert e953742 only after
+  reviewing dependent work. Preserve GAME, R50, logs and ref. R264 worktree
+  contains concurrent changes and was not modified further after isolation.
+Execution Receipts: actual command exits and hashes above; no signed receipt
+  was generated. Hosted CI and remote publication are PENDING at ledger time.
