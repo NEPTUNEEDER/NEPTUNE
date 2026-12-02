@@ -130,6 +130,19 @@ jobs:
           }
           $firstHop | ForEach-Object { Write-Output $_ }
           Write-Output 'R253_FIRST_HOP_NATIVE_CI_PASS'
+      # R255: exact first non-candidate zero-based module/thunk indices,
+      # original synthetic fixtures only; no guest execution or private names.
+      - name: R255 first-uncovered import-coordinate differential
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $false
+          $uncovered = @(& cargo.exe test --locked --offline --test import_symbols r255_first_non_candidate_location_is_redacted_and_never_admits_guest_code -- --exact --nocapture --test-threads=1)
+          if ($LASTEXITCODE -ne 0 -or (($uncovered -join "`n") -notlike '*R255_FIRST_NON_CANDIDATE_DIFFERENTIAL_PASS cases=5*')) {
+            throw 'R255_NATIVE_FIRST_DIFFERENCE_FAILED'
+          }
+          $uncovered | ForEach-Object { Write-Output $_ }
+          Write-Output 'R255_FIRST_UNCOVERED_NATIVE_CI_PASS'
       # R255: contract audit must run natively, not just appear among Rust
       # fixtures. These witnesses come from the full original synthetic test.
       - name: R255 source-bound import contract audit differential
