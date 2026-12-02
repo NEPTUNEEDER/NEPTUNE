@@ -2,7 +2,8 @@
 
 Date: 2026-12-02
 Repository: NEPTUNEEDER/NEPTUNE
-Parent: b83df9e79f6eb3074e2a7a650b7d5eeb35694d4d55ae645e868fa81e8c3104f2
+Original RED baseline: b83df9e79f6eb3074e2a7a650b7d5eeb35694d4d55ae645e868fa81e8c3104f2
+Integrated parent after rebase: 2033b24f6449b39a4c34a958ec1fafe0151739e24e7db52e000de6af2c7e3532
 Branch: investigation/r266-owned-createthread-20261202
 Target: Windows x86-64, Rust 1.100.0, GPL-3.0-only
 Class: HOST-ONLY NATIVE PROBE, NOT Xbox/guest thread dispatch
