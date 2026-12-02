@@ -3,6 +3,15 @@
 Snapshot: 2026-12-03. Destination: NEPTUNEEDER/NEPTUNE. Default branch: main.
 Calendar deadline: UNKNOWN. No gameplay ETA is supported by current evidence.
 
+R281 (2026-12-03): merge latest team PR #137 014c5bdb DXBC
+container-size/part-table rejection into R280 existing 5e4e1ad
+branch. Original synthetic matching-digest forged-size cache test
+RED on old logic and GREEN on bounded fix per team source.
+Owner focused negative replay and source-policy PASS. Full
+clean combined Rust/GPU and hosted CI NOT TESTED until committed.
+Title boot BLOCKED, gameplay/FPS/title soak NOT TESTED.
+No ETA. [Exact source and receipt](R281-DXBC-RECONCILIATION.md).
+
 R280 (2026-12-03): exact two-parent integration under development,
 R275 44fcf48 + team PR #137 R279 dec5b50. Retains R275 runtime
 checkout negative controls and new R272 HLSL preprocessor rejection,

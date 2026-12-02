@@ -67,6 +67,21 @@ try {
     }
     Write-Output 'R279_DXIL_FORGED_DIGEST_MAGIC_NEGATIVE_PASS cases=1'
 
+    # R280: matching checksum and intact DXBC magic cannot admit a forged
+    # container-size field. This synthetic cache object is never game data.
+    $spoofBytes = [IO.File]::ReadAllBytes($magicRebuild.Path)
+    if ($spoofBytes.Length -lt 36) { throw 'R280_DXBC_HEADER_TOO_SHORT' }
+    [BitConverter]::GetBytes([uint32]($spoofBytes.Length + 4096)).CopyTo($spoofBytes, 24)
+    [IO.File]::WriteAllBytes($magicRebuild.Path, $spoofBytes)
+    $spoofDigest = (Get-FileHash -LiteralPath $magicRebuild.Path -Algorithm SHA256).Hash
+    [IO.File]::WriteAllText($manifest, $spoofDigest + [Environment]::NewLine, [Text.Encoding]::ASCII)
+    $sizeRebuild = Compile $source
+    if ($sizeRebuild.Output -cnotcontains 'R271_DXIL_PRECOMPILE_REPAIRED_PASS' -or
+        $sizeRebuild.Hash -cne $first.Hash) {
+        throw 'R280_DXBC_CONTAINER_SIZE_FORGED_ACCEPTED'
+    }
+    Write-Output 'R280_DXBC_CONTAINER_SIZE_NEGATIVE_PASS cases=1'
+
     # Source mutation must create a fresh key, not reuse unrelated compiled bytes.
     Add-Content -LiteralPath $source -Value '// R271 independent comment mutation'
     $changed = Compile $source

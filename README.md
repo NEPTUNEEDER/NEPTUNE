@@ -12,6 +12,17 @@ GPU translation or gameplay.
 
 **development workspace, not a playable release.**
 
+**R281 team DXBC container-size cache integration (2026-12-03):**
+Brought PR #137 latest source 014c5bdb into our existing R280
+5e4e1ad branch with a two-parent no-commit merge. New source checks
+DXBC declared byte size and bounded part table before source cache
+reuse; owner focused precommit source-policy and DXIL negative
+cases PASS including R280_DXBC_CONTAINER_SIZE_NEGATIVE_PASS.
+Full exact combined source Rust/GPU and hosted PR CI remain
+NOT TESTED until committed. Owner GAME boot BLOCKED, gameplay/FPS
+and title soak NOT TESTED. No borrowed proprietary backend.
+[Owner evidence and rollback](docs/R281-DXBC-RECONCILIATION.md).
+
 **R280 combined integration verified on owner Windows (2026-12-03):**
 Two-parent merge `1faa3ba` incorporates R275 checkout-root fixes and
 team PR #137 R279 DXIL cache security tests without a rewrite. Full

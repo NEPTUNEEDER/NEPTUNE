@@ -1,6 +1,21 @@
 NEPTUNE TASK LEDGER
 ===================
 
+Revision R281 — exact team DXBC container size gate
+Date: 2026-12-03 Asia/Bangkok
+Our previous source 5e4e1ad; new team source 014c5bdb
+No source code conflicts, two existing documentation conflicts.
+Bounded DXBC size/part table checks imported with CI negatives.
+Focused owner source-policy selftest/reporoot PASS.
+Focused R271/R272/R279/R280 DXIL cache negatives PASS.
+Fresh exact merged Rust/GPU/hosted PR checks NOT TESTED yet.
+Protected main and original GAME unchanged.
+Title boot BLOCKED, gameplay/FPS/title soak NOT TESTED.
+Evidence docs/R281-DXBC-RECONCILIATION.md.
+ETA UNKNOWN.
+
+----------------------------------------
+
 Revision R280 — PR131 + PR137 source reconciliation
 Date: 2026-12-03 Asia/Bangkok
 Parents R275 44fcf487 and team R279 dec5b500
