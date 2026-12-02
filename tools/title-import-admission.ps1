@@ -93,9 +93,7 @@ Write-Output ('R245_APISET_UNRESOLVED=' + $contractCount)
 Write-Output ('R245_MISSING_PHYSICAL=' + $missingCount)
 Write-Output 'R245_INPUT_UNCHANGED=1'
 Write-Output 'R245_TITLE_EXECUTED=0'
-if ($missingCount -gt 0) {
-    Write-Output 'R245_BOOT_GATE=BLOCKED'
-} else {
-    Write-Output 'R245_BOOT_GATE=UNVERIFIED'
-}
-# Even zero missing first-hop DLL files would not prove export resolution or boot.
+# Presence of every first-hop DLL file still proves no export binding,
+# Xbox ABI compatibility, API-set resolution or safe title entry.
+# An unimplemented boot path must never become an affirmative admission.
+Write-Output 'R245_BOOT_GATE=BLOCKED'

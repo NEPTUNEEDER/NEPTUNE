@@ -136,4 +136,39 @@ fn synthetic_imports_classify_four_distinct_first_hop_cases() {
     ] {
         assert!(text.contains(witness), "missing {witness}, output={text}");
     }
+
+    // A directory containing every first-hop DLL file still has no verified
+    // Xbox ABI/export mapping. Physical presence must never admit title boot.
+    let all_present = fs::read_to_string(&mock)
+        .unwrap()
+        .replace(
+            " echo import_module api-ms-win-r245-test-l1-1-0.dll\r\n",
+            "",
+        )
+        .replace(
+            " echo import_module r245-definitely-absent-713f9c.dll\r\n",
+            "",
+        )
+        .replace(" echo imports_count 4\r\n", " echo imports_count 2\r\n");
+    fs::write(&mock, all_present).unwrap();
+    let no_missing = run(&input, &mock, None);
+    assert_eq!(
+        no_missing.status.code(),
+        Some(0),
+        "stderr={}",
+        String::from_utf8_lossy(&no_missing.stderr)
+    );
+    let witnessed = String::from_utf8_lossy(&no_missing.stdout);
+    for witness in [
+        "R245_IMPORT_DESCRIPTORS=2",
+        "R245_APISET_UNRESOLVED=0",
+        "R245_MISSING_PHYSICAL=0",
+        "R245_TITLE_EXECUTED=0",
+        "R245_BOOT_GATE=BLOCKED",
+    ] {
+        assert!(
+            witnessed.contains(witness),
+            "R247_BOOT_WITHOUT_ABI_GATE_FAIL witness={witness}, output={witnessed}"
+        );
+    }
 }
