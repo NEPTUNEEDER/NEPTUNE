@@ -114,7 +114,6 @@ fn r292_extreme_duration_does_not_overflow_or_allocate() {
     assert!(std::mem::size_of::<FrameRing>() <= 17_000);
 }
 
-
 #[test]
 fn r293_chronological_readout_empty_partial_and_reset() {
     let mut ring = FrameRing::new();
