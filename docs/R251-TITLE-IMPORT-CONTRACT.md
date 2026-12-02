@@ -33,8 +33,9 @@ The script observes:
 4. Exactly five ordered, decimal metadata records:
    `symbols_modules`, `symbols_named`, `symbols_ordinal`,
    `symbols_total`, and `symbols_executed`.
-5. Module count must equal R245's import descriptor count. Named and ordinal
-   counts each must not exceed 8192 and their checked sum must equal total.
+5. Module count must equal R245's import descriptor count. Named, ordinal
+   and TOTAL counts each must not exceed 8192 (R246 MAX_TOTAL_SYMBOLS)
+   and their checked sum must equal total.
    Executed count must be exactly zero. No unknown/missing/duplicated field,
    mismatched count, out-of-budget count or nonzero execution witness is
    allowed. Exit from the Rust CLI must be zero.
@@ -83,6 +84,8 @@ Synthetic external CLI control verifies all four module classes and rejects:
   module count 3 claimed against two import descriptors
   total 4 claimed against named 2 + ordinal 1
   symbols_executed 1 instead of zero
+  total 8193 claimed against named 8192 + ordinal 1 (observed fail-open
+    RED exit 101, corrected by explicit total <= 8192 check)
   unexpected extra output field
 
 For every negative, exit must be nonzero and no R251_BOOT_GATE receipt may
@@ -91,6 +94,10 @@ R246 import_symbols parser tests are the separate real PE scanner evidence.
 
 GREEN commit:
   d99c5c7dbe55af8ca1e68f92635e96f398d96e7b803cfec490e01d6d9ff18871
+Total-budget RED test commit:
+  7fde0cf9dd966bee6c92a14e60c3df4dd49d4369b0eea97f6bd3b7eb100a5a5c
+Total-budget GREEN fix commit:
+  0ebea24774288dda28318b2648fc4f15cd6d3cbbc73d006e024e56dbf4528b6d
 
 ## Owner Windows private title observation
 
