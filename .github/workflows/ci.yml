@@ -103,7 +103,8 @@ jobs:
           foreach ($marker in @(
               'R230_FIVE_ARGUMENT_NATIVE_ABI_PASS cases=4',
               'R230_X64_STACK_ALIGNMENT_PASS',
-              'R230_ARGUMENT_SWAP_MUTANT_REJECTED'
+              'R230_ARGUMENT_SWAP_MUTANT_REJECTED',
+              'R230_PRIVATE_PAGE_LIFETIME_PASS iterations=4096'
           )) {
             if (($entryResults -join "`n") -notlike ('*' + $marker + '*')) { throw ('R230_NATIVE_MARKER_MISSING ' + $marker) }
           }
