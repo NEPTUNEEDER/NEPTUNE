@@ -61,6 +61,8 @@ function Assert-NativeCi([string]$Workflow) {
         '(?m)^          \$vm = @\(& cargo\.exe test --locked --offline --test sparse_vm -- --nocapture --test-threads=1\)$'
         '(?m)^      - name: R266 sparse PE raw-byte Win32 read-only differential$'
         '(?m)^          \$rawPages = @\(& cargo\.exe test --locked --offline --test sparse_raw_pages -- --nocapture --test-threads=1\)$'
+        '(?m)^      - name: R268 exact PE Win64 six-argument indirect IAT differential$'
+        '(?m)^          \$sixArgs = @\(& cargo\.exe test --locked --offline --test six_arg_import -- --nocapture --test-threads=1\)$'
         '(?m)^      - name: R258 bounded WER fail-fast signature differential$'
         '(?m)^      - name: R260 bounded x64 minidump and CLI differential$'
         '(?m)^          \$wer = @\(& pwsh -NoProfile -NonInteractive -File \./tests/r258-wer-crash\.ps1 -RepoRoot \$env:GITHUB_WORKSPACE\)$'
@@ -139,6 +141,7 @@ function Assert-NativeCi([string]$Workflow) {
         @{ Name = 'R262 sparse PE image header-only native differential'; Run = '          $sparse = @(& cargo.exe test --locked --offline --test sparse_layout -- --nocapture --test-threads=1)' }
         @{ Name = 'R264 Windows sparse virtual memory ownership differential'; Run = '          $vm = @(& cargo.exe test --locked --offline --test sparse_vm -- --nocapture --test-threads=1)' }
         @{ Name = 'R266 sparse PE raw-byte Win32 read-only differential'; Run = '          $rawPages = @(& cargo.exe test --locked --offline --test sparse_raw_pages -- --nocapture --test-threads=1)' }
+        @{ Name = 'R268 exact PE Win64 six-argument indirect IAT differential'; Run = '          $sixArgs = @(& cargo.exe test --locked --offline --test six_arg_import -- --nocapture --test-threads=1)' }
         @{ Name = 'R258 bounded WER fail-fast signature differential'; Run = '          $wer = @(& pwsh -NoProfile -NonInteractive -File ./tests/r258-wer-crash.ps1 -RepoRoot $env:GITHUB_WORKSPACE)' }
         @{ Name = 'R260 bounded x64 minidump and CLI differential'; Run = '          $dump = @(& cargo.exe test --locked --offline --test minidump_fault -- --nocapture --test-threads=1)' }
     )) {
@@ -405,6 +408,37 @@ function Assert-NativeCi([string]$Workflow) {
             }
             if ($step.Value -cnotmatch "(?m)^          Write-Output 'R266_NATIVE_RAW_PAGE_CI_PASS cases=4'$") {
                 throw 'R266_NATIVE_RAW_PAGE_CI_WITNESS_MISSING'
+            }
+        }
+        # R268: machine-code Win64 six-argument native execution must be
+        # top-level, exit-checked and bound to all three independent witnesses.
+        if ($gate.Name -ceq 'R268 exact PE Win64 six-argument indirect IAT differential') {
+            $guards = @($scriptAst.EndBlock.Statements | Where-Object {
+                ($_ -is [System.Management.Automation.Language.IfStatementAst]) -and
+                ($_.Extent.Text.Contains('R268_SIX_ARG_NATIVE_CI_FAILED'))
+            })
+            if ($guards.Count -ne 1 -or $guards[0].Clauses.Count -ne 1 -or
+                $null -ne $guards[0].ElseClause -or
+                $guards[0].Clauses[0].Item2.Statements.Count -ne 1 -or
+                $guards[0].Clauses[0].Item2.Statements[0] -isnot [System.Management.Automation.Language.ThrowStatementAst] -or
+                -not $guards[0].Clauses[0].Item2.Statements[0].Extent.Text.Contains('R268_SIX_ARG_NATIVE_CI_FAILED')) {
+                throw 'R268_NATIVE_CI_NOT_FAIL_CLOSED'
+            }
+            $condition = $guards[0].Clauses[0].Item1.Extent.Text
+            foreach ($requiredMarker in @(
+                '$LASTEXITCODE',
+                '$sixArgs',
+                '-notlike',
+                'R268_SIX_ARG_IAT_NATIVE_PASS cases=10',
+                'R268_SIX_ARG_MUTANTS_REJECTED cases=12',
+                'R268_SIX_ARG_LIFETIME_PASS iterations=32'
+            )) {
+                if (-not $condition.Contains($requiredMarker)) {
+                    throw ('R268_NATIVE_CI_REQUIRED_MARKER_MISSING ' + $requiredMarker)
+                }
+            }
+            if ($step.Value -cnotmatch "(?m)^          Write-Output 'R268_SIX_ARG_CI_PASS cases=3'$") {
+                throw 'R268_NATIVE_CI_SUCCESS_MARKER_MISSING'
             }
         }
         # R264: source-bind all four native OS page-state witnesses to an
@@ -868,6 +902,16 @@ if ($SelfTest) {
         '            throw ''R266_NATIVE_RAW_PAGE_CI_FAILED'''
         '          }'
         '          Write-Output ''R266_NATIVE_RAW_PAGE_CI_PASS cases=4'''
+        '      - name: R268 exact PE Win64 six-argument indirect IAT differential'
+        '        shell: pwsh'
+        '        run: |'
+        '          $ErrorActionPreference = ''Stop'''
+        '          $sixArgs = @(& cargo.exe test --locked --offline --test six_arg_import -- --nocapture --test-threads=1)'
+        '          if ($LASTEXITCODE -ne 0 -or (($sixArgs -join [Environment]::NewLine) -notlike ''*R268_SIX_ARG_IAT_NATIVE_PASS cases=10*'') -or (($sixArgs -join [Environment]::NewLine) -notlike ''*R268_SIX_ARG_MUTANTS_REJECTED cases=12*'') -or (($sixArgs -join [Environment]::NewLine) -notlike ''*R268_SIX_ARG_LIFETIME_PASS iterations=32*'')) {'
+        '            throw ''R268_SIX_ARG_NATIVE_CI_FAILED'''
+        '          }'
+        '          $sixArgs | ForEach-Object { Write-Output $_ }'
+        '          Write-Output ''R268_SIX_ARG_CI_PASS cases=3'''
         '      - name: R258 bounded WER fail-fast signature differential'
         '        shell: pwsh'
         '        run: |'
@@ -1386,6 +1430,32 @@ if ($SelfTest) {
     try { Assert-NativeCi $disabledR266 } catch { $caught = $true }
     if (-not $caught) { throw 'R266_NATIVE_CI_DISABLED_ACCEPTED' }
     Write-Output 'R266_NATIVE_CI_NEGATIVES_PASS cases=9'
+    # R268: mutation check includes direct native command, three independent
+    # evidence markers, guard throw, success receipt and disabled-step bypass.
+    $r268Step = '      - name: R268 exact PE Win64 six-argument indirect IAT differential'
+    $r268Missing = @(
+        $r268Step
+        '          $sixArgs = @(& cargo.exe test --locked --offline --test six_arg_import -- --nocapture --test-threads=1)'
+        'R268_SIX_ARG_IAT_NATIVE_PASS cases=10'
+        'R268_SIX_ARG_MUTANTS_REJECTED cases=12'
+        'R268_SIX_ARG_LIFETIME_PASS iterations=32'
+        '            throw ''R268_SIX_ARG_NATIVE_CI_FAILED'''
+        '          Write-Output ''R268_SIX_ARG_CI_PASS cases=3'''
+    )
+    foreach ($missing in $r268Missing) {
+        if (-not $nativeFixture.Contains($missing)) { throw 'R268_SELFTEST_FIXTURE_DRIFT' }
+        $mutant = $nativeFixture.Replace($missing, '')
+        $caught = $false
+        try { Assert-NativeCi $mutant } catch { $caught = $true }
+        if (-not $caught) { throw ('R268_NATIVE_CI_FAIL_OPEN ' + $missing) }
+    }
+    $disabledR268 = $nativeFixture.Replace(
+        $r268Step,
+        ($r268Step + [Environment]::NewLine + '        if: false'))
+    $caught = $false
+    try { Assert-NativeCi $disabledR268 } catch { $caught = $true }
+    if (-not $caught) { throw 'R268_NATIVE_CI_DISABLED_ACCEPTED' }
+    Write-Output 'R268_NATIVE_CI_NEGATIVES_PASS cases=8'
     # R242 test-first: static native CI gates must reject PowerShell early success
     # even when the required command remains as source text in its named step.
     $r242Transfers = @(
