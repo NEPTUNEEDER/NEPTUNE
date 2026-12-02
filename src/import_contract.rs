@@ -119,3 +119,63 @@ pub fn audit_import_contracts<R: Read + Seek>(
         first_gap,
     })
 }
+
+/// R263 owner-only advisory. The host may expose an export with this name,
+/// but the guest API-set may select another provider, and even an address hit
+/// does NOT establish the prototype, effects, ownership or title boot.
+#[cfg(all(target_os = "windows", target_arch = "x86_64"))]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct FirstGapHostPresence {
+    pub symbols: ImportSymbolCounts,
+    pub first_gap: Option<FirstContractGap>,
+    pub reviewed_source_module: bool,
+    pub kernel32_name_present: bool,
+}
+
+#[cfg(all(target_os = "windows", target_arch = "x86_64"))]
+pub fn probe_first_gap_host_presence<R: Read + Seek>(
+    reader: &mut R,
+    file_size: u64,
+) -> Result<FirstGapHostPresence, InspectError> {
+    // No partial result can escape a malformed import table. Reuse the one
+    // validated parser; no second PE parser or guest code loader is created.
+    let contract = audit_import_contracts(reader, file_size)?;
+    let mut name = [0u8; 256];
+    let mut name_len = 0;
+    let mut reviewed_source_module = false;
+    let symbols = scan_import_symbols_with(
+        reader,
+        file_size,
+        |module_index, thunk_index, module, identity| {
+            if let (Some(gap), ImportIdentity::Name(export)) = (contract.first_gap, identity)
+                && gap.module_index == module_index
+                && gap.thunk_index == thunk_index
+                && (reviewed_u32_void_module(module)
+                    || module.eq_ignore_ascii_case("api-ms-win-core-processthreads-l1-1-2.dll"))
+            {
+                reviewed_source_module = true;
+                let bytes = export.as_bytes();
+                // The common R246 parser bounds symbol names to <= 255 ASCII.
+                name[..bytes.len()].copy_from_slice(bytes);
+                name_len = bytes.len();
+            }
+        },
+    )?;
+    if symbols != contract.symbols {
+        return Err(InspectError::Format(crate::PeError::Malformed(
+            "import counts changed during first-gap probe",
+        )));
+    }
+    let kernel32_name_present = if reviewed_source_module {
+        crate::host_export::kernel32_export_name_present(&name[..name_len])
+            .map_err(InspectError::Io)?
+    } else {
+        false
+    };
+    Ok(FirstGapHostPresence {
+        symbols,
+        first_gap: contract.first_gap,
+        reviewed_source_module,
+        kernel32_name_present,
+    })
+}

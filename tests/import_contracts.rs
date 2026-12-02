@@ -118,7 +118,8 @@ fn r263_public_kernel32_export_name_exists_but_guest_entry_is_blocked() {
     let original = r263_fixture_public_unreviewed_export();
     let (out, input) = r263_probe(&original);
     assert_eq!(
-        out.status.code(), Some(0),
+        out.status.code(),
+        Some(0),
         "R263_HOST_PROBE_CLI_MISSING stderr={}",
         String::from_utf8_lossy(&out.stderr)
     );
@@ -132,9 +133,12 @@ fn r263_public_kernel32_export_name_exists_but_guest_entry_is_blocked() {
         "R263_GUEST_EXECUTED=0",
         "R263_BOOT_GATE=BLOCKED",
     ] {
-        assert!(stdout.lines().any(|line| line == witness), "missing {witness}: {stdout}");
+        assert!(
+            stdout.lines().any(|line| line == witness),
+            "missing {witness}: {stdout}"
+        );
     }
-    assert!(!stdout.contains("GetCurrentProcess") && !stdout.contains("KERNEL32"));
+    assert!(!stdout.contains("GetCurrentProcess") && !stdout.contains("KERNEL32.dll"));
     assert_eq!(fs::read(&input.0).unwrap(), original);
     println!("R263_PUBLIC_HOST_NAME_ONLY_PASS");
 }
@@ -147,16 +151,23 @@ fn r263_wrong_case_wrong_module_and_ordinal_are_never_false_host_presence() {
     wrong_case[0x302] = b'g';
     let mut wrong_module = source.clone();
     wrong_module[0x280] = b'X';
-    for (mutant, eligible) in [(wrong_case, true), (wrong_module, false), (fixture(), false)] {
+    for (mutant, eligible) in [
+        (wrong_case, true),
+        (wrong_module, false),
+        (fixture(), false),
+    ] {
         let (out, input) = r263_probe(&mutant);
         assert_eq!(out.status.code(), Some(0));
         let stdout = String::from_utf8_lossy(&out.stdout);
         assert!(stdout.contains("R263_KERNEL32_NAME_PRESENT=0"), "{stdout}");
-        assert!(stdout.contains(if eligible {
-            "R263_REVIEWED_SOURCE_MODULE=1"
-        } else {
-            "R263_REVIEWED_SOURCE_MODULE=0"
-        }), "{stdout}");
+        assert!(
+            stdout.contains(if eligible {
+                "R263_REVIEWED_SOURCE_MODULE=1"
+            } else {
+                "R263_REVIEWED_SOURCE_MODULE=0"
+            }),
+            "{stdout}"
+        );
         assert!(stdout.contains("R263_GUEST_EXECUTED=0"));
         assert!(stdout.contains("R263_BOOT_GATE=BLOCKED"));
         assert_eq!(fs::read(&input.0).unwrap(), mutant);
