@@ -449,6 +449,18 @@ jobs:
           }
           $live | ForEach-Object { Write-Output $_ }
           Write-Output 'R261_GPU_LIVE_NATIVE_CI_PASS'
+      # R262: virtual image geometry only. No guest title bytes in hosted CI.
+      # The original 192 MiB synthetic fixture stays 1 KiB on disk.
+      - name: R262 sparse PE image header-only native differential
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $sparse = @(& cargo.exe test --locked --offline --test sparse_layout -- --nocapture --test-threads=1)
+          if ($LASTEXITCODE -ne 0 -or (($sparse -join [Environment]::NewLine) -notlike '*R262_LARGE_LAYOUT_CLI_PASS*') -or (($sparse -join [Environment]::NewLine) -notlike '*R262_SPARSE_NEGATIVES_PASS cases=7*') -or (($sparse -join [Environment]::NewLine) -notlike '*R262_HEADER_ONLY_PLAN_PASS file_virtual=1073741824 header_read_limit=2048*') -or (($sparse -join [Environment]::NewLine) -notlike '*R262_REORDERED_NONOVERLAP_PASS*')) {
+            throw 'R262_SPARSE_NATIVE_CI_FAILED'
+          }
+          $sparse | ForEach-Object { Write-Output $_ }
+          Write-Output 'R262_SPARSE_NATIVE_CI_PASS cases=4'
       # R250: validate the Rust CONTEXT memory layout against the actual
       # Win64 SDK and verify RtlVirtualUnwind with the registered live frame.
       - name: R250 native Win64 virtual unwind and SDK layout oracle

@@ -51,6 +51,8 @@ function Assert-NativeCi([string]$Workflow) {
         '(?m)^          \$probe = @\(& pwsh -NoProfile -NonInteractive -File \./tests/r257-victory-live\.ps1 -RepoRoot \$env:GITHUB_WORKSPACE\)$'
         '(?m)^      - name: R261 bounded live DXGI telemetry differential$'
         '(?m)^          \$live = @\(& cargo\.exe test --locked --offline --test r256_gpu_fence_trace r261_ -- --nocapture --test-threads=1\)$'
+        '(?m)^      - name: R262 sparse PE image header-only native differential$'
+        '(?m)^          \$sparse = @\(& cargo\.exe test --locked --offline --test sparse_layout -- --nocapture --test-threads=1\)$'
         '(?m)^      - name: R258 bounded WER fail-fast signature differential$'
         '(?m)^      - name: R260 bounded x64 minidump and CLI differential$'
         '(?m)^          \$wer = @\(& pwsh -NoProfile -NonInteractive -File \./tests/r258-wer-crash\.ps1 -RepoRoot \$env:GITHUB_WORKSPACE\)$'
@@ -124,6 +126,7 @@ function Assert-NativeCi([string]$Workflow) {
         @{ Name = 'R255 source-bound import contract audit differential'; Run = '          $audit = @(& cargo.exe test --locked --offline --test import_contracts -- --nocapture --test-threads=1)' }
         @{ Name = 'R257 read-only external runtime observer selftest'; Run = '          $probe = @(& pwsh -NoProfile -NonInteractive -File ./tests/r257-victory-live.ps1 -RepoRoot $env:GITHUB_WORKSPACE)' }
         @{ Name = 'R261 bounded live DXGI telemetry differential'; Run = '          $live = @(& cargo.exe test --locked --offline --test r256_gpu_fence_trace r261_ -- --nocapture --test-threads=1)' }
+        @{ Name = 'R262 sparse PE image header-only native differential'; Run = '          $sparse = @(& cargo.exe test --locked --offline --test sparse_layout -- --nocapture --test-threads=1)' }
         @{ Name = 'R258 bounded WER fail-fast signature differential'; Run = '          $wer = @(& pwsh -NoProfile -NonInteractive -File ./tests/r258-wer-crash.ps1 -RepoRoot $env:GITHUB_WORKSPACE)' }
         @{ Name = 'R260 bounded x64 minidump and CLI differential'; Run = '          $dump = @(& cargo.exe test --locked --offline --test minidump_fault -- --nocapture --test-threads=1)' }
     )) {
@@ -308,6 +311,32 @@ function Assert-NativeCi([string]$Workflow) {
                 if (-not $condition.Contains($requiredMarker)) {
                     throw ('R260_MINIDUMP_NATIVE_GUARD_MISSING ' + $requiredMarker)
                 }
+            }
+        }
+        # R262: the native Rust executable test must run and report four
+        # unique observations before a source-bound CI success witness.
+        if ($gate.Name -ceq 'R262 sparse PE image header-only native differential') {
+            $guards = @($scriptAst.EndBlock.Statements | Where-Object {
+                ($_ -is [System.Management.Automation.Language.IfStatementAst]) -and
+                ($_.Extent.Text.Contains('R262_SPARSE_NATIVE_CI_FAILED'))
+            })
+            if ($guards.Count -ne 1 -or
+                $guards[0].Clauses.Count -ne 1 -or
+                $null -ne $guards[0].ElseClause -or
+                -not ($guards[0].Clauses[0].Item1.Extent.Text.Contains('$LASTEXITCODE') -and
+                      $guards[0].Clauses[0].Item1.Extent.Text.Contains('$sparse') -and
+                      $guards[0].Clauses[0].Item1.Extent.Text.Contains('-notlike') -and
+                      $guards[0].Clauses[0].Item1.Extent.Text.Contains('R262_LARGE_LAYOUT_CLI_PASS') -and
+                      $guards[0].Clauses[0].Item1.Extent.Text.Contains('R262_SPARSE_NEGATIVES_PASS cases=7') -and
+                      $guards[0].Clauses[0].Item1.Extent.Text.Contains('R262_HEADER_ONLY_PLAN_PASS file_virtual=1073741824 header_read_limit=2048') -and
+                      $guards[0].Clauses[0].Item1.Extent.Text.Contains('R262_REORDERED_NONOVERLAP_PASS')) -or
+                $guards[0].Clauses[0].Item2.Statements.Count -ne 1 -or
+                $guards[0].Clauses[0].Item2.Statements[0] -isnot [System.Management.Automation.Language.ThrowStatementAst] -or
+                -not $guards[0].Clauses[0].Item2.Statements[0].Extent.Text.Contains('R262_SPARSE_NATIVE_CI_FAILED')) {
+                throw 'R262_SPARSE_NATIVE_CI_NOT_FAIL_CLOSED'
+            }
+            if ($step.Value -cnotmatch "(?m)^          Write-Output 'R262_SPARSE_NATIVE_CI_PASS cases=4'$") {
+                throw 'R262_SPARSE_SUCCESS_MARKER_MISSING'
             }
         }
         # R255: audit witnesses must come from one directly executed test,
@@ -674,6 +703,15 @@ if ($SelfTest) {
         '            throw ''R261_GPU_LIVE_CI_FAILED'''
         '          }'
         '          Write-Output ''R261_GPU_LIVE_NATIVE_CI_PASS'''
+        '      - name: R262 sparse PE image header-only native differential'
+        '        shell: pwsh'
+        '        run: |'
+        '          $ErrorActionPreference = ''Stop'''
+        '          $sparse = @(& cargo.exe test --locked --offline --test sparse_layout -- --nocapture --test-threads=1)'
+        '          if ($LASTEXITCODE -ne 0 -or (($sparse -join [Environment]::NewLine) -notlike ''*R262_LARGE_LAYOUT_CLI_PASS*'') -or (($sparse -join [Environment]::NewLine) -notlike ''*R262_SPARSE_NEGATIVES_PASS cases=7*'') -or (($sparse -join [Environment]::NewLine) -notlike ''*R262_HEADER_ONLY_PLAN_PASS file_virtual=1073741824 header_read_limit=2048*'') -or (($sparse -join [Environment]::NewLine) -notlike ''*R262_REORDERED_NONOVERLAP_PASS*'')) {'
+        '            throw ''R262_SPARSE_NATIVE_CI_FAILED'''
+        '          }'
+        '          Write-Output ''R262_SPARSE_NATIVE_CI_PASS cases=4'''
         '      - name: R258 bounded WER fail-fast signature differential'
         '        shell: pwsh'
         '        run: |'
@@ -1056,6 +1094,33 @@ if ($SelfTest) {
     try { Assert-NativeCi $r260Skipped } catch { $caught = $true }
     if (-not $caught) { throw 'R260_MINIDUMP_DISABLED_CI_ACCEPTED' }
     Write-Output 'R260_MINIDUMP_NATIVE_CI_NEGATIVES_PASS cases=7'
+    # R262 native test step cannot be omitted, disabled, or reduced to an
+    # advisory "PASS" without executing both the positive and negative paths.
+    $r262Step = '      - name: R262 sparse PE image header-only native differential'
+    $r262Missing = @(
+        $r262Step
+        '          $sparse = @(& cargo.exe test --locked --offline --test sparse_layout -- --nocapture --test-threads=1)'
+        '            throw ''R262_SPARSE_NATIVE_CI_FAILED'''
+        'R262_LARGE_LAYOUT_CLI_PASS'
+        'R262_SPARSE_NEGATIVES_PASS cases=7'
+        'R262_HEADER_ONLY_PLAN_PASS file_virtual=1073741824 header_read_limit=2048'
+        'R262_REORDERED_NONOVERLAP_PASS'
+        '          Write-Output ''R262_SPARSE_NATIVE_CI_PASS cases=4'''
+    )
+    foreach ($missing in $r262Missing) {
+        if (-not $nativeFixture.Contains($missing)) { throw 'R262_SELFTEST_FIXTURE_DRIFT' }
+        $mutant = $nativeFixture.Replace($missing, '')
+        $caught = $false
+        try { Assert-NativeCi $mutant } catch { $caught = $true }
+        if (-not $caught) { throw ('R262_SPARSE_CI_FAIL_OPEN ' + $missing) }
+    }
+    $disabled = $nativeFixture.Replace(
+        $r262Step,
+        ($r262Step + [Environment]::NewLine + '        if: false'))
+    $caught = $false
+    try { Assert-NativeCi $disabled } catch { $caught = $true }
+    if (-not $caught) { throw 'R262_SPARSE_DISABLED_STEP_ACCEPTED' }
+    Write-Output 'R262_SPARSE_NATIVE_CI_NEGATIVES_PASS cases=9'
     # R242 test-first: static native CI gates must reject PowerShell early success
     # even when the required command remains as source text in its named step.
     $r242Transfers = @(
