@@ -53,3 +53,5 @@ Old local work is not automatically evidence for a new repository revision. R210
 Priority: license/source boundaries, then native CI correctness, then source-bound GPU semantics and memory ownership. Frame generation, upscaling, HUD graphs and F1 settings cannot substitute for a working renderer or verified frame output.
 
 Git object formats: GitHub main stores SHA-256 objects (64 hex). Separate SHA-1 and SHA-256 repos were initialized on Windows and produced 40/64-digit object IDs for the same synthetic input. This does not prove mixed-format fetch/push compatibility; no Git history was imported or converted. Details in docs/R218-BOUNDED-PE.md.
+
+ETA stays UNKNOWN until the actual-title, soak and cross-hardware gates have observed evidence. No completion date is inferred from green unit tests.
