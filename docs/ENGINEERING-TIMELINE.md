@@ -5,7 +5,10 @@ Calendar deadline: UNKNOWN. No gameplay ETA is supported by current evidence.
 
 R288 (2026-12-03): owner-local source-pinned title metadata admission.
 Fresh Windows positive script exit 0 with five bounded probes and unchanged
-title SHA-256; wrong runner SHA and missing title negatives exited 1.
+title SHA-256; wrong runner SHA, missing title and reused evidence path
+negatives exited 1. Synthetic mid-probe title mutation revealed early PASS
+(RED exit1) then rejected it after final-hash ordering fix (GREEN exit0).
+Windows CI requires the negative and four source-policy deletion mutants.
 Coverage 68 modules / 587 imports / 583 unresolved. First gap module 1,
 thunk 1. Host export present; guest ABI verified 0, bound 0, executed 0.
 run-verified exit 2. Boot BLOCKED; title gameplay/FPS/soak NOT TESTED.

@@ -19,7 +19,11 @@ proof: 68 import modules, 587 imports, 583 unresolved; first gap at
 module 1 / thunk 1. The host API-set provider and export are present,
 but verified guest ABI and bindings remain zero. Actual title run-verified
 returns exit 2. The input SHA-256 was unchanged. Positive owner run and
-two negative controls (wrong runner SHA; missing input) passed.
+negative controls for wrong runner SHA, missing input and reused evidence
+path passed. A synthetic mutation test first exposed a false PASS marker
+before final integrity checking (RED exit 1); moving the marker after the
+final SHA check made the same negative pass (GREEN exit 0). Windows CI
+requires this test and four deletion mutants.
 [Commands, evidence limits and rollback](docs/R288-OWNER-TITLE-ADMISSION.md).
 This is not title boot, gameplay, render parity, shader translation or FPS.
 

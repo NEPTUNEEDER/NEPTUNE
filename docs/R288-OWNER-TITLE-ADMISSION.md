@@ -86,6 +86,27 @@ pwsh -NoProfile -NonInteractive -File .\scripts\r288-owner-title-admission.ps1 `
 Never treat this command as a title launch. It is strictly a read-only
 metadata and rejection test.
 
+## R288 final-integrity fail-closed regression
+
+A synthetic owner-title substitute is deliberately mutated by a fake
+runner on the fifth probe. No actual GAME bytes are used or changed.
+Before moving the PASS marker, the negative test failed with
+`R288_FALSE_PASS_LEAKED` (exit 1): success text was printed before the
+final SHA-256 mismatch could be rejected. After the focused fix the
+same test emitted `R288_FINAL_HASH_MUTATION_NEGATIVE_PASS` (exit 0),
+with no earlier success marker from the owner admission script.
+
+- Fix commit: `8dcc81b` — success marker after final hash verification
+- CI contract commit: `82da951` — Windows negative test + source-policy guard
+- Source-policy SelfTest and RepoRoot on `82da951`: exit 0 each
+- Four CI witness-deletion mutants rejected
+- Owner GAME read-only positive replay on `82da951`: exit 0; title SHA unchanged
+- Hosted exact-final-head PR checks: must be verified separately
+
+This verifies a failure-ordering invariant, not protection against an
+adversarial concurrent file swap that restores original bytes before the
+last hash. That TOCTOU boundary remains unsupported.
+
 ## Classification and next gate
 
 - Original PE scanner and synthetic Win64 fixture: PASS for tested scope
