@@ -1,0 +1,97 @@
+//! R249: strictly typed and explicitly allowlisted Win64 host export probe.
+//! No guest input, no DLL search, no new DLL load, no arbitrary service dispatch.
+#![cfg(all(target_os = "windows", target_arch = "x86_64"))]
+
+use std::{ffi::c_void, io, ptr};
+
+#[link(name = "kernel32")]
+unsafe extern "system" {
+    fn GetModuleHandleExW(flags: u32, module_name: *const u16, module: *mut *mut c_void) -> i32;
+    fn GetProcAddress(module: *mut c_void, function_name: *const u8) -> *const c_void;
+    fn FreeLibrary(module: *mut c_void) -> i32;
+}
+
+// Exactly "kernel32.dll" UTF-16 with NUL; never derived from untrusted input.
+const MODULE: [u16; 13] = [107, 101, 114, 110, 101, 108, 51, 50, 46, 100, 108, 108, 0];
+const EXPORT: &[u8] = b"GetCurrentProcessId\0";
+
+struct PinnedModule(*mut c_void);
+
+impl PinnedModule {
+    fn acquire() -> io::Result<Self> {
+        let mut raw = ptr::null_mut();
+        // SAFETY: fixed NUL-terminated module string and valid output pointer.
+        // flags=0 obtains an incremented reference to an already loaded module.
+        let found = unsafe { GetModuleHandleExW(0, MODULE.as_ptr(), &mut raw) };
+        if found == 0 || raw.is_null() {
+            return Err(io::Error::last_os_error());
+        }
+        Ok(Self(raw))
+    }
+
+    fn release(mut self) -> io::Result<()> {
+        let raw = std::mem::replace(&mut self.0, ptr::null_mut());
+        // SAFETY: acquired GetModuleHandleExW(0) reference; release exactly once.
+        if unsafe { FreeLibrary(raw) } == 0 {
+            return Err(io::Error::last_os_error());
+        }
+        Ok(())
+    }
+}
+
+impl Drop for PinnedModule {
+    fn drop(&mut self) {
+        if !self.0.is_null() {
+            // SAFETY: owned outstanding module reference on early-return paths.
+            let _ = unsafe { FreeLibrary(self.0) };
+            self.0 = ptr::null_mut();
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct HostExportObservation {
+    pub process_id: u32,
+    pub module_pinned: bool,
+    pub module_released: bool,
+}
+
+/// Resolve and call the one reviewed Win32 export with the exact Win64
+/// prototype: DWORD WINAPI GetCurrentProcessId(void).
+///
+/// This is host API probing, not an Xbox service implementation.
+/// No LoadLibrary, no title DLL paths and no invented function signatures.
+pub fn probe_host_export(
+    module: &str,
+    export: &str,
+    signature: &str,
+) -> io::Result<HostExportObservation> {
+    if module != "kernel32.dll" || export != "GetCurrentProcessId" || signature != "u32-void" {
+        return Err(io::Error::new(
+            io::ErrorKind::PermissionDenied,
+            "R249_UNSUPPORTED_HOST_EXPORT_NO_BIND",
+        ));
+    }
+
+    let pin = PinnedModule::acquire()?;
+    // SAFETY: pinned already loaded kernel32 module and fixed ASCII NUL name.
+    let raw = unsafe { GetProcAddress(pin.0, EXPORT.as_ptr()) };
+    if raw.is_null() {
+        return Err(io::Error::last_os_error());
+    }
+    type ProcessIdFn = unsafe extern "system" fn() -> u32;
+    // SAFETY: requested and allowlisted export is GetCurrentProcessId,
+    // with the documented Win64 WINAPI no-argument u32 prototype.
+    let process_id_fn: ProcessIdFn = unsafe { std::mem::transmute(raw) };
+    // SAFETY: module reference remains pinned until after this invocation.
+    let process_id = unsafe { process_id_fn() };
+    pin.release()?;
+    if process_id != std::process::id() {
+        return Err(io::Error::other("R249_HOST_EXPORT_PID_MISMATCH"));
+    }
+    Ok(HostExportObservation {
+        process_id,
+        module_pinned: true,
+        module_released: true,
+    })
+}
