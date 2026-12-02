@@ -41,8 +41,11 @@ later stamps greater than the last accepted stamp are admissible.
 
 Test code was committed at `d3e32fc87a3a8ee02e14366dfbfc5730c32d205b20b3b073c809ffd555bd68b4`
 before implementation `4d3a9585262a8eb8639713cecc184c8f34a0a29afa92872a1f560a6555d5eee5`.
-A pre-fix hosted CI run was started; classify RED only from the observed
-failed runner log, not from the test-first commit alone.
+Pre-fix hosted CI run 46971920849 FAILED at `cargo fmt --all -- --check`
+before Rust compilation. This is a formatting failure, NOT a meaningful
+missing-symbol RED; the intended semantic RED remains NOT OBSERVED.
+Subsequent formatting corrections are independent commits. Only an exact
+final-head Rust test run can establish the implemented behavior.
 
 ## Replay
 
