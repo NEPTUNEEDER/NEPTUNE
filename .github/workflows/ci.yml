@@ -313,6 +313,30 @@ jobs:
           }
           $d3d12Results | ForEach-Object { Write-Output $_ }
           Write-Output 'R240_NATIVE_D3D12_CI_PASS'
+      # R250: validate the Rust CONTEXT memory layout against the actual
+      # Win64 SDK and verify RtlVirtualUnwind with the registered live frame.
+      - name: R250 native Win64 virtual unwind and SDK layout oracle
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $false
+          $layout = @(& pwsh -NoProfile -NonInteractive -File ./tests/r250-win64-context-layout.ps1 -RepoRoot $env:GITHUB_WORKSPACE)
+          if ($LASTEXITCODE -ne 0) { throw 'R250_WIN64_CONTEXT_LAYOUT_FAILED' }
+          foreach ($marker in @(
+              'R250_WIN64_CONTEXT_LAYOUT_PASS bytes=1232 flags=0x100003',
+              'R250_MUTATED_CONTEXT_OFFSET_REJECTED',
+              'R250_NATIVE_CONTEXT_ABI_PASS',
+              'R250_OWNED_SCRATCH_CLEANED'
+          )) {
+            if ($layout -cnotcontains $marker) { throw ('R250_CONTEXT_ABI_MARKER_MISSING ' + $marker) }
+          }
+          $layout | ForEach-Object { Write-Output $_ }
+          $native = @(& cargo.exe test --locked --offline --test import_bridge r250_cli_reconstructs_native_prolog_body_and_epilog -- --nocapture --test-threads=1)
+          if ($LASTEXITCODE -ne 0 -or (($native -join "`n") -notlike '*R250_NATIVE_VIRTUAL_UNWIND_PASS cases=3*')) {
+            throw 'R250_NATIVE_UNWIND_ORACLE_FAILED'
+          }
+          $native | ForEach-Object { Write-Output $_ }
+          Write-Output 'R250_NATIVE_UNWIND_CI_PASS'
       - name: Native executable positive and negative
         shell: pwsh
         run: |
