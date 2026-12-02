@@ -80,10 +80,10 @@ try {
         $admission.Text -notmatch 'R247_UNSUPPORTED_TITLE_NO_EXECUTION') {
         throw 'R288_TITLE_EXECUTION_GATE_CHANGED'
     }
-    Write-Output 'R288_NATIVE_OWNER_ADMISSION_PASS probes=5 title_executed=0'
 }
 finally {
     $afterHash = (Get-FileHash -LiteralPath $TitlePath -Algorithm SHA256).Hash
     Write-Output ('R288_TITLE_SHA256_AFTER=' + $afterHash)
     if ($afterHash -ine $titleHash) { throw 'R288_TITLE_MUTATED' }
 }
+Write-Output 'R288_NATIVE_OWNER_ADMISSION_PASS probes=5 title_executed=0'
