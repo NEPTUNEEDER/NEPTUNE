@@ -76,6 +76,30 @@ Independent code review and current R232 exact-head GitHub CI still require
 separate verification. Do not imply that a branch-local success proves a
 public release.
 
+## Observed failure on concurrent main and reconciliation
+
+During R232, main independently advanced to
+`68e7016c25e44e4b603445cf28ec7a60b5bc4bd939cf7701707529e00c304310`
+with a canonical LF repair for the same script. GitHub Actions runs
+46783817132, 46783994851 and 46784036614 each finished with
+`publication-policy=success` and `windows-native=failure` before that
+repair. Raw Windows job 143128655837 failed at
+`tests/ci-identity.ps1:39 R214_TRACKED_SOURCE_MODIFIED`;
+Rustfmt, Clippy, Rust tests, R222 and R230 steps were skipped in that run.
+These failed runs are not claimed as native regression passes.
+
+The source-policy semantic diff from previous main 927c0c5 to upstream
+68e7016 was empty under `git diff --ignore-space-at-eol`.
+Merge commit
+`abdad11f5e0eaab0ced0e86ccca334cb17715fb96081078493a26ebbda26f2f8`
+retains the already verified R232 index guard and R229/R230 command,
+skipped-step and native job-scope controls while taking upstream's
+independent source normalization and report. The merged source-policy
+self-test and tracked-text inventory passed with index `i/lf`
+and worktree `w/crlf`. Full Rust test/fmt/Clippy/build also passed again.
+Do not treat either repaired branch as a GitHub CI pass until a new
+exact-source workflow completes.
+
 ## Scope boundary / next gate
 
 Legacy dev and github-workspace have uncommitted work and old remotes;
