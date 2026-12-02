@@ -1,0 +1,4 @@
+; R247 original synthetic Win64 provider exports. No game or SDK symbols.
+EXPORTS
+    r247_ordinal_mix @77 NONAME
+    r247_forwarded_pid=KERNEL32.GetCurrentProcessId @78

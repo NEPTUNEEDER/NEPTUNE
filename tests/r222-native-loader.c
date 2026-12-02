@@ -53,6 +53,10 @@ BOOL WINAPI DllMain(HINSTANCE instance, DWORD reason, LPVOID reserved) {
     }
     return TRUE;
 }
+/* Export ordinal 77 only through the R247 synthetic .def; no named export. */
+DWORD WINAPI r247_ordinal_mix(DWORD a, DWORD b) {
+    return (a ^ b) + 0x13579bdfu;
+}
 __declspec(dllexport) LONG __cdecl r222_read_tls(void) {
     return r222_tls_value;
 }
@@ -199,7 +203,7 @@ int wmain(int argc, wchar_t **argv) {
     ordinal_mix = (r247_word_fn)(void *)GetProcAddress(dll, MAKEINTRESOURCEA(77));
     if (!ordinal_mix) { status = r222_fail("R247_ORDINAL_77_MISSING"); goto done; }
     if (GetProcAddress(dll, "r247_ordinal_mix") != NULL ||
-        GetProcAddress(dll, MAKEINTRESOURCEA(76)) != NULL) {
+        GetProcAddress(dll, MAKEINTRESOURCEA(0xffff)) != NULL) {
         status = r222_fail("R247_NONAME_OR_INVALID_ORDINAL_RESOLVED"); goto done;
     }
     if (ordinal_mix(0u, 0u) != 0x13579bdfu ||
