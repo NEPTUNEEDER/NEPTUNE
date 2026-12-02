@@ -1,13 +1,14 @@
 use std::{env, fs::File, process::ExitCode};
 
 use neptune_pe::{
+    import_contract::audit_import_contracts,
     import_scan::{scan_import_names, scan_import_symbols},
     reader::{InspectError, inspect_reader},
 };
 
 fn usage() {
     println!(
-        "neptune-pe 0.1.0\nusage: neptune-pe inspect <path>\n       neptune-pe imports <path>\n       neptune-pe run-verified <path> (reviewed synthetic PE only)\n       neptune-pe run-import-verified <path> <a> <b> (reviewed synthetic IAT only)\n       neptune-pe run-ordinal-verified <path> <a> <b> (reviewed ordinal #77 only)\n       neptune-pe run-dual-verified <path> <a> <b> (two original synthetic imports)\n       neptune-pe run-pid-verified <path> <a> <b> (typed guest-to-host PID service)\n       neptune-pe run-win32-import-verified <path> (fixed kernel32 IAT only)\n       neptune-pe run-win32-two-verified <path> (two fixed kernel32 IAT entries)\n       neptune-pe symbols <path>\n       neptune-pe probe-host-export <module> <symbol> <abi> (fixed Win32 probe)\n       neptune-pe --version\n       neptune-pe --help"
+        "neptune-pe 0.1.0\nusage: neptune-pe inspect <path>\n       neptune-pe imports <path>\n       neptune-pe run-verified <path> (reviewed synthetic PE only)\n       neptune-pe run-import-verified <path> <a> <b> (reviewed synthetic IAT only)\n       neptune-pe run-ordinal-verified <path> <a> <b> (reviewed ordinal #77 only)\n       neptune-pe run-dual-verified <path> <a> <b> (two original synthetic imports)\n       neptune-pe run-pid-verified <path> <a> <b> (typed guest-to-host PID service)\n       neptune-pe run-win32-import-verified <path> (fixed kernel32 IAT only)\n       neptune-pe run-win32-two-verified <path> (two fixed kernel32 IAT entries)\n       neptune-pe symbols <path>\n       neptune-pe contracts <path> (read-only, never admits title execution)\n       neptune-pe probe-host-export <module> <symbol> <abi> (fixed Win32 probe)\n       neptune-pe --version\n       neptune-pe --help"
     );
 }
 
@@ -97,7 +98,12 @@ fn main() -> ExitCode {
             return ExitCode::from(2);
         }
     }
-    if args.len() != 2 || (args[0] != "inspect" && args[0] != "imports" && args[0] != "symbols") {
+    if args.len() != 2
+        || (args[0] != "inspect"
+            && args[0] != "imports"
+            && args[0] != "symbols"
+            && args[0] != "contracts")
+    {
         usage();
         return ExitCode::from(2);
     }
@@ -115,6 +121,54 @@ fn main() -> ExitCode {
             return ExitCode::from(1);
         }
     };
+    if args[0] == "contracts" {
+        let result = audit_import_contracts(&mut file, length);
+        match file.metadata() {
+            Ok(metadata) if metadata.len() == length => {}
+            Ok(_) => {
+                eprintln!("read rejected: file size changed during inspection");
+                return ExitCode::from(2);
+            }
+            Err(err) => {
+                eprintln!("read failed: {err}");
+                return ExitCode::from(1);
+            }
+        }
+        return match result {
+            Ok(audit) => {
+                println!("contract_modules {}", audit.symbols.modules);
+                println!("contract_named {}", audit.symbols.named);
+                println!("contract_ordinal {}", audit.symbols.ordinal);
+                println!(
+                    "contract_recognized_win32_u32_void {}",
+                    audit.recognized_win32_u32_void
+                );
+                println!("contract_unresolved_named {}", audit.unresolved_named);
+                println!("contract_unresolved_ordinal {}", audit.unresolved_ordinal);
+                match audit.first_gap {
+                    Some(gap) => println!(
+                        "contract_first_gap module={} thunk={} reason={}",
+                        gap.module_index,
+                        gap.thunk_index,
+                        gap.reason.label()
+                    ),
+                    None => println!("contract_first_gap none"),
+                }
+                // Metadata classification is never host export resolution.
+                println!("contract_boot_gate BLOCKED");
+                println!("contract_title_executed 0");
+                ExitCode::SUCCESS
+            }
+            Err(InspectError::Format(err)) => {
+                eprintln!("{err}");
+                ExitCode::from(2)
+            }
+            Err(InspectError::Io(err)) => {
+                eprintln!("read failed: {err}");
+                ExitCode::from(1)
+            }
+        };
+    }
     if args[0] == "symbols" {
         let result = scan_import_symbols(&mut file, length);
         match file.metadata() {
