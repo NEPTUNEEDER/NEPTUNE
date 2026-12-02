@@ -1,14 +1,15 @@
-use std::{env, fs::File, process::ExitCode};
+use std::{env, fs::File, io::Read, process::ExitCode};
 
 use neptune_pe::{
     import_contract::{GapReason, audit_import_contracts},
     import_scan::{scan_first_hop_coverage, scan_import_names, scan_import_symbols},
+    minidump::{MAX_DUMP_BYTES, parse_fault},
     reader::{InspectError, inspect_reader},
 };
 
 fn usage() {
     println!(
-        "neptune-pe 0.1.0\nusage: neptune-pe inspect <path>\n       neptune-pe imports <path>\n       neptune-pe run-verified <path> (reviewed synthetic PE only)\n       neptune-pe run-import-verified <path> <a> <b> (reviewed synthetic IAT only)\n       neptune-pe run-ordinal-verified <path> <a> <b> (reviewed ordinal #77 only)\n       neptune-pe run-dual-verified <path> <a> <b> (two original synthetic imports)\n       neptune-pe run-pid-verified <path> <a> <b> (typed guest-to-host PID service)\n       neptune-pe run-win32-import-verified <path> (fixed kernel32 IAT only)\n       neptune-pe run-win32-two-verified <path> (two fixed kernel32 IAT entries)\n       neptune-pe run-win32-apiset-two-verified <path> (fixed public API-set PID/TID only)\n       neptune-pe symbols <path>\n       neptune-pe contracts <path> (read-only, never admits title execution)\n       neptune-pe first-hop <path> (redacted metadata; NEVER executes game)\n       neptune-pe first-uncovered <path> (redacted contract gap; read-only)\n       neptune-pe probe-host-export <module> <symbol> <abi> (fixed Win32 probe)\n       neptune-pe --version\n       neptune-pe --help"
+        "neptune-pe 0.1.0\nusage: neptune-pe inspect <path>\n       neptune-pe imports <path>\n       neptune-pe run-verified <path> (reviewed synthetic PE only)\n       neptune-pe run-import-verified <path> <a> <b> (reviewed synthetic IAT only)\n       neptune-pe run-ordinal-verified <path> <a> <b> (reviewed ordinal #77 only)\n       neptune-pe run-dual-verified <path> <a> <b> (two original synthetic imports)\n       neptune-pe run-pid-verified <path> <a> <b> (typed guest-to-host PID service)\n       neptune-pe run-win32-import-verified <path> (fixed kernel32 IAT only)\n       neptune-pe run-win32-two-verified <path> (two fixed kernel32 IAT entries)\n       neptune-pe run-win32-apiset-two-verified <path> (fixed public API-set PID/TID only)\n       neptune-pe symbols <path>\n       neptune-pe contracts <path> (read-only, never admits title execution)\n       neptune-pe first-hop <path> (redacted metadata; NEVER executes game)\n       neptune-pe first-uncovered <path> (redacted contract gap; read-only)\n       neptune-pe dump-fault <path> (read-only x64 MINIDUMP exception; never launches code)\n       neptune-pe probe-host-export <module> <symbol> <abi> (fixed Win32 probe)\n       neptune-pe --version\n       neptune-pe --help"
     );
 }
 
@@ -21,8 +22,73 @@ enum VerifiedImportMode {
     PidAdapter,
 }
 
+fn dump_fault(path: &std::ffi::OsStr) -> ExitCode {
+    let file = match File::open(path) {
+        Ok(file) => file,
+        Err(_) => {
+            eprintln!("R260_MINIDUMP_OPEN_FAILED");
+            return ExitCode::from(1);
+        }
+    };
+    let size = match file.metadata() {
+        Ok(meta) => meta.len(),
+        Err(_) => {
+            eprintln!("R260_MINIDUMP_METADATA_FAILED");
+            return ExitCode::from(1);
+        }
+    };
+    if size == 0 || size > MAX_DUMP_BYTES {
+        eprintln!("R260_MINIDUMP_LENGTH_REJECTED");
+        return ExitCode::from(2);
+    }
+    let mut input = Vec::with_capacity(size as usize);
+    if file
+        .take(MAX_DUMP_BYTES + 1)
+        .read_to_end(&mut input)
+        .is_err()
+        || input.len() as u64 != size
+    {
+        eprintln!("R260_MINIDUMP_CHANGED_OR_READ_FAILED");
+        return ExitCode::from(2);
+    }
+    let report = match parse_fault(&input) {
+        Ok(report) => report,
+        Err(err) => {
+            eprintln!("R260_MINIDUMP_REJECTED {err}");
+            return ExitCode::from(2);
+        }
+    };
+    println!("R260_MINIDUMP_VALIDATED=1");
+    println!("R260_EXCEPTION_CODE=0x{:08x}", report.exception_code);
+    println!("R260_EXCEPTION_FLAGS=0x{:08x}", report.exception_flags);
+    match report.exception_parameter0 {
+        Some(value) => println!("R260_EXCEPTION_PARAMETER0=0x{value:x}"),
+        None => println!("R260_EXCEPTION_PARAMETER0=NONE"),
+    }
+    println!("R260_MODULE={}", report.module_name);
+    println!("R260_MODULE_BASE=0x{:016x}", report.module_base);
+    println!("R260_EXCEPTION_RIP=0x{:016x}", report.rip);
+    println!("R260_MODULE_RVA=0x{:08x}", report.module_rva);
+    println!("R260_MODULE_SIZE=0x{:x}", report.module_size);
+    println!("R260_MODULE_PE_TIMESTAMP=0x{:08x}", report.module_timestamp);
+    match report.pdb {
+        Some(pdb) => {
+            let guid_bytes: String = pdb.guid.iter().map(|b| format!("{b:02x}")).collect();
+            println!("R260_RSDS_GUID_RAW={guid_bytes}");
+            println!("R260_RSDS_AGE={}", pdb.age);
+        }
+        None => println!("R260_RSDS_UNAVAILABLE=1"),
+    }
+    println!("R260_CALLSTACK=UNKNOWN");
+    println!("R260_GAME_EXECUTED=0");
+    ExitCode::SUCCESS
+}
+
 fn main() -> ExitCode {
     let args: Vec<_> = env::args_os().skip(1).collect();
+    if args.len() == 2 && args[0] == "dump-fault" {
+        return dump_fault(&args[1]);
+    }
     if args.len() == 1 && args[0] == "--version" {
         println!("neptune-pe 0.1.0");
         return ExitCode::SUCCESS;
