@@ -63,6 +63,8 @@ function Assert-NativeCi([string]$Workflow) {
         '(?m)^          \$rawPages = @\(& cargo\.exe test --locked --offline --test sparse_raw_pages -- --nocapture --test-threads=1\)$'
         '(?m)^      - name: R268 exact PE Win64 six-argument indirect IAT differential$'
         '(?m)^          \$sixArgs = @\(& cargo\.exe test --locked --offline --test six_arg_import -- --nocapture --test-threads=1\)$'
+        '(?m)^      - name: R269 fixed PE owned Win64 thread IAT differential$'
+        '(?m)^          \$ownedThread = @\(& cargo\.exe test --locked --offline --test owned_thread_import -- --nocapture --test-threads=1\)$'
         '(?m)^      - name: R269 native GPU failure witness differential$'
         '(?m)^          \$fault = @\(& cargo\.exe test --locked --offline --test r256_gpu_fence_trace r269_native_gpu_failure_cannot_hide_behind_complete_success_receipt -- --exact --nocapture --test-threads=1\)$'
         '(?m)^      - name: R258 bounded WER fail-fast signature differential$'
@@ -144,6 +146,7 @@ function Assert-NativeCi([string]$Workflow) {
         @{ Name = 'R264 Windows sparse virtual memory ownership differential'; Run = '          $vm = @(& cargo.exe test --locked --offline --test sparse_vm -- --nocapture --test-threads=1)' }
         @{ Name = 'R266 sparse PE raw-byte Win32 read-only differential'; Run = '          $rawPages = @(& cargo.exe test --locked --offline --test sparse_raw_pages -- --nocapture --test-threads=1)' }
         @{ Name = 'R268 exact PE Win64 six-argument indirect IAT differential'; Run = '          $sixArgs = @(& cargo.exe test --locked --offline --test six_arg_import -- --nocapture --test-threads=1)' }
+        @{ Name = 'R269 fixed PE owned Win64 thread IAT differential'; Run = '          $ownedThread = @(& cargo.exe test --locked --offline --test owned_thread_import -- --nocapture --test-threads=1)' }
         @{ Name = 'R269 native GPU failure witness differential'; Run = '          $fault = @(& cargo.exe test --locked --offline --test r256_gpu_fence_trace r269_native_gpu_failure_cannot_hide_behind_complete_success_receipt -- --exact --nocapture --test-threads=1)' }
         @{ Name = 'R258 bounded WER fail-fast signature differential'; Run = '          $wer = @(& pwsh -NoProfile -NonInteractive -File ./tests/r258-wer-crash.ps1 -RepoRoot $env:GITHUB_WORKSPACE)' }
         @{ Name = 'R260 bounded x64 minidump and CLI differential'; Run = '          $dump = @(& cargo.exe test --locked --offline --test minidump_fault -- --nocapture --test-threads=1)' }
@@ -442,6 +445,35 @@ function Assert-NativeCi([string]$Workflow) {
             }
             if ($step.Value -cnotmatch "(?m)^          Write-Output 'R268_SIX_ARG_CI_PASS cases=3'$") {
                 throw 'R268_NATIVE_CI_SUCCESS_MARKER_MISSING'
+            }
+        }
+        # R269: enforce exit and all three witnesses on the same top-level
+        # failing branch, not merely a positive marker in a log comment.
+        if ($gate.Name -ceq 'R269 fixed PE owned Win64 thread IAT differential') {
+            $guards = @($scriptAst.EndBlock.Statements | Where-Object {
+                ($_ -is [System.Management.Automation.Language.IfStatementAst]) -and
+                ($_.Extent.Text.Contains('R269_OWNED_THREAD_IAT_CI_FAILED'))
+            })
+            if ($guards.Count -ne 1 -or $guards[0].Clauses.Count -ne 1 -or
+                $null -ne $guards[0].ElseClause -or
+                $guards[0].Clauses[0].Item2.Statements.Count -ne 1 -or
+                $guards[0].Clauses[0].Item2.Statements[0] -isnot [System.Management.Automation.Language.ThrowStatementAst] -or
+                -not $guards[0].Clauses[0].Item2.Statements[0].Extent.Text.Contains('R269_OWNED_THREAD_IAT_CI_FAILED')) {
+                throw 'R269_NATIVE_CI_NOT_FAIL_CLOSED'
+            }
+            $condition = $guards[0].Clauses[0].Item1.Extent.Text
+            foreach ($marker in @(
+                '$LASTEXITCODE', '$ownedThread', '-notlike',
+                'R269_GUEST_IAT_OWNED_THREAD_PASS cases=4',
+                'R269_GUEST_IAT_NEGATIVES_PASS cases=15',
+                'R269_GUEST_IAT_THREAD_LIFETIME_PASS iterations=32'
+            )) {
+                if (-not $condition.Contains($marker)) {
+                    throw ('R269_NATIVE_CI_REQUIRED_MARKER_MISSING ' + $marker)
+                }
+            }
+            if ($step.Value -cnotmatch "(?m)^          Write-Output 'R269_OWNED_THREAD_IAT_NATIVE_CI_PASS cases=3'$") {
+                throw 'R269_NATIVE_CI_SUCCESS_MARKER_MISSING'
             }
         }
         # R269: native GPU fault evidence must be a top-level, fail-closed
@@ -940,6 +972,16 @@ if ($SelfTest) {
         '          }'
         '          $sixArgs | ForEach-Object { Write-Output $_ }'
         '          Write-Output ''R268_SIX_ARG_CI_PASS cases=3'''
+        '      - name: R269 fixed PE owned Win64 thread IAT differential'
+        '        shell: pwsh'
+        '        run: |'
+        '          $ErrorActionPreference = ''Stop'''
+        '          $ownedThread = @(& cargo.exe test --locked --offline --test owned_thread_import -- --nocapture --test-threads=1)'
+        '          if ($LASTEXITCODE -ne 0 -or (($ownedThread -join [Environment]::NewLine) -notlike ''*R269_GUEST_IAT_OWNED_THREAD_PASS cases=4*'') -or (($ownedThread -join [Environment]::NewLine) -notlike ''*R269_GUEST_IAT_NEGATIVES_PASS cases=15*'') -or (($ownedThread -join [Environment]::NewLine) -notlike ''*R269_GUEST_IAT_THREAD_LIFETIME_PASS iterations=32*'')) {'
+        '            throw ''R269_OWNED_THREAD_IAT_CI_FAILED'''
+        '          }'
+        '          $ownedThread | ForEach-Object { Write-Output $_ }'
+        '          Write-Output ''R269_OWNED_THREAD_IAT_NATIVE_CI_PASS cases=3'''
         '      - name: R269 native GPU failure witness differential'
         '        shell: pwsh'
         '        run: |'
@@ -1494,28 +1536,54 @@ if ($SelfTest) {
     try { Assert-NativeCi $disabledR268 } catch { $caught = $true }
     if (-not $caught) { throw 'R268_NATIVE_CI_DISABLED_ACCEPTED' }
     Write-Output 'R268_NATIVE_CI_NEGATIVES_PASS cases=8'
-    # R269: native fault marker cannot become a PASS through a disabled step,
-    # missing command, absent witness or removed top-level throw.
-    $r269Step = '      - name: R269 native GPU failure witness differential'
+    # R269: exact command, three outcome markers, exit guard and disabled
+    # step are all tested as independent contract-breaking mutations.
+    $r269Step = '      - name: R269 fixed PE owned Win64 thread IAT differential'
     $r269Missing = @(
         $r269Step
-        '          $fault = @(& cargo.exe test --locked --offline --test r256_gpu_fence_trace r269_native_gpu_failure_cannot_hide_behind_complete_success_receipt -- --exact --nocapture --test-threads=1)'
-        'R269_GPU_FAULT_WITNESS_NEGATIVES_PASS cases=10'
-        '            throw ''R269_NATIVE_GPU_FAULT_CI_FAILED'''
-        '          Write-Output ''R269_NATIVE_GPU_FAULT_CI_PASS'''
+        '          $ownedThread = @(& cargo.exe test --locked --offline --test owned_thread_import -- --nocapture --test-threads=1)'
+        'R269_GUEST_IAT_OWNED_THREAD_PASS cases=4'
+        'R269_GUEST_IAT_NEGATIVES_PASS cases=15'
+        'R269_GUEST_IAT_THREAD_LIFETIME_PASS iterations=32'
+        '            throw ''R269_OWNED_THREAD_IAT_CI_FAILED'''
+        '          Write-Output ''R269_OWNED_THREAD_IAT_NATIVE_CI_PASS cases=3'''
     )
     foreach ($missing in $r269Missing) {
         if (-not $nativeFixture.Contains($missing)) { throw 'R269_SELFTEST_FIXTURE_DRIFT' }
         $mutant = $nativeFixture.Replace($missing, '')
         $caught = $false
         try { Assert-NativeCi $mutant } catch { $caught = $true }
-        if (-not $caught) { throw ('R269_NATIVE_GPU_FAULT_CI_FAIL_OPEN ' + $missing) }
+        if (-not $caught) { throw ('R269_NATIVE_CI_FAIL_OPEN ' + $missing) }
     }
-    $r269Disabled = $nativeFixture.Replace(
+    $disabledR269 = $nativeFixture.Replace(
         $r269Step,
         ($r269Step + [Environment]::NewLine + '        if: false'))
     $caught = $false
-    try { Assert-NativeCi $r269Disabled } catch { $caught = $true }
+    try { Assert-NativeCi $disabledR269 } catch { $caught = $true }
+    if (-not $caught) { throw 'R269_NATIVE_CI_DISABLED_ACCEPTED' }
+    Write-Output 'R269_NATIVE_CI_NEGATIVES_PASS cases=8'
+    # R269: native fault marker cannot become a PASS through a disabled step,
+    # missing command, absent witness or removed top-level throw.
+    $r269GpuStep = '      - name: R269 native GPU failure witness differential'
+    $r269GpuMissing = @(
+        $r269GpuStep
+        '          $fault = @(& cargo.exe test --locked --offline --test r256_gpu_fence_trace r269_native_gpu_failure_cannot_hide_behind_complete_success_receipt -- --exact --nocapture --test-threads=1)'
+        'R269_GPU_FAULT_WITNESS_NEGATIVES_PASS cases=10'
+        '            throw ''R269_NATIVE_GPU_FAULT_CI_FAILED'''
+        '          Write-Output ''R269_NATIVE_GPU_FAULT_CI_PASS'''
+    )
+    foreach ($missing in $r269GpuMissing) {
+        if (-not $nativeFixture.Contains($missing)) { throw 'R269_GPU_SELFTEST_FIXTURE_DRIFT' }
+        $mutant = $nativeFixture.Replace($missing, '')
+        $caught = $false
+        try { Assert-NativeCi $mutant } catch { $caught = $true }
+        if (-not $caught) { throw ('R269_NATIVE_GPU_FAULT_CI_FAIL_OPEN ' + $missing) }
+    }
+    $r269GpuDisabled = $nativeFixture.Replace(
+        $r269GpuStep,
+        ($r269GpuStep + [Environment]::NewLine + '        if: false'))
+    $caught = $false
+    try { Assert-NativeCi $r269GpuDisabled } catch { $caught = $true }
     if (-not $caught) { throw 'R269_NATIVE_GPU_FAULT_CI_DISABLED_ACCEPTED' }
     Write-Output 'R269_NATIVE_GPU_FAULT_CI_NEGATIVES_PASS cases=6'
     # R242 test-first: static native CI gates must reject PowerShell early success
