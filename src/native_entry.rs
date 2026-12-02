@@ -520,6 +520,22 @@ pub(crate) fn r251_two_win32_image_matches(source: &[u8]) -> bool {
     source == r251_fixed_two_win32_source()
 }
 
+// R259: original synthetic API-set image. The only change from the R251
+// Win64 caller is the guest DLL name and its descriptor RVA. This fixture
+// contains no Xbox title code. The host provider remains pinned kernel32.
+fn r259_fixed_api_set_two_win32_source() -> [u8; 0x600] {
+    let mut b = r251_fixed_two_win32_source();
+    const MODULE: &[u8] = b"api-ms-win-core-processthreads-l1-1-0.dll\0";
+    b[0x490..0x4a1].fill(0);
+    r234_u32(&mut b, 0x44c, 0x2120);
+    b[0x520..0x520 + MODULE.len()].copy_from_slice(MODULE);
+    b
+}
+
+pub(crate) fn r259_api_set_image_matches(source: &[u8]) -> bool {
+    source == r259_fixed_api_set_two_win32_source()
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum SyntheticImportKind {
     Named,
@@ -530,6 +546,8 @@ enum SyntheticImportKind {
     Win32ProcessId(usize),
     // Resolved typed pointers from one pinned module before any guest IAT write.
     Win32PidThreadId(usize, usize),
+    // Same fixed caller, but its import descriptor names the reviewed API set.
+    Win32ApiSetPidThreadId(usize, usize),
 }
 
 // Bind no private IAT slot until ALL required fixed in-process providers
@@ -545,7 +563,12 @@ fn fixed_service_table(kind: SyntheticImportKind, available: [bool; 2]) -> io::R
             Ok([original_host_pid_u32 as *const () as usize, 0])
         }
         SyntheticImportKind::Win32ProcessId(pointer) if pointer != 0 => Ok([pointer, 0]),
-        SyntheticImportKind::Win32PidThreadId(pid, tid) if pid != 0 && tid != 0 => Ok([pid, tid]),
+        SyntheticImportKind::Win32PidThreadId(pid, tid)
+        | SyntheticImportKind::Win32ApiSetPidThreadId(pid, tid)
+            if pid != 0 && tid != 0 =>
+        {
+            Ok([pid, tid])
+        }
         _ => Err(io::Error::other("R250_ATOMIC_SERVICE_TABLE_INCOMPLETE")),
     }
 }
@@ -645,6 +668,22 @@ pub(crate) fn run_verified_synthetic_two_win32_import_pe(
     )
 }
 
+/// R259 admits only the original 0x600-byte API-set PE fixture and its
+/// two already reviewed DWORD WINAPI(void) imports, not an arbitrary API-set
+/// DLL or guest title. Provider pointers must be pinned and non-null.
+pub(crate) fn run_verified_synthetic_two_apiset_win32_import_pe(
+    source: &[u8],
+    pid: *const c_void,
+    tid: *const c_void,
+) -> io::Result<SyntheticImportObservation> {
+    run_fixed_synthetic_import_pe(
+        source,
+        0,
+        0,
+        SyntheticImportKind::Win32ApiSetPidThreadId(pid as usize, tid as usize),
+    )
+}
+
 fn run_fixed_synthetic_import_pe(
     source: &[u8],
     a: u32,
@@ -658,10 +697,12 @@ fn run_fixed_synthetic_import_pe(
         SyntheticImportKind::NamedPidAdapter => r250_fixed_pid_source(),
         SyntheticImportKind::Win32ProcessId(_) => r250_fixed_win32_source(),
         SyntheticImportKind::Win32PidThreadId(_, _) => r251_fixed_two_win32_source(),
+        SyntheticImportKind::Win32ApiSetPidThreadId(_, _) => r259_fixed_api_set_two_win32_source(),
     };
     let (call_code, unwind_code): (&[u8], &[u8]) = match kind {
         SyntheticImportKind::Dual => (&DUAL_IMPORT_CALL_CODE, &DUAL_IMPORT_UNWIND),
-        SyntheticImportKind::Win32PidThreadId(_, _) => {
+        SyntheticImportKind::Win32PidThreadId(_, _)
+        | SyntheticImportKind::Win32ApiSetPidThreadId(_, _) => {
             (&R251_DUAL_IMPORT_CODE, &IMPORT_CALL_UNWIND)
         }
         _ => (&IMPORT_CALL_CODE, &IMPORT_CALL_UNWIND),
@@ -688,6 +729,9 @@ fn run_fixed_synthetic_import_pe(
         SyntheticImportKind::Win32ProcessId(_) | SyntheticImportKind::Win32PidThreadId(_, _) => {
             "KERNEL32.DLL"
         }
+        SyntheticImportKind::Win32ApiSetPidThreadId(_, _) => {
+            "api-ms-win-core-processthreads-l1-1-0.dll"
+        }
         _ => "NEPTUNE_HOST.DLL",
     };
     if imports.len() != 1 || imports[0] != expected_module {
@@ -705,7 +749,8 @@ fn run_fixed_synthetic_import_pe(
         | SyntheticImportKind::Win32ProcessId(_) => (1, 1, 0),
         SyntheticImportKind::Ordinal => (1, 0, 1),
         SyntheticImportKind::Dual => (1, 1, 1),
-        SyntheticImportKind::Win32PidThreadId(_, _) => (1, 2, 0),
+        SyntheticImportKind::Win32PidThreadId(_, _)
+        | SyntheticImportKind::Win32ApiSetPidThreadId(_, _) => (1, 2, 0),
     };
     if (symbols.modules, symbols.named, symbols.ordinal) != expected_counts {
         return Err(io::Error::other("R250_IMPORT_SYMBOL_COUNT_MISMATCH"));
@@ -717,7 +762,8 @@ fn run_fixed_synthetic_import_pe(
         SyntheticImportKind::Ordinal => [R249_ORDINAL_77, 0],
         SyntheticImportKind::Dual => [0x20d0, R249_ORDINAL_77],
         SyntheticImportKind::Win32ProcessId(_) => [0x20d0, 0],
-        SyntheticImportKind::Win32PidThreadId(_, _) => [0x20d0, 0x20f0],
+        SyntheticImportKind::Win32PidThreadId(_, _)
+        | SyntheticImportKind::Win32ApiSetPidThreadId(_, _) => [0x20d0, 0x20f0],
     };
     let mut source_iat = [0u8; 16];
     source_iat[..8].copy_from_slice(&source_slots[0].to_le_bytes());
@@ -732,7 +778,9 @@ fn run_fixed_synthetic_import_pe(
     let host_pointers = fixed_service_table(kind, [true, true])?;
     let bound_slots = if matches!(
         kind,
-        SyntheticImportKind::Dual | SyntheticImportKind::Win32PidThreadId(_, _)
+        SyntheticImportKind::Dual
+            | SyntheticImportKind::Win32PidThreadId(_, _)
+            | SyntheticImportKind::Win32ApiSetPidThreadId(_, _)
     ) {
         2
     } else {

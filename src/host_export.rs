@@ -136,11 +136,34 @@ pub struct DualWin32Observation {
 }
 
 pub fn run_verified_two_win32_import_pe(source: &[u8]) -> io::Result<DualWin32Observation> {
-    // Reject every unregistered byte before resolving any host service.
-    if !crate::native_entry::r251_two_win32_image_matches(source) {
+    run_fixed_two_win32_imports(source, false)
+}
+
+/// R259: map one exact public API-set contract to pinned already-loaded
+/// kernel32 providers. No API-set discovery, guest-supplied DLL lookup, or
+/// arbitrary executable image is admitted.
+pub fn run_verified_two_apiset_win32_import_pe(source: &[u8]) -> io::Result<DualWin32Observation> {
+    run_fixed_two_win32_imports(source, true)
+}
+
+fn run_fixed_two_win32_imports(
+    source: &[u8],
+    api_set_guest: bool,
+) -> io::Result<DualWin32Observation> {
+    // Reject the complete unregistered image before touching any provider.
+    let registered = if api_set_guest {
+        crate::native_entry::r259_api_set_image_matches(source)
+    } else {
+        crate::native_entry::r251_two_win32_image_matches(source)
+    };
+    if !registered {
         return Err(io::Error::new(
             io::ErrorKind::PermissionDenied,
-            "R251_UNREVIEWED_IMPORT_NO_EXECUTION",
+            if api_set_guest {
+                "R259_UNREVIEWED_APISET_IMPORT_NO_EXECUTION"
+            } else {
+                "R251_UNREVIEWED_IMPORT_NO_EXECUTION"
+            },
         ));
     }
     let pin = PinnedModule::acquire()?;
@@ -152,8 +175,13 @@ pub fn run_verified_two_win32_import_pe(source: &[u8]) -> io::Result<DualWin32Ob
     }
     // Both exports resolve before any guest IAT write or RX transition.
     // Module ownership outlives the calls and the private allocation.
-    let call =
-        crate::native_entry::run_verified_synthetic_two_win32_import_pe(source, pid_ptr, tid_ptr)?;
+    let call = if api_set_guest {
+        crate::native_entry::run_verified_synthetic_two_apiset_win32_import_pe(
+            source, pid_ptr, tid_ptr,
+        )?
+    } else {
+        crate::native_entry::run_verified_synthetic_two_win32_import_pe(source, pid_ptr, tid_ptr)?
+    };
     let process_id = std::process::id();
     // SAFETY: fixed published WINAPI DWORD(void) signature.
     let thread_id = unsafe { GetCurrentThreadId() };
