@@ -4,11 +4,14 @@
 //! See Microsoft VirtualAlloc, VirtualFree and VirtualQuery (Win32).
 #![cfg(all(target_os = "windows", target_arch = "x86_64"))]
 
-use crate::image_map::{MAX_SPARSE_SECTIONS, SparseImagePlan};
+use crate::image_map::{
+    MAX_SPARSE_SECTIONS, MAX_SYNTHETIC_IMAGE, SparseImagePlan, plan_read_only_image_layout,
+};
 use std::{
     collections::BTreeSet,
     ffi::c_void,
     io,
+    io::Cursor,
     mem::{MaybeUninit, size_of},
     ptr::{self, NonNull},
 };
@@ -78,7 +81,7 @@ pub struct SparseReservation {
     base: NonNull<u8>,
     image_bytes: usize,
     header_pages: usize,
-    sections: Vec<(usize, usize)>,
+    plan: SparseImagePlan,
     budget_bytes: usize,
     committed: BTreeSet<usize>,
     live: bool,
@@ -143,7 +146,7 @@ impl SparseReservation {
             base,
             image_bytes,
             header_pages,
-            sections,
+            plan: plan.clone(),
             budget_bytes,
             committed: BTreeSet::new(),
             live: true,
@@ -175,15 +178,31 @@ impl SparseReservation {
 
     fn allowed(&self, offset: usize) -> bool {
         offset < self.header_pages
-            || self
-                .sections
-                .iter()
-                .any(|&(start, end)| start <= offset && offset < end)
+            || self.plan.sections.iter().any(|s| {
+                let start = s.virtual_rva as usize;
+                start <= offset && offset < start + s.virtual_bytes as usize
+            })
     }
 
     /// Preflight all requests before committing any page. A failed preflight
     /// changes no memory. An unexpected OS failure releases the whole owner.
     pub fn commit_pages(&mut self, rvas: &[u32]) -> io::Result<()> {
+        if !self.live || self.poisoned {
+            return Err(invalid("R264_RELEASED_OR_POISONED_OWNER"));
+        }
+        let pending = self.preflight_requests(rvas)?;
+        for &offset in &pending {
+            let result = self.commit_one(offset, None);
+            if let Err(err) = result {
+                self.poison_and_release();
+                return Err(err);
+            }
+            self.committed.insert(offset);
+        }
+        Ok(())
+    }
+
+    fn preflight_requests(&self, rvas: &[u32]) -> io::Result<BTreeSet<usize>> {
         if !self.live || self.poisoned {
             return Err(invalid("R264_RELEASED_OR_POISONED_OWNER"));
         }
@@ -211,18 +230,41 @@ impl SparseReservation {
         if new_bytes > self.budget_bytes {
             return Err(invalid("R264_BUDGET_EXHAUSTED"));
         }
+        Ok(pending)
+    }
+
+    // An OS mutation failure leaves the reservation unusable. If VirtualFree
+    // itself fails, Drop retries but no caller may commit another page.
+    fn poison_and_release(&mut self) {
+        self.poisoned = true;
+        // SAFETY: this is the original base of our private live reservation.
+        if unsafe { VirtualFree(self.base.as_ptr().cast(), 0, MEM_RELEASE) } != 0 {
+            self.live = false;
+            self.committed.clear();
+        }
+    }
+
+    /// Materialize only selected original synthetic PE pages. Reparse the
+    /// exact input to bind section metadata before any Win32 page mutation.
+    /// This is a data-only test seam, not a title loader or guest entry path.
+    pub fn commit_fixture_pages(&mut self, fixture: &[u8], rvas: &[u32]) -> io::Result<()> {
+        if !self.live || self.poisoned {
+            return Err(invalid("R266_OWNER_NOT_AVAILABLE"));
+        }
+        if fixture.len() > MAX_SYNTHETIC_IMAGE {
+            return Err(invalid("R266_SYNTHETIC_FILE_TOO_LARGE"));
+        }
+        let observed = plan_read_only_image_layout(&mut Cursor::new(fixture), fixture.len() as u64)
+            .map_err(|_| invalid("R266_INVALID_PE32PLUS_SOURCE"))?;
+        if observed != self.plan {
+            return Err(invalid("R266_SOURCE_PLAN_MISMATCH"));
+        }
+        // Reject duplicates, holes, alignment and budget before committing.
+        let pending = self.preflight_requests(rvas)?;
         for &offset in &pending {
-            let result = self.commit_one(offset);
-            if let Err(err) = result {
-                self.poisoned = true;
-                // Destroy the *entire* private region. No partial successful
-                // receipt can escape when an OS mutation fails mid-batch.
-                let address = self.base.as_ptr().cast();
-                // SAFETY: address is the exact base of our still-owned reservation.
-                if unsafe { VirtualFree(address, 0, MEM_RELEASE) } != 0 {
-                    self.live = false;
-                    self.committed.clear();
-                }
+            let page = self.render_fixture_page(fixture, offset);
+            if let Err(err) = self.commit_one(offset, Some(&page)) {
+                self.poison_and_release();
                 return Err(err);
             }
             self.committed.insert(offset);
@@ -230,7 +272,64 @@ impl SparseReservation {
         Ok(())
     }
 
-    fn commit_one(&self, offset: usize) -> io::Result<()> {
+    fn render_fixture_page(&self, fixture: &[u8], offset: usize) -> [u8; PAGE_SIZE] {
+        let mut page = [0u8; PAGE_SIZE];
+        let end = offset + PAGE_SIZE;
+        let header_end = self.plan.header_bytes as usize;
+        if offset < header_end {
+            let copy_end = end.min(header_end);
+            page[..copy_end - offset].copy_from_slice(&fixture[offset..copy_end]);
+        }
+        for section in &self.plan.sections {
+            if section.raw_bytes == 0 {
+                continue;
+            }
+            let start = section.virtual_rva as usize;
+            let raw_end = start + section.raw_bytes as usize;
+            let overlap_start = offset.max(start);
+            let overlap_end = end.min(raw_end);
+            if overlap_start >= overlap_end {
+                continue;
+            }
+            let raw_offset = section.raw_offset as usize + overlap_start - start;
+            let count = overlap_end - overlap_start;
+            // SAFETY BY PRECONDITION: the re-parsed R262 plan has exactly
+            // this original section, and proves raw_offset + count <= file len.
+            page[overlap_start - offset..overlap_end - offset]
+                .copy_from_slice(&fixture[raw_offset..raw_offset + count]);
+        }
+        page
+    }
+
+    /// Copy exactly one owned, committed read-only 4KiB page into a caller
+    /// value. No raw pointer or executable address is returned.
+    pub fn read_page(&self, rva: u32) -> io::Result<[u8; PAGE_SIZE]> {
+        let offset = rva as usize;
+        if !self.live
+            || self.poisoned
+            || !offset.is_multiple_of(PAGE_SIZE)
+            || !self.committed.contains(&offset)
+        {
+            return Err(invalid("R266_READ_NOT_COMMITTED"));
+        }
+        let state = self.observe(rva)?;
+        if !state.is_owned || state.state != MEM_COMMIT || state.protection != PAGE_READONLY {
+            return Err(io::Error::other("R266_READ_PAGE_STATE_DRIFT"));
+        }
+        let mut copy = [0u8; PAGE_SIZE];
+        // SAFETY: VirtualQuery confirms a complete committed RO page; this
+        // object uniquely owns its allocation and has not been released.
+        unsafe {
+            ptr::copy_nonoverlapping(
+                addr(self.base, offset)?.cast::<u8>(),
+                copy.as_mut_ptr(),
+                PAGE_SIZE,
+            );
+        }
+        Ok(copy)
+    }
+
+    fn commit_one(&self, offset: usize, data: Option<&[u8; PAGE_SIZE]>) -> io::Result<()> {
         let address = addr(self.base, offset)?;
         let before = vm_query(address)?;
         if before.allocation_base != self.base.as_ptr().cast() || before.state != MEM_RESERVE {
@@ -248,6 +347,11 @@ impl SparseReservation {
             || writable.allocation_base != self.base.as_ptr().cast()
         {
             return Err(io::Error::other("R264_WRITABLE_IDENTITY_DRIFT"));
+        }
+        if let Some(data) = data {
+            // SAFETY: this owner holds an entire committed RW 4096-byte page.
+            // The source is a separate immutable stack buffer of equal length.
+            unsafe { ptr::copy_nonoverlapping(data.as_ptr(), address.cast(), PAGE_SIZE) };
         }
         let mut prior = 0u32;
         // SAFETY: the committed page is owned and writable, never executable.
@@ -334,7 +438,7 @@ mod internal_tests {
         // the OS has committed a page, but the owner's set does not know yet.
         // The first page in this batch commits; the second must fail because
         // VirtualQuery sees MEM_COMMIT rather than MEM_RESERVE.
-        owner.commit_one(0x1000).unwrap();
+        owner.commit_one(0x1000, None).unwrap();
         assert_eq!(owner.observe(0x1000).unwrap().state, MEM_COMMIT);
         assert_eq!(owner.committed_bytes(), 0);
         let failed = owner.commit_pages(&[0, 0x1000]);
