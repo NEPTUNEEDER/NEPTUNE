@@ -1,6 +1,21 @@
 # NEPTUNE — Evidence-gated engineering timeline
 
 Snapshot: 2026-12-03. Destination: NEPTUNEEDER/NEPTUNE. Default branch: main.
+R298 (2026-12-03): owner Windows native full legacy loader bind.
+Clean historical source HEAD a4d6749a, Rust 1.100, offline release build
+PASS; 9,110,016-byte victory.exe SHA256 DE460C1F561D644F...
+Owner-local bind-only GAME run exited 0 and retained title SHA256.
+Five images: 134 HLE / 718 host / 72 title / zero missing bindings.
+Private bind log hash 71074FA22BA2237D53DC28C503E8028E8127CD821D14F709EF90D06D57CA62D4.
+R298 original read-only transcript verifier: owner synthetic six negatives
+PASS, owner real transcript readback PASS. Hosted exact-HEAD CI required.
+Guest code has NOT run during this R298 work. Host kill-on-close job and
+changing Desktop foreground blocked a safe unrestricted long-soak launch.
+Historic 9-crate source retains GPL/BCPack provenance limitations; not
+merged wholesale into minimal main. Title gameplay/soak NOT TESTED;
+production completion UNKNOWN.
+[Evidence, reproduction and rollback](R298-LEGACY-LOADER-BIND-EVIDENCE.md).
+
 Calendar deadline: UNKNOWN. No gameplay ETA is supported by current evidence.
 
 R298 (2026-12-03): DXIL expected-failure host parity.
