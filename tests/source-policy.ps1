@@ -127,7 +127,8 @@ function Assert-NativeCi([string]$Workflow) {
         $scriptAst = [System.Management.Automation.Language.Parser]::ParseInput(
             ($body -join "`n"), [ref]$tokens, [ref]$parseErrors)
         if (@($parseErrors).Count -ne 0) {
-            throw ('R242_NATIVE_RUN_SCRIPT_UNPARSEABLE ' + $gate.Name)
+            throw ('R242_NATIVE_RUN_SCRIPT_UNPARSEABLE ' + $gate.Name + ' reason=' +
+                   (@($parseErrors | ForEach-Object { $_.Message }) -join ' | '))
         }
         $transfers = @($scriptAst.FindAll({
             param($node)
@@ -159,6 +160,62 @@ function Assert-NativeCi([string]$Workflow) {
         })
         if ($directCalls.Count -ne 1) {
             throw ('R244_NATIVE_REQUIRED_COMMAND_NOT_TOPLEVEL ' + $gate.Name)
+        }
+        # R252: the R250 marker check must run at the top level of the
+        # exact R234 native Windows step, after the real integration command.
+        if ($gate.Name -ceq 'R234 fixed Win64 synthetic IAT callback differential') {
+            $r250Markers = @(
+                'R250_TWO_IMPORT_WIN64_ABI_PASS cases=6'
+                'R250_TWO_IMPORT_MUTANTS_REJECTED cases=15'
+                'R250_CLI_TWO_IMPORT_PASS positives=6 negatives=5'
+                'R250_WIN32_HOST_IAT_NATIVE_PASS'
+                'R250_HOST_IMPORT_MUTANTS_REJECTED cases=8'
+                'R250_WIN32_HOST_IAT_CLI_PASS positives=1 negatives=2'
+                'R250_NAMED_PID_HOST_ABI_PASS cases=6 negatives=8'
+                'R250_CLI_PID_HOST_IAT_PASS positives=4 negatives=4'
+            )
+            $assignments = @($scriptAst.EndBlock.Statements | Where-Object {
+                ($_ -is [System.Management.Automation.Language.AssignmentStatementAst]) -and
+                ($_.Left.Extent.Text -ceq '$r250ExpectedMarkers')
+            })
+            if ($assignments.Count -ne 1) {
+                throw 'R252_R250_MARKER_ASSIGNMENT_NOT_TOPLEVEL'
+            }
+            foreach ($marker in $r250Markers) {
+                if (-not $assignments[0].Extent.Text.Contains("'" + $marker + "'")) {
+                    throw ('R252_R250_MARKER_MISSING ' + $marker)
+                }
+            }
+            $loops = @($scriptAst.EndBlock.Statements | Where-Object {
+                ($_ -is [System.Management.Automation.Language.ForEachStatementAst]) -and
+                ($_.Extent.Text.Contains('foreach ($marker in $r250ExpectedMarkers)')) -and
+                ($_.Extent.Text.Contains('$bridgeResults')) -and
+                ($_.Extent.Text.Contains('R250_REQUIRED_MARKER_MISSING'))
+            })
+            if ($loops.Count -ne 1) {
+                throw 'R252_R250_ASSERTION_NOT_TOPLEVEL'
+            }
+            $loopBody = @($loops[0].Body.Statements)
+            if ($loopBody.Count -ne 1 -or
+                $loopBody[0] -isnot [System.Management.Automation.Language.IfStatementAst]) {
+                throw 'R252_R250_IF_CHECK_NOT_DIRECT'
+            }
+            $ifAst = $loopBody[0]
+            if ($ifAst.Clauses.Count -ne 1 -or $null -ne $ifAst.ElseClause) {
+                throw 'R252_R250_IF_BRANCH_CHANGED'
+            }
+            $condition = $ifAst.Clauses[0].Item1.Extent.Text
+            if (-not ($condition.Contains('$bridgeResults') -and
+                      $condition.Contains('-notlike') -and
+                      $condition.Contains('$marker'))) {
+                throw 'R252_R250_CONDITION_CHANGED'
+            }
+            $ifBody = @($ifAst.Clauses[0].Item2.Statements)
+            if ($ifBody.Count -ne 1 -or
+                $ifBody[0] -isnot [System.Management.Automation.Language.ThrowStatementAst] -or
+                -not $ifBody[0].Extent.Text.Contains('R250_REQUIRED_MARKER_MISSING')) {
+                throw 'R252_R250_THROW_MISSING'
+            }
         }
     }
     # R244 must be checked in the same enabled R240 native compile/run step.
@@ -232,6 +289,21 @@ if ($SelfTest) {
         '        run: |'
         '          $ErrorActionPreference = ''Stop'''
         '          $bridgeResults = @(& cargo.exe test --locked --offline --test import_bridge -- --nocapture --test-threads=1)'
+        '          $r250ExpectedMarkers = @('
+        '              ''R250_TWO_IMPORT_WIN64_ABI_PASS cases=6'','
+        '              ''R250_TWO_IMPORT_MUTANTS_REJECTED cases=15'','
+        '              ''R250_CLI_TWO_IMPORT_PASS positives=6 negatives=5'','
+        '              ''R250_WIN32_HOST_IAT_NATIVE_PASS'','
+        '              ''R250_HOST_IMPORT_MUTANTS_REJECTED cases=8'','
+        '              ''R250_WIN32_HOST_IAT_CLI_PASS positives=1 negatives=2'','
+        '              ''R250_NAMED_PID_HOST_ABI_PASS cases=6 negatives=8'','
+        '              ''R250_CLI_PID_HOST_IAT_PASS positives=4 negatives=4'''
+        '          )'
+        '          foreach ($marker in $r250ExpectedMarkers) {'
+        '            if (($bridgeResults -join "`n") -notlike (''*'' + $marker + ''*'')) {'
+        '              throw (''R250_REQUIRED_MARKER_MISSING '' + $marker)'
+        '            }'
+        '          }'
         '      - name: R235 bounded host work budget differential'
         '        shell: pwsh'
         '        run: |'
@@ -258,6 +330,36 @@ if ($SelfTest) {
         '          )'
     ) -join [Environment]::NewLine
     Assert-NativeCi $nativeFixture
+    # R252 test-first: losing a mandatory R250 marker or its assertion must fail.
+    $r252Mutations = @(
+        '              ''R250_TWO_IMPORT_WIN64_ABI_PASS cases=6'','
+        '              ''R250_CLI_PID_HOST_IAT_PASS positives=4 negatives=4'''
+        '              throw (''R250_REQUIRED_MARKER_MISSING '' + $marker)'
+    )
+    foreach ($removed in $r252Mutations) {
+        $mutant = $nativeFixture.Replace($removed, '')
+        if ($removed -like '*R250_CLI_PID_HOST_IAT_PASS*') {
+            # Removing the final array element must also remove the previous comma.
+            $mutant = $mutant.Replace(
+                "              'R250_NAMED_PID_HOST_ABI_PASS cases=6 negatives=8',",
+                "              'R250_NAMED_PID_HOST_ABI_PASS cases=6 negatives=8'")
+        }
+        if ($mutant -ceq $nativeFixture) { throw 'R252_MUTANT_NOT_APPLIED' }
+        $caught = $false
+        try { Assert-NativeCi $mutant } catch {
+            $caught = $_.Exception.Message -like 'R252_*'
+        }
+        if (-not $caught) { throw ('R252_R250_MARKER_FAIL_OPEN ' + $removed) }
+    }
+    $r252NoThrow = $nativeFixture.Replace(
+        '              throw (''R250_REQUIRED_MARKER_MISSING '' + $marker)',
+        '              Write-Output (''R250_REQUIRED_MARKER_MISSING '' + $marker)')
+    $caught = $false
+    try { Assert-NativeCi $r252NoThrow } catch {
+        $caught = $_.Exception.Message -like 'R252_*'
+    }
+    if (-not $caught) { throw 'R252_NO_THROW_MARKER_CHECK_ACCEPTED' }
+    Write-Output 'R252_R250_MARKER_NEGATIVES_PASS cases=4'
     foreach ($drop in @('    needs: publication-policy', '      - name: Native Rust regression tests', '      - name: Cross-format Git blob SHA-1 and SHA-256', '      - name: R228 bounded native import scan', '      - name: Native executable positive and negative', '      - name: R222 native Windows import TLS differential', '          $observed = @(& $script -RepoRoot $env:GITHUB_WORKSPACE)', '      - name: R230 native x64 machine code differential', '          $entryResults = @(& cargo.exe test --locked --offline --test native_entry -- --nocapture --test-threads=1)', '      - name: R233 fixed synthetic PE entry differential', '          $mappedResults = @(& cargo.exe test --locked --offline --test mapped_entry -- --nocapture --test-threads=1)', '      - name: R234 fixed Win64 synthetic IAT callback differential', '          $bridgeResults = @(& cargo.exe test --locked --offline --test import_bridge -- --nocapture --test-threads=1)', '      - name: R235 bounded host work budget differential', '          $budgetResults = @(& cargo.exe test --locked --offline --test work_budget -- --nocapture --test-threads=1)')) {
         $mutant = $nativeFixture.Replace($drop, '')
         $caught = $false
