@@ -1,8 +1,6 @@
 # NEPTUNE — Evidence-gated engineering timeline
 
 Snapshot: 2026-12-03. Destination: NEPTUNEEDER/NEPTUNE. Default branch: main.
-Calendar deadline: UNKNOWN. No gameplay ETA is supported by current evidence.
-
 R298 (2026-12-03): owner Windows native full legacy loader bind.
 Clean historical source HEAD a4d6749a, Rust 1.100, offline release build
 PASS; 9,110,016-byte victory.exe SHA256 DE460C1F561D644F...
@@ -17,6 +15,19 @@ Historic 9-crate source retains GPL/BCPack provenance limitations; not
 merged wholesale into minimal main. Title gameplay/soak NOT TESTED;
 production completion UNKNOWN.
 [Evidence, reproduction and rollback](R298-LEGACY-LOADER-BIND-EVIDENCE.md).
+
+Calendar deadline: UNKNOWN. No gameplay ETA is supported by current evidence.
+
+R298 (2026-12-03): DXIL expected-failure host parity.
+Owner Windows PowerShell 5.1 pre-fix observed R271 regression exit1 at
+expected-invalid-HLSL child stderr, test line167. Earlier cache hit/miss,
+digest corruption, DXBC span and invalidation markers passed; scratch
+cleanup passed. Scoped expected-failure output/exit capture and a new
+Windows PS5.1 CI job step added alongside pwsh 7, without touching
+shader compiler or DXIL format. RED owner receipt b5a5d4102de69a3c2ff846ea.
+Hosted exact-head CI and post-fix PS5.1 replay: NOT TESTED at authoring.
+Title execution and shader precompile: BLOCKED/NOT TESTED. ETA UNKNOWN.
+[Evidence and rollback](R298-PS51-DXIL-NEGATIVE-CAPTURE.md).
 
 R297 (2026-12-03): owner admission runner integrity, native Windows.
 Exact original SHA-256 main 4d96dc7 built on owner Windows with Rust 1.100;

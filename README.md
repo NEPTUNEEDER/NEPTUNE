@@ -10,8 +10,6 @@ runtime. Historical NEPTUNE/VIctory work is retained for architectural
 reference; historical guest execution does not prove current-main boot,
 GPU translation or gameplay.
 
-**development workspace, not a playable release.**
-
 **R298 legacy full-runtime bind evidence (2026-12-03, owner Windows):**
 The owner retains a complete 9-crate Victory-derived NEPTUNE runtime in a
 separate source checkout. A fresh Rust 1.100 release build at original clean
@@ -26,6 +24,20 @@ execution, rendering and gameplay remain NOT TESTED.
 This legacy loader is NOT part of the small GitHub `neptune-pe` main crate,
 and historical GPL/BCPack provenance prevents blind wholesale source copying.
 [Source, observed receipts, migration limits](docs/R298-LEGACY-LOADER-BIND-EVIDENCE.md).
+
+**development workspace, not a playable release.**
+
+**R298 DXIL negative-case host parity (2026-12-03, INTEGRATION):**
+Owner Windows PowerShell 5.1 exposed an actual test-harness failure in
+R271 shader precompile: the expected invalid-HLSL compiler stderr was
+promoted to a terminating error before the negative assertions. The
+pre-fix owner test exited 1 at line 167 after seven previous positive
+and cache-corruption markers. R298 captures expected native stderr
+under scoped nonterminating error policy, restores the strict policy
+afterwards and adds an independent PowerShell 5.1 Windows CI step to
+the existing pwsh 7 regression. Final-head CI and post-fix owner replay
+are not yet asserted here. No title shader, GPU gameplay or boot claim.
+[Reproduction, evidence and rollback](docs/R298-PS51-DXIL-NEGATIVE-CAPTURE.md).
 
 **R297 owner admission runner integrity (2026-12-03, INTEGRATION):**
 An exact-main Windows x64 native build ran five owner-local metadata probes.
