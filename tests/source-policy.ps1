@@ -100,6 +100,11 @@ function Assert-NativeCi([string]$Workflow) {
         if (-not $step.Success -or $step.Value -cnotmatch $runPattern -or $step.Value -cnotmatch $commandPattern) {
             throw ('R235_NATIVE_STEP_COMMAND_MISPLACED ' + $gate.Name)
         }
+        # R238: no unconditional script success escape may skip the command or its assertions.
+        # The R228 CLI negative step uses exit 0 after validation and is intentionally separate.
+        if ($step.Value -cmatch '(?m)^ {10}(?:exit(?:[ \t]+0)?|return)(?:[ \t]*(?:#.*)?)?$') {
+            throw ('R238_NATIVE_GATE_EARLY_SUCCESS ' + $gate.Name)
+        }
     }
 }
 if ($SelfTest) {
@@ -248,6 +253,20 @@ if ($SelfTest) {
     $caught = $false
     try { Assert-NativeCi $misplaced } catch { $caught = $true }
     if (-not $caught) { throw 'R236_MISPLACED_COMMAND_ACCEPTED' }
+    # R238 RED: an unconditional exit 0 before R236's required test is not an executed gate.
+    $earlySuccessMutants = @(
+        $nativeFixture.Replace($r236Command, ("          exit 0" + [Environment]::NewLine + $r236Command)),
+        $nativeFixture.Replace($r236Command, ($r236Command + [Environment]::NewLine + '          exit 0')),
+        $nativeFixture.Replace($r236Command, ("          return" + [Environment]::NewLine + $r236Command))
+    )
+    $rejected = 0
+    foreach ($earlySuccess in $earlySuccessMutants) {
+        $caught = $false
+        try { Assert-NativeCi $earlySuccess } catch { $caught = $_.Exception.Message -like 'R238_NATIVE_GATE_EARLY_SUCCESS *' }
+        if (-not $caught) { throw 'R238_NATIVE_EARLY_EXIT_ACCEPTED' }
+        $rejected++
+    }
+    Write-Output ('R238_NATIVE_EARLY_EXIT_REJECTED cases=' + $rejected)
     Write-Output 'R236_NATIVE_CI_CONTRACT_NEGATIVES_PASS cases=3'
     Write-Output 'R235_CI_BINDING_NEGATIVES_PASS cases=15'
     Write-Output 'R230_NATIVE_CI_CONTRACT_NEGATIVES_PASS cases=9'
