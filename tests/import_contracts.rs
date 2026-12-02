@@ -97,7 +97,7 @@ fn cli(input: &TempInput) -> std::process::Output {
 fn r263_fixture_public_unreviewed_export() -> Vec<u8> {
     let mut image = fixture();
     image[0x302..0x340].fill(0);
-    image[0x302..0x314].copy_from_slice(b"GetCurrentProcess\0");
+    image[0x302..0x302 + b"GetCurrentThread\0".len()].copy_from_slice(b"GetCurrentThread\0");
     image
 }
 
@@ -182,7 +182,7 @@ fn r263_public_kernel32_export_name_exists_but_guest_entry_is_blocked() {
             "missing {witness}: {stdout}"
         );
     }
-    assert!(!stdout.contains("GetCurrentProcess") && !stdout.contains("KERNEL32.dll"));
+    assert!(!stdout.contains("GetCurrentThread") && !stdout.contains("KERNEL32.dll"));
     assert_eq!(fs::read(&input.0).unwrap(), original);
     println!("R263_PUBLIC_HOST_NAME_ONLY_PASS");
 }
@@ -289,7 +289,7 @@ fn r264_public_apiset_loader_maps_host_and_only_observes_export_name() {
             "missing {witness}: {stdout}"
         );
     }
-    assert!(!stdout.contains("GetCurrentProcess"));
+    assert!(!stdout.contains("GetCurrentThread"));
     assert!(!stdout.contains("api-ms-win-core-processthreads"));
     assert_eq!(fs::read(&input.0).unwrap(), bytes);
     println!("R264_APISET_LOADER_NAME_ONLY_PASS");
@@ -467,6 +467,65 @@ fn r280_createthread_case_version_module_and_ordinal_fail_closed() {
         assert_eq!(fs::read(&file.0).unwrap(), mutant);
     }
     println!("R280_PUBLIC_THREAD_PROTOTYPE_NEGATIVES_PASS cases=4");
+}
+
+// R289: HANDLE WINAPI(void) is pointer-width and has pseudo-handle semantics.
+// Recognition must not silently treat it as a DWORD or permit title entry.
+#[cfg(windows)]
+#[test]
+fn r289_get_current_process_handle_contract_is_distinct_and_unbound() {
+    let mut source = r264_fixture_public_process_threads_apiset_v110();
+    source[0x302..0x340].fill(0);
+    source[0x302..0x302 + b"GetCurrentProcess\0".len()].copy_from_slice(b"GetCurrentProcess\0");
+    let file = TempInput::new(&source);
+    let out = cli(&file);
+    assert_eq!(out.status.code(), Some(0));
+    let text = String::from_utf8_lossy(&out.stdout);
+    for required in [
+        "contract_recognized_win32_handle_void 1",
+        "contract_recognized_win32_u32_void 0",
+        "contract_unresolved_named 0",
+        "contract_first_gap module=1 thunk=0 reason=unsupported-ordinal",
+        "contract_boot_gate BLOCKED",
+        "contract_title_executed 0",
+    ] {
+        assert!(
+            text.lines().any(|line| line == required),
+            "missing {required}: {text}"
+        );
+    }
+    assert!(!text.contains("GetCurrentProcess"));
+    assert_eq!(fs::read(&file.0).unwrap(), source);
+    println!("R289_HANDLE_VOID_CONTRACT_ONLY_PASS");
+}
+
+#[cfg(windows)]
+#[test]
+fn r289_get_current_process_wrong_case_version_and_ordinal_stay_unresolved() {
+    let mut source = r264_fixture_public_process_threads_apiset_v110();
+    source[0x302..0x340].fill(0);
+    source[0x302..0x302 + b"GetCurrentProcess\0".len()].copy_from_slice(b"GetCurrentProcess\0");
+    let mut wrong_case = source.clone();
+    wrong_case[0x302] = b'g';
+    let mut wrong_version = source.clone();
+    wrong_version[0x340 + 36] = b'2';
+    let mut ordinal = source.clone();
+    put64(&mut ordinal, 0x2a0, (1u64 << 63) | 7);
+    put64(&mut ordinal, 0x2c0, (1u64 << 63) | 7);
+    for mutant in [wrong_case, wrong_version, ordinal] {
+        let file = TempInput::new(&mutant);
+        let out = cli(&file);
+        assert_eq!(out.status.code(), Some(0));
+        let text = String::from_utf8_lossy(&out.stdout);
+        assert!(
+            text.contains("contract_recognized_win32_handle_void 0"),
+            "{text}"
+        );
+        assert!(text.contains("contract_boot_gate BLOCKED"), "{text}");
+        assert!(text.contains("contract_title_executed 0"), "{text}");
+        assert_eq!(fs::read(&file.0).unwrap(), mutant);
+    }
+    println!("R289_HANDLE_VOID_NEGATIVES_PASS cases=3");
 }
 
 #[test]
