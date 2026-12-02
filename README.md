@@ -2,7 +2,7 @@
 
 native x86-64 Windows compatibility and graphics runtime
 
-GitHub Languages display policy: count Rust only (`.gitattributes`). Tracked PowerShell CI scripts and C/C++ native hardware fixtures remain part of the actual implementation and must still compile/test. This alters repository statistics only; it is not a Rust rewrite.
+GitHub Languages display policy: `.gitattributes` excludes every file type from language percentages and then opts in only real `*.rs` files. PowerShell CI scripts and C/C++ native hardware fixtures remain tracked, reviewable and executable. This controls the displayed statistics, not the repository's actual language composition or runtime behavior. Verify the result independently using GitHub's Languages API; a cached result is not proof of Rust 100%.
 
 Current classification: INVESTIGATION
 Current evidence boundary: R235 bounded host-work ledger, R236 DXGI read-only budgets, R237 original CPU-side dynamic process budget admission, and R240 4 x 4096-byte physical D3D12 committed-resource copy/fence/readback on owner RTX 4060. The R240 same-process GPU fixture is NOT a game renderer, shader translator, MakeResident/Evict implementation, frame scheduler or a verified FPS workload.
