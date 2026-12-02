@@ -565,3 +565,61 @@ Execution Receipts:
 - 536d4ad native CI stdout-before-exit fix.
 - 4fa3c54 Windows 2022 MSVC C4127 compile fix.
 - Documentation/ledger commit follows this immutable source verification.
+
+=== R289 CURRENT PROCESS HANDLE CONTRACT (2026-12-03) ===
+Revision ID: R289
+Git Commit: 67867a9 (source/test after reconciliation onto e1c3c25)
+Source Changes: exact Win64 HANDLE(void) GetCurrentProcess import metadata
+  classified separately from DWORD(void); all reviewed/unresolved module and
+  CLI totals updated; no guest IAT binding or title execution.
+Files Modified: src/import_contract.rs, src/main.rs,
+  tests/import_contracts.rs, docs/R289-CURRENT-PROCESS-HANDLE-CONTRACT.md,
+  TASK-LEDGER.TXT.
+Source SHA-256:
+  src/import_contract.rs BE806956BCB1F8725674FDB654B4A5DB8E635B88AA00333DFD5E981431AB6147
+  src/main.rs 839D92E38039D8CFF0D46A66B0CC912797AF37A1672F1091D00D113F0735310F
+  tests/import_contracts.rs A3D3DED0AB593EFB4A99AF9F38A74BA18C599BEB1459CA7181F97B5D953A1898
+Build Configuration: Windows NT 10.0.26300.0, rustc 1.100.0 MSVC;
+  cargo build --locked --offline --release with isolated C: CARGO_TARGET_DIR.
+Artifact SHA-256: neptune-pe.exe A9EC805EA3D9B58D03EDAFDDCACB497A8A576638D36407BCF986D0637067FCDE;
+  294912 bytes, owner-local investigation artifact, not published.
+Test Commands / Results:
+  Test-first cargo test --locked --offline --test import_contracts
+    r289_get_current_process_handle_contract_is_distinct_and_unbound
+    -- --exact --nocapture --test-threads=1: expected RED exit 101,
+    field absent, first gap module 0/thunk 0.
+  cargo test --locked --offline --test import_contracts r289_:
+    PASS 2/2, 3 negative mutants rejected.
+  cargo test --locked --offline --test import_contracts -- --nocapture
+    --test-threads=1: PASS 37/37 after fixture migration.
+  cargo test --locked --offline --all-targets --quiet on clean committed HEAD:
+    PASS 241, FAIL 0, ignored 5 in 30 test binaries; log owner-local at
+    C:\Users\DEADBYTE\AppData\Local\Temp\NEPTUNE-R289-fulltest-20261203.txt,
+    SHA-256 D8720712D84AA071EF500B657F3241834C1D8FC62339702F67BFC8ECC3327B98.
+  cargo clippy --locked --offline --all-targets -- -D warnings: PASS.
+  cargo fmt --all -- --check: PASS.
+  pwsh -NoProfile -File tests/source-policy.ps1 -SelfTest/-RepoRoot .:
+    both PASS before documentation commit.
+  cargo build --locked --offline --release: PASS.
+Failed Tests: before fixture migration, 4 import_contracts tests failed
+  because the R263/R264 fixture used the newly reviewed export as its
+  unreviewed gap. The fixture now uses the still unreviewed GetCurrentThread;
+  all original fail-closed checks remain. A dirty-tree full suite also had
+  4 r273_dispatch_identity failures (R214_TRACKED_SOURCE_MODIFIED); clean
+  committed-source replay passed. These failures are not hidden as PASS.
+Ignored Tests: 5 in clean full suite; none counted as passing.
+Hardware / Driver: NVIDIA GeForce RTX 4060, 32.0.16.2101.
+Benchmark Raw Data: NOT APPLICABLE; no speed or FPS claim.
+Runtime Logs: NOT APPLICABLE; no title or GPU execution in this revision.
+Owner GAME read-only audit: before/after SHA-256
+  E95020B2FA4A721DB3DF59FDECF75621730AC559D8835252F6C3B658D5A08993;
+  68 modules, 563 named, 24 ordinal, 5 public prototypes, 582 unresolved;
+  first gap module 1/thunk 4, boot BLOCKED, title executed 0.
+Known Limitations: Xbox pseudo-handle semantics and host-to-guest handle
+  ownership NOT TESTED; no title binding, gameplay, world rendering, frame
+  timing, physical GPU run or long soak. Inherited GPL-3.0-only prevents
+  CC0-only release without rights/provenance clearance.
+Rollback: revert only scoped R289 commits from a clean branch and rerun
+  Windows CI; preserve GAME, R50, logs, refs and historical source.
+Execution Receipts: command results and hashes above; no signed receipt
+  was generated. Exact-head GitHub PR and post-main CI PENDING at snapshot.
