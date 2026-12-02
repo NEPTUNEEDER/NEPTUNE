@@ -195,6 +195,19 @@ jobs:
             throw 'R258_WER_CI_DIFFERENTIAL_FAILED'
           }
           $wer | ForEach-Object { Write-Output $_ }
+      # R260: original synthetic MINIDUMP only. No owner dump or game in CI.
+      - name: R260 bounded x64 minidump and CLI differential
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $dump = @(& cargo.exe test --locked --offline --test minidump_fault -- --nocapture --test-threads=1)
+          if ($LASTEXITCODE -ne 0 -or
+              (($dump -join "`n") -notlike '*R260_MINIDUMP_SYNTHETIC_PASS cases=9 negatives=8*') -or
+              (($dump -join "`n") -notlike '*R260_MINIDUMP_CLI_ROUNDTRIP_PASS*') -or
+              (($dump -join "`n") -notlike '*R260_MINIDUMP_CLI_BAD_MAGIC_REJECTED_PASS*')) {
+            throw 'R260_MINIDUMP_CI_DIFFERENTIAL_FAILED'
+          }
+          $dump | ForEach-Object { Write-Output $_ }
       # R222 is mandatory: native Windows loader and NEPTUNE inspect the same
       # newly built synthetic MSVC DLL. A C mutation must be rejected.
       - name: R222 native Windows import TLS differential
