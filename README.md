@@ -56,8 +56,8 @@ correct rendering, security, or gameplay.
 The latest R255 investigation on the R256 source reuses the shared
 `src/import_contract.rs` audit and does not duplicate the PE parser.
 On the owner-authorized 120181760-byte private GAME file:
-587 load-time imports, one reviewed Win64 API-set *prototype* candidate,
-586 unresolved, first contract gap module 1/thunk 0 (`unsupported-module`),
+587 load-time imports, three reviewed Win64 API-set/Win32 *prototype* candidates,
+584 unresolved, first contract gap module 1/thunk 0 (`unsupported-name`),
 zero verified Xbox guest service bindings and zero guest instructions.
 `run-verified` returned exit 2 with `R247_UNSUPPORTED_TITLE_NO_EXECUTION`.
 Owner source and native CLI SHA-256 were unchanged.

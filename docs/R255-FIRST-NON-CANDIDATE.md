@@ -24,7 +24,9 @@ KERNEL32.DLL + GetCurrentProcessId (DWORD(void))
 KERNEL32.DLL + GetCurrentThreadId (DWORD(void))
 api-ms-win-core-processthreads-l1-1-2.dll + SetProcessPriorityBoost (BOOL(HANDLE,BOOL))
 
-The third entry is an R256 ABI prototype recognized by the team's source,
+The third entry is an R256 ABI prototype; R257 additionally recognizes
+GetCurrentProcessId and GetCurrentThreadId from the exact Win64 API-set
+api-ms-win-core-processthreads-l1-1-0.dll. All are type classification,
 not proof of an Xbox service implementation or authorized process mutation.
 
 Module comparison is ASCII case-insensitive, export comparison is
@@ -92,8 +94,8 @@ and native probe executable were unchanged:
 
 ```text
 R255_IMPORT_TOTAL=587
-R255_HOST_CANDIDATES=1
-R255_NON_CANDIDATES=586
+R255_HOST_CANDIDATES=3
+R255_NON_CANDIDATES=584
 R255_FIRST_MODULE_INDEX=1
 R255_FIRST_THUNK_INDEX=0
 R255_FIRST_KIND=named
@@ -102,8 +104,8 @@ R255_TITLE_EXECUTED=0
 R255_BOOT_GATE=BLOCKED
 ```
 
-This shows one of the 587 imports matches a pinned Win32 API-set ABI
-prototype from R256; the first remaining gap is module 1/thunk 0.
+This shows three of 587 imports match narrowly pinned Win32/API-set ABI
+prototypes from R256/R257; the first remaining gap is module 1/thunk 0.
 The title import list contains 563 named and 24 ordinal entries in 68
 descriptors (from R251/R253/R256 read-only evidence). No matched
 prototype has been linked to a verified Xbox guest service binding.
@@ -162,8 +164,8 @@ Observed owner Windows after R255 source changes:
 - R240/R254 owner physical RTX 4060 D3D12 4x4096-byte exact
   readbacks, fences and preallocation admissions exit0, with
   R254_DXGI_PREALLOCATION_ADMITTED four times.
-- Owner private GAME metadata exit0, 1 recognized prototype,
-  586 unresolved symbols, first module 1/thunk 0; native run-verified
+- Owner private GAME metadata exit0, 3 recognized prototypes,
+  584 unresolved symbols, first module 1/thunk 0; native run-verified
   returned exit 2 with R247_UNSUPPORTED_TITLE_NO_EXECUTION.
   GAME file SHA-256 and compiled CLI SHA-256 unchanged, without
   printing private hashes or names; zero title instructions executed.
@@ -179,10 +181,10 @@ EVENT: 0
 SUBSYSTEM: load-time import candidate coverage
 EXPECTED: every required title service identified, type-checked and
           bound to an authorized implementation before guest entry
-ACTUAL: 587 imports; 1 type-recognized R256 Win32 API-set candidate;
-        586 not classified, 0 verified Xbox bindings, 0 title execution
+ACTUAL: 587 imports; 3 typed R256/R257 Win32 API-set candidates;
+        584 not classified, 0 verified Xbox bindings, 0 title execution
 FIRST DIFFERENCE: descriptor index 1 / thunk index 0 / named
-FIRST GAP REASON: unsupported-module (owner-local R256 contract CLI)
+FIRST GAP REASON: unsupported-name (owner-local combined R257 contract CLI)
 REPRO COMMAND: neptune-pe first-uncovered <authorized-local-file>
 ARTIFACT: owner-local aggregate receipt; filename and hashes withheld
 REGRESSION TEST: r255_first_non_candidate_location_is_redacted_and_never_admits_guest_code
