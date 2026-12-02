@@ -29,6 +29,22 @@ Hosted exact-head CI and post-fix PS5.1 replay: NOT TESTED at authoring.
 Title execution and shader precompile: BLOCKED/NOT TESTED. ETA UNKNOWN.
 [Evidence and rollback](R298-PS51-DXIL-NEGATIVE-CAPTURE.md).
 
+R297-GPU (2026-12-03): owner native D3D12/R235 verified replay.
+Exact source 4d96dc76; RTX 4060 10de:2882; Rust 1.100.0.
+Owner fresh Rust full suite 262 pass / 0 fail / 5 ignored.
+R240 physical D3D12 fixture: 4 completed copy/fence/readback
+iterations, 16,384 exact bytes, 18 DXGI same-process observations.
+Owner-only event trace 4,958 bytes / SHA256 F5735A6CCF00EA0D...
+replayed through R256 -> existing R235 BudgetQueue: 1 pass,
+planned bytes high-water 196,608, no remaining reservations.
+The narrow replay tool requires exact source HEAD, exact trace
+hash, clean source checkout and bounded evidence outside repository.
+Its CI negative controls cover six malicious/invalid inputs.
+No title code or console shader invoked. GAME boot BLOCKED;
+real frame timing/FPS/title soak NOT TESTED; production ETA UNKNOWN.
+[Evidence and replay procedure](R297-GPU-LEDGER-REPLAY.md).
+
+
 R297 (2026-12-03): owner admission runner integrity, native Windows.
 Exact original SHA-256 main 4d96dc7 built on owner Windows with Rust 1.100;
 a stale local R272 CLI lacked coverage, proving the first tool failure was
