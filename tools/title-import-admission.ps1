@@ -53,6 +53,33 @@ if ($declared -ne [uint64]$moduleLines.Count -or $output.Count -ne ($moduleLines
     throw 'R245_IMPORT_WITNESS_INCONSISTENT'
 }
 
+# R251: the pre-existing bounded Rust scanner must validate all import
+# name/ordinal thunks on the SAME hash-bound input before any admission
+# counts can be emitted. Never print title symbol or module strings.
+$cliBeforeSymbols = (Get-FileHash -LiteralPath $cli.FullName -Algorithm SHA256).Hash.ToUpperInvariant()
+if ($cliBeforeSymbols -cne $boundCliHash) { throw 'R251_CLI_CHANGED_BEFORE_SYMBOL_SCAN' }
+$symbolLines = @(& $cli.FullName symbols $inputFile.FullName)
+$symbolExit = $LASTEXITCODE
+if ($symbolExit -ne 0) { throw ('R251_SYMBOL_SCAN_FAILED exit=' + $symbolExit) }
+$labels = @('symbols_modules', 'symbols_named', 'symbols_ordinal', 'symbols_total', 'symbols_executed')
+if ($symbolLines.Count -ne $labels.Count) { throw 'R251_SYMBOL_WITNESS_SHAPE_MISMATCH' }
+$counts = @{}
+for ($i = 0; $i -lt $labels.Count; $i++) {
+    $label = $labels[$i]
+    if ($symbolLines[$i] -cnotmatch ('^' + $label + ' ([0-9]+)$')) {
+        throw ('R251_SYMBOL_WITNESS_INVALID_' + $label)
+    }
+    $counts[$label] = [uint64]$Matches[1]
+}
+if ($counts.symbols_modules -ne $declared) { throw 'R251_MODULE_COUNT_MISMATCH' }
+if ($counts.symbols_named -gt 8192 -or $counts.symbols_ordinal -gt 8192) {
+    throw 'R251_SYMBOL_BUDGET_EXCEEDED'
+}
+if (($counts.symbols_named + $counts.symbols_ordinal) -ne $counts.symbols_total) {
+    throw 'R251_SYMBOL_TOTAL_MISMATCH'
+}
+if ($counts.symbols_executed -ne 0) { throw 'R251_NONZERO_EXECUTION_WITNESS' }
+
 $localCount = 0
 $systemCount = 0
 $contractCount = 0
@@ -97,3 +124,12 @@ Write-Output 'R245_TITLE_EXECUTED=0'
 # Xbox ABI compatibility, API-set resolution or safe title entry.
 # An unimplemented boot path must never become an affirmative admission.
 Write-Output 'R245_BOOT_GATE=BLOCKED'
+# A successful bounded symbol scan is still NOT a bound guest service.
+# Neither a Windows DLL filename nor a matching thunk proves Xbox ABI.
+Write-Output ('R251_SYMBOL_MODULES=' + $counts.symbols_modules)
+Write-Output ('R251_SYMBOL_NAMED=' + $counts.symbols_named)
+Write-Output ('R251_SYMBOL_ORDINAL=' + $counts.symbols_ordinal)
+Write-Output ('R251_SYMBOL_TOTAL=' + $counts.symbols_total)
+Write-Output 'R251_VERIFIED_GUEST_BINDINGS=0'
+Write-Output 'R251_TITLE_EXECUTED=0'
+Write-Output 'R251_BOOT_GATE=BLOCKED'
