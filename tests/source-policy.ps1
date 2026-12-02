@@ -204,6 +204,8 @@ function Assert-NativeCi([string]$Workflow) {
                 'R256_ALL_KNOWN_APISET_STILL_NO_BOOT_PASS'
                 'R256_APISET_ORDINAL_NO_INFERRED_NAME_PASS'
                 'R256_APISET_LATE_INVALID_NO_PARTIAL_REPORT_PASS'
+                'R257_APISET_PID_TID_SHARED_FIRST_HOP_PASS'
+                'R257_APISET_PID_TID_NEGATIVES_PASS'
             )
             $assignments = @($scriptAst.EndBlock.Statements | Where-Object {
                 ($_ -is [System.Management.Automation.Language.AssignmentStatementAst]) -and
@@ -217,6 +219,9 @@ function Assert-NativeCi([string]$Workflow) {
             }
             if ($step.Value -cnotmatch "(?m)^          Write-Output 'R256_APISET_TYPED_CONTRACT_CI_PASS cases=5'$") {
                 throw 'R256_NATIVE_SUCCESS_MARKER_MISSING'
+            }
+            if ($step.Value -cnotmatch "(?m)^          Write-Output 'R257_APISET_PID_TID_CI_PASS cases=2'$") {
+                throw 'R257_NATIVE_SUCCESS_MARKER_MISSING'
             }
             $nativeExit = @($scriptAst.EndBlock.Statements | Where-Object {
                 ($_ -is [System.Management.Automation.Language.IfStatementAst]) -and
@@ -684,6 +689,21 @@ if ($SelfTest) {
         if (-not $caught) { throw ('R256_APISET_CI_FAIL_OPEN ' + $removed) }
     }
     Write-Output 'R256_APISET_CI_NEGATIVES_PASS cases=6'
+    # R257: removal of either first-hop guest API-set witness, or the
+    # source-bound success marker, must fail the mandatory native AST gate.
+    $r257Witnesses = @(
+        "              'R257_APISET_PID_TID_SHARED_FIRST_HOP_PASS',"
+        "              'R257_APISET_PID_TID_NEGATIVES_PASS'"
+        "          Write-Output 'R257_APISET_PID_TID_CI_PASS cases=2'"
+    )
+    foreach ($removed in $r257Witnesses) {
+        if (-not $nativeFixture.Contains($removed)) { throw 'R257_CI_FIXTURE_NOT_APPLIED' }
+        $mutant = $nativeFixture.Replace($removed, '')
+        $caught = $false
+        try { Assert-NativeCi $mutant } catch { $caught = $true }
+        if (-not $caught) { throw ('R257_APISET_CI_FAIL_OPEN ' + $removed) }
+    }
+    Write-Output 'R257_APISET_CI_NEGATIVES_PASS cases=3'
     # R242 test-first: static native CI gates must reject PowerShell early success
     # even when the required command remains as source text in its named step.
     $r242Transfers = @(
