@@ -1082,3 +1082,150 @@ fn r283_coverage_rejects_late_invalid_ordinal_before_any_partial_output() {
     );
     println!("R283_LATE_INVALID_NO_PARTIAL_COVERAGE_PASS");
 }
+
+#[test]
+fn r284_triage_counts_host_candidate_and_other_without_leaking_names() {
+    let input = TempInput::new(&fixture());
+    let out = Command::new(env!("CARGO_BIN_EXE_neptune-pe"))
+        .arg("triage")
+        .arg(&input.0)
+        .output()
+        .unwrap();
+    assert_eq!(out.status.code(), Some(0), "{out:?}");
+    let text = String::from_utf8_lossy(&out.stdout);
+    for line in [
+        "R284_MODULES=2",
+        "R284_WINDOWS_CANDIDATE_MODULES=1",
+        "R284_WINDOWS_CANDIDATE_IMPORTS=1",
+        "R284_CONSOLE_HLE_CANDIDATE_MODULES=0",
+        "R284_CONSOLE_HLE_CANDIDATE_IMPORTS=0",
+        "R284_OTHER_MODULES=1",
+        "R284_OTHER_IMPORTS=1",
+        "R284_UNRESOLVED=1",
+        "R284_VERIFIED_GUEST_BINDINGS=0",
+        "R284_TITLE_EXECUTED=0",
+        "R284_BOOT_GATE=BLOCKED",
+    ] {
+        assert!(
+            text.lines().any(|actual| actual == line),
+            "missing {line}: {text}"
+        );
+    }
+    for private in ["KERNEL32.dll", "USER32.dll", "GetCurrentProcessId"] {
+        assert!(
+            !text.contains(private),
+            "module or symbol leaked: {private}"
+        );
+    }
+    println!("R284_HOST_CANDIDATE_REDACTION_PASS");
+}
+
+#[test]
+fn r284_triage_recognizes_only_exact_console_module_case_insensitively() {
+    let mut image = fixture();
+    image[0x290..0x29b].copy_from_slice(b"XmEm.dll\0\0\0");
+    let input = TempInput::new(&image);
+    let out = Command::new(env!("CARGO_BIN_EXE_neptune-pe"))
+        .arg("triage")
+        .arg(&input.0)
+        .output()
+        .unwrap();
+    assert_eq!(out.status.code(), Some(0), "{out:?}");
+    let text = String::from_utf8_lossy(&out.stdout);
+    for line in [
+        "R284_WINDOWS_CANDIDATE_MODULES=1",
+        "R284_WINDOWS_CANDIDATE_IMPORTS=1",
+        "R284_CONSOLE_HLE_CANDIDATE_MODULES=1",
+        "R284_CONSOLE_HLE_CANDIDATE_IMPORTS=1",
+        "R284_OTHER_MODULES=0",
+        "R284_OTHER_IMPORTS=0",
+        "R284_UNRESOLVED=1",
+        "R284_VERIFIED_GUEST_BINDINGS=0",
+        "R284_BOOT_GATE=BLOCKED",
+    ] {
+        assert!(
+            text.lines().any(|actual| actual == line),
+            "missing {line}: {text}"
+        );
+    }
+    assert!(!text.contains("XmEm.dll"), "untrusted module name leaked");
+    println!("R284_CONSOLE_CANDIDATE_NO_BIND_PASS");
+}
+
+#[test]
+fn r284_triage_empties_are_not_misclassified_or_admitted() {
+    let mut image = fixture();
+    put64(&mut image, 0x2b0, 0);
+    put64(&mut image, 0x2e0, 0);
+    let input = TempInput::new(&image);
+    let out = Command::new(env!("CARGO_BIN_EXE_neptune-pe"))
+        .arg("triage")
+        .arg(&input.0)
+        .output()
+        .unwrap();
+    assert_eq!(out.status.code(), Some(0), "{out:?}");
+    let text = String::from_utf8_lossy(&out.stdout);
+    for line in [
+        "R284_MODULES=2",
+        "R284_WINDOWS_CANDIDATE_MODULES=1",
+        "R284_WINDOWS_CANDIDATE_IMPORTS=1",
+        "R284_UNCLASSIFIED_EMPTY_MODULES=1",
+        "R284_UNRESOLVED=0",
+        "R284_VERIFIED_GUEST_BINDINGS=0",
+        "R284_BOOT_GATE=BLOCKED",
+    ] {
+        assert!(
+            text.lines().any(|actual| actual == line),
+            "missing {line}: {text}"
+        );
+    }
+    println!("R284_EMPTY_MODULE_NO_ADMISSION_PASS");
+}
+
+#[test]
+fn r284_triage_rejects_late_bad_import_without_partial_stdout() {
+    let mut image = fixture();
+    put64(&mut image, 0x2e0, (1u64 << 63) | (1u64 << 32) | 7);
+    let input = TempInput::new(&image);
+    let out = Command::new(env!("CARGO_BIN_EXE_neptune-pe"))
+        .arg("triage")
+        .arg(&input.0)
+        .output()
+        .unwrap();
+    assert!(!out.status.success(), "late invalid thunk was accepted");
+    assert!(
+        out.stdout.is_empty(),
+        "partial triage leaked on invalid input"
+    );
+    println!("R284_LATE_INVALID_NO_PARTIAL_TRIAGE_PASS");
+}
+
+#[test]
+fn r284_near_match_console_name_is_not_a_candidate() {
+    let mut image = fixture();
+    // Original synthetic fixture only; a suffix must not be accepted.
+    image[0x290..0x29b].copy_from_slice(b"XmEm.dllx\0\0");
+    let input = TempInput::new(&image);
+    let out = Command::new(env!("CARGO_BIN_EXE_neptune-pe"))
+        .arg("triage")
+        .arg(&input.0)
+        .output()
+        .unwrap();
+    assert_eq!(out.status.code(), Some(0), "{out:?}");
+    let text = String::from_utf8_lossy(&out.stdout);
+    assert!(
+        text.lines()
+            .any(|s| s == "R284_CONSOLE_HLE_CANDIDATE_MODULES=0"),
+        "{text}"
+    );
+    assert!(text.lines().any(|s| s == "R284_OTHER_MODULES=1"), "{text}");
+    assert!(
+        text.lines().any(|s| s == "R284_VERIFIED_GUEST_BINDINGS=0"),
+        "{text}"
+    );
+    assert!(
+        text.lines().any(|s| s == "R284_BOOT_GATE=BLOCKED"),
+        "{text}"
+    );
+    println!("R284_CONSOLE_NEAR_MATCH_REJECTED_PASS");
+}

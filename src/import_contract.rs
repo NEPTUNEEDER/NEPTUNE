@@ -34,7 +34,48 @@ pub struct FirstContractGap {
 }
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum ImportModuleFamily {
+    #[default]
+    UnclassifiedEmpty,
+    SharedWindowsCandidate,
+    ConsoleHleCandidate,
+    Other,
+}
+
+/// R284 read-only classification from public module names. A candidate is
+/// never a validated ABI, permitted host pass-through or IAT binding.
+fn import_module_family(module: &str) -> ImportModuleFamily {
+    const SHARED_WINDOWS: &[&str] = &[
+        "kernel32.dll",
+        "kernelbase.dll",
+        "ntdll.dll",
+        "ucrtbase.dll",
+        "advapi32.dll",
+        "ws2_32.dll",
+    ];
+    const CONSOLE_HLE: &[&str] = &["xgameruntime.dll", "xmem.dll", "d3d12_xs.dll"];
+    let windows_api_set = module
+        .get(.."api-ms-win-core-".len())
+        .is_some_and(|prefix| prefix.eq_ignore_ascii_case("api-ms-win-core-"));
+    if windows_api_set
+        || SHARED_WINDOWS
+            .iter()
+            .any(|name| module.eq_ignore_ascii_case(name))
+    {
+        ImportModuleFamily::SharedWindowsCandidate
+    } else if CONSOLE_HLE
+        .iter()
+        .any(|name| module.eq_ignore_ascii_case(name))
+    {
+        ImportModuleFamily::ConsoleHleCandidate
+    } else {
+        ImportModuleFamily::Other
+    }
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct ModuleContractCoverage {
+    pub family: ImportModuleFamily,
     pub named: usize,
     pub ordinal: usize,
     pub reviewed: usize,
@@ -94,6 +135,9 @@ fn audit_import_contracts_with<R: Read + Seek>(
         |module_index, thunk_index, module, identity| {
             if module_coverage.len() <= module_index {
                 module_coverage.resize(module_index + 1, ModuleContractCoverage::default());
+            }
+            if module_coverage[module_index].family == ImportModuleFamily::UnclassifiedEmpty {
+                module_coverage[module_index].family = import_module_family(module);
             }
             match identity {
                 ImportIdentity::Name(_) => module_coverage[module_index].named += 1,
