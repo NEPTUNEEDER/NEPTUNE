@@ -108,6 +108,16 @@ order under review. Rerun R222 native differential, Rust suite and
 source-bound GitHub CI. Do not force-push main or reset dirty legacy
 workspaces. R50, GAME and team worktrees are not rollback targets.
 
-Next safe action: independent review and exact-head CI for the current
-integration branch before merging. Generic guest export resolver, title
+Hosted PR #64 exact reconciled code source ed919961981dc5087ab983ca7c2edc892cbc42755e894bc1e9c1f58978124c39
+was tested by GitHub Actions run 46860308935: publication-policy and
+windows-native completed SUCCESS. Decoded native job observed
+R231_PR_MERGE_SOURCE_BINDING_PASS source=ed91996 merge=227fc0f,
+R247_WIN64_ORDINAL_ABI_PASS, R247_WIN64_FORWARDER_PASS,
+R247_FORWARDER_MUTANT_REJECTED, R222_REAL_WINDOWS_LOADER_DIFFERENTIAL_PASS,
+and R240_NATIVE_D3D12_CI_PASS. Owner-local fresh RTX 4060 native
+D3D12 four 4096-byte GPU copy/fence/readbacks also completed PASS.
+These results do not prove title execution or Xbox ABI. Any follow-on
+source/documentation revision must be checked at its own exact head.
+
+Next safe action: independent review of PR #64 before merging. Generic guest export resolver, title
 execution, graphics and long-session game soak remain separate milestones.
