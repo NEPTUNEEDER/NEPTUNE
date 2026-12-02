@@ -7,7 +7,7 @@ use neptune_pe::{
 
 fn usage() {
     println!(
-        "neptune-pe 0.1.0\nusage: neptune-pe inspect <path>\n       neptune-pe imports <path>\n       neptune-pe run-verified <path> (reviewed synthetic PE only)\n       neptune-pe run-import-verified <path> <a> <b> (reviewed synthetic IAT only)\n       neptune-pe symbols <path>\n       neptune-pe --version\n       neptune-pe --help"
+        "neptune-pe 0.1.0\nusage: neptune-pe inspect <path>\n       neptune-pe imports <path>\n       neptune-pe run-verified <path> (reviewed synthetic PE only)\n       neptune-pe run-import-verified <path> <a> <b> (reviewed synthetic IAT only)\n       neptune-pe symbols <path>\n       neptune-pe probe-host-export <module> <symbol> <abi> (fixed Win32 probe)\n       neptune-pe --version\n       neptune-pe --help"
     );
 }
 
@@ -40,6 +40,17 @@ fn main() -> ExitCode {
         #[cfg(not(all(target_os = "windows", target_arch = "x86_64")))]
         {
             eprintln!("R248_NATIVE_PLATFORM_UNSUPPORTED");
+            return ExitCode::from(2);
+        }
+    }
+    if args.len() == 4 && args[0] == "probe-host-export" {
+        #[cfg(all(target_os = "windows", target_arch = "x86_64"))]
+        {
+            return probe_host_export_cli(&args[1], &args[2], &args[3]);
+        }
+        #[cfg(not(all(target_os = "windows", target_arch = "x86_64")))]
+        {
+            eprintln!("R249_NATIVE_PLATFORM_UNSUPPORTED");
             return ExitCode::from(2);
         }
     }
@@ -305,6 +316,42 @@ fn run_import_verified(
         }
         Err(_) => {
             eprintln!("R248_UNREVIEWED_IMPORT_NO_EXECUTION");
+            ExitCode::from(2)
+        }
+    }
+}
+
+#[cfg(all(target_os = "windows", target_arch = "x86_64"))]
+fn probe_host_export_cli(
+    module: &std::ffi::OsStr,
+    export: &std::ffi::OsStr,
+    signature: &std::ffi::OsStr,
+) -> ExitCode {
+    let (Some(module), Some(export), Some(signature)) =
+        (module.to_str(), export.to_str(), signature.to_str())
+    else {
+        eprintln!("R249_UNSUPPORTED_HOST_EXPORT_NO_BIND");
+        return ExitCode::from(2);
+    };
+
+    match neptune_pe::host_export::probe_host_export(module, export, signature) {
+        Ok(observed) if observed.module_pinned && observed.module_released => {
+            println!(
+                "R249_WIN32_HOST_EXPORT_PASS pid={} module_pinned={} module_released={}",
+                observed.process_id, observed.module_pinned, observed.module_released
+            );
+            ExitCode::SUCCESS
+        }
+        Ok(_) => {
+            eprintln!("R249_HOST_EXPORT_LIFETIME_MISMATCH");
+            ExitCode::from(2)
+        }
+        Err(err) if err.kind() == std::io::ErrorKind::PermissionDenied => {
+            eprintln!("R249_UNSUPPORTED_HOST_EXPORT_NO_BIND");
+            ExitCode::from(2)
+        }
+        Err(_) => {
+            eprintln!("R249_HOST_EXPORT_BIND_FAILED");
             ExitCode::from(2)
         }
     }
