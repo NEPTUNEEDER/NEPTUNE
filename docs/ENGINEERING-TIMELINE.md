@@ -3,10 +3,11 @@
 Snapshot: 2026-12-02. Destination: NEPTUNEEDER/NEPTUNE. Default branch: main.
 Calendar deadline: UNKNOWN. No gameplay ETA is supported by current evidence.
 
-R271 (2026-12-02) exact-main hosted CI replay: after R269 squash
-merge afbc0dbe, no automated push workflow run was observed for that
-SHA. Exact PR-head CI and fresh owner Windows main tests passed, but
-they do not substitute for hosted checks on merged main. The existing
+R271 (2026-12-02) exact-main hosted CI replay: an early query after
+R269 squash merge afbc0dbe saw no push run. A later direct query
+confirmed GitHub push run 46923351380 SUCCESS on exact afbc0dbe,
+with publication-policy and windows-native both SUCCESS.
+This supersedes the earlier missing-run observation. The existing
 CI workflow now adds workflow_dispatch while preserving unchanged
 push/pull_request triggers, both required jobs, source SHA identity
 and read-only token permissions. Source-policy rejects an omitted
@@ -33,6 +34,22 @@ Future acceptance gates (not calendar promises): exact hosted CI on
 integrated main; typed first-gap guest ABI and bounded service binding;
 controlled loader TLS/exception/thread ownership; physical GPU shader
 and command readback parity; then title boot, game frames and title soak.
+
+R271 (2026-12-02) original source-keyed DXIL precompilation:
+the R259 Windows compute fixture now consumes a bounded cache keyed
+by HLSL SHA-256, installed Windows SDK DXC SHA-256, cs_6_0 and main.
+Owner Win64 cache HIT/MISS 2 PASS, corrupt blob/digest and source
+mutation 3 PASS, invalid/missing/oversized/outside-TEMP 4 rejected.
+Both cold and warm RTX 4060 D3D12 compute runs matched 256-word
+scalar oracle and released original owned scratch. Full Rust suite
+219 PASS, 0 FAIL, 5 ignored; build/fmt/Clippy PASS, required CI
+source-policy 10 mutation negatives PASS. This does NOT persist a GPU
+PSO or support title shaders. GAME read-only probe: KERNEL32 host
+export present, guest ABI/bound/executed 0; run-verified exit2;
+GAME SHA-256 unchanged. Title boot/release BLOCKED; gameplay/FPS/title
+long soak NOT TESTED. [R271 raw receipt and rollback](R271-DXIL-PRECOMPILE-CACHE.md).
+Calendar ETA stays UNKNOWN until actual title admission and measured
+frame stream exist.
 
 R270 (2026-12-02) owner RTX 4060 synthetic GPU evidence readback.
 After R269's parser fix, R240 native D3D12 -ProbeHardware exit0:
