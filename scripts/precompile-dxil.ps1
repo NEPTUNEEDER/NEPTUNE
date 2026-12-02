@@ -87,6 +87,27 @@ function Test-DxilCache([string]$Path, [string]$DigestPath) {
             $partCount -gt 128 -or (32 + [uint64]$partCount * 4) -gt [uint64]$item.Length) {
             return $false
         }
+        # R284: a bounded table is not enough. Every part offset must point
+        # to a readable part header whose declared payload fits in the file.
+        $offsetBytes = [byte[]]::new([int]$partCount * 4)
+        if ($stream.Read($offsetBytes, 0, $offsetBytes.Length) -ne $offsetBytes.Length) {
+            return $false
+        }
+        $tableEnd = 32 + [uint64]$offsetBytes.Length
+        $partHeader = [byte[]]::new(8)
+        for ($i = 0; $i -lt [int]$partCount; $i++) {
+            $partOffset = [BitConverter]::ToUInt32($offsetBytes, $i * 4)
+            if ([uint64]$partOffset -lt $tableEnd -or
+                ([uint64]$partOffset + 8) -gt [uint64]$item.Length) { return $false }
+            $stream.Position = [long]$partOffset
+            if ($stream.Read($partHeader, 0, $partHeader.Length) -ne $partHeader.Length) {
+                return $false
+            }
+            $partLength = [BitConverter]::ToUInt32($partHeader, 4)
+            if (([uint64]$partOffset + 8 + [uint64]$partLength) -gt [uint64]$item.Length) {
+                return $false
+            }
+        }
     } finally { $stream.Dispose() }
     return ((Get-FileHash -LiteralPath $Path -Algorithm SHA256).Hash -ceq $record.ToUpperInvariant())
 }
