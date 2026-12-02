@@ -37,3 +37,31 @@ Do not treat that pre-commit run as a functional regression.
 Full post-commit validation and hosted CI must be recorded separately.
 
 Reference: https://learn.microsoft.com/en-us/windows/win32/debug/pe-format
+
+## R285 source reconciliation and owner-native replay
+
+2026-12-03. Initial PR #143 head 9d043bc passed hosted PR
+publication-policy and windows-native on Actions runs 46950221467
+and 46950347024. First squash merge failed with GitHub
+`Base branch was modified` because main moved to R285 ff950914.
+Isolated merge 66989aaf8c3f311edb744f094074cf297414831f636853cf47a26eacb712b18e
+reconciled that main without conflicts. This is not a gameplay build.
+
+Owner Windows exact merged-source evidence:
+- `cargo test --locked --offline -- --test-threads=1`: 231 passed, 0 failed, 5 ignored
+- `cargo fmt --all -- --check`: exit 0
+- `cargo clippy --all-targets --locked --offline -- -D warnings`: exit 0
+- `cargo build --locked --offline`: exit 0
+- `tests/source-policy.ps1` SelfTest and RepoRoot: both exit 0
+- `tests/r271-precompile-cache.ps1`: exit 0 with corrupt cache negatives
+- `tests/r240-d3d12-lifetime.ps1 -ProbeHardware`: 4 x 4096B GPU copies, fence/readback PASS
+- `tests/r259-dxil-compute.ps1 -ProbeHardware`: twice 256-word scalar/GPU parity, DXIL precompile HIT
+- `cargo run --locked --offline -- run-verified <owner-local-game>`: exit 2
+  `R247_UNSUPPORTED_TITLE_NO_EXECUTION`; SHA-256 unchanged
+- Full Rust test log SHA-256 `AD671D5E3A49217608D1B1510BD04BD4A5A3CCC6D5DE868ED91355646578F7E2`
+- Native R240 physical log SHA-256 `3B71946926F1001D595E817B1E7BB5FEC2ED30E6263F9457EEAD767D9EBCB4F5`
+
+GAME execution, native title FPS and title soak remain BLOCKED or NOT TESTED.
+No external Victory code or proprietary game data added to this commit.
+Hosted exact final HEAD CI is a separate integration gate.
+Rollback: revert the R286 squash commit, not R285 or protected R50.
