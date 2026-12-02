@@ -438,15 +438,15 @@ jobs:
             if ($computeResults -cnotcontains $marker) { throw ('R259_NATIVE_MARKER_MISSING ' + $marker) }
           }
           Write-Output 'R259_NATIVE_DXIL_CI_PASS'
-      # R263: unbound public Win32 host export NAME presence on synthetic PE.
+      # R263/R264: inspect one complete validated import table exactly once.
       # Do not execute guest code, infer ABI or claim title boot from a hit.
       - name: R263 bounded first-gap host export name differential
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
           $PSNativeCommandUseErrorActionPreference = $false
-          $hostProbe = @(& cargo.exe test --locked --offline --test import_contracts r263_ -- --nocapture --test-threads=1)
-          if ($LASTEXITCODE -ne 0 -or (($hostProbe -join [Environment]::NewLine) -notlike '*R263_PUBLIC_HOST_NAME_ONLY_PASS*') -or (($hostProbe -join [Environment]::NewLine) -notlike '*R263_WRONG_CASE_MODULE_ORDINAL_REJECTED cases=3*') -or (($hostProbe -join [Environment]::NewLine) -notlike '*R263_LATE_CORRUPT_IAT_NO_RECEIPT_PASS*')) {
+          $hostProbe = @(& cargo.exe test --locked --offline --test import_contracts r26 -- --nocapture --test-threads=1)
+          if ($LASTEXITCODE -ne 0 -or (($hostProbe -join [Environment]::NewLine) -notlike '*R263_PUBLIC_HOST_NAME_ONLY_PASS*') -or (($hostProbe -join [Environment]::NewLine) -notlike '*R263_WRONG_CASE_MODULE_ORDINAL_REJECTED cases=3*') -or (($hostProbe -join [Environment]::NewLine) -notlike '*R263_LATE_CORRUPT_IAT_NO_RECEIPT_PASS*') -or (($hostProbe -join [Environment]::NewLine) -notlike '*R264_SINGLE_VALIDATED_IMPORT_PASS*') -or (($hostProbe -join [Environment]::NewLine) -notlike '*R264_LATE_INVALID_IAT_NO_ADVISORY_PASS*')) {
             throw 'R263_HOST_NAME_CI_FAILED'
           }
           $hostProbe | ForEach-Object { Write-Output $_ }
