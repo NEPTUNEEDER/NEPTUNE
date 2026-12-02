@@ -12,6 +12,14 @@ GPU translation or gameplay.
 
 **development workspace, not a playable release.**
 
+**R289 CI candidate (2026-12-03):** primary Clippy, tests and build
+now explicitly select all Cargo workspace members; three source-policy
+negative mutants reject omitting `--workspace`. The pinned old Victory
+source could not be promoted: its public GitHub upstream returns HTTP 451
+under a December 1 copyright takedown. Source import remains BLOCKED
+pending provenance; this branch contains no copied Victory code.
+[Scope and evidence](docs/R289-WORKSPACE-CI.md).
+
 **R288 isolated binary provenance and GAME admission (2026-12-03, INVESTIGATION):**
 A previously reused R287 target EXE did not match the recorded SHA-256.
 A new build from clean exact source `0dc015fd` in a separate Cargo target

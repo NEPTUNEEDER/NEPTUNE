@@ -3,6 +3,14 @@
 Snapshot: 2026-12-03. Destination: NEPTUNEEDER/NEPTUNE. Default branch: main.
 Calendar deadline: UNKNOWN. No gameplay ETA is supported by current evidence.
 
+R289 (2026-12-03, integration candidate): require --workspace on
+Clippy, Rust regressions and native build, with three synthetic negative
+mutations of those flags. Clean source reference and isolated R288
+exposed a Cargo default-members coverage gap; the 9-crate source
+migration is still BLOCKED on upstream rights/provenance verification
+(GitHub HTTP 451). Do not use this CI fix as gameplay evidence.
+[Evidence](R289-WORKSPACE-CI.md).
+
 R288 (2026-12-03): owner Windows isolated rebuild and GAME admission.
 Old R287 output artifact SHA disagreed with recorded prior SHA; provenance
 guard stopped before title inspection. Clean R287 source was rebuilt into
