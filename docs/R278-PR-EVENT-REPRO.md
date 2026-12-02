@@ -52,3 +52,12 @@ If GitHub does not create the required checks, report BLOCKED and
 preserve protected main, R50, GAME, refs and old PR history.
 
 Completion ETA: UNKNOWN. No native title execution or game frames.
+
+## Owner Git synchronize control on PR 137
+
+- Before change: exact remote/head e9619aa0e9566cb60455ffe743022b513ffc1955e62473cc6ba39ef83bd63f51
+- Observed: gh pr checks 137 returned exit 1 and no checks reported
+- Observed: statusCheckRollup empty and mergeStateStatus BLOCKED
+- Source-policy SelfTest exit 0 and RepoRoot exit 0 on the unchanged baseline
+- Next control: one documentation-only non-force owner Git push on the same PR head branch
+- Event result must be read from GitHub Actions for the NEW exact SHA; no CI success assumed
