@@ -12,6 +12,17 @@ GPU translation or gameplay.
 
 **development workspace, not a playable release.**
 
+**R267 exact-main Windows verification (2026-12-02, INTEGRATION):**
+On original `main` `2033b24f` the owner ran 205 Rust tests (0 failed),
+Rustfmt, strict Clippy, offline build and both source-policy gates: PASS.
+Physical RTX 4060 synthetic D3D12 readback (4 x 4096 bytes) and DXIL
+compute (256 words) matched their scalar oracles. Owner `GAME` read-only
+API-set probe found the host KERNEL32 export but proved no guest ABI or
+binding. `run-verified` refused title execution (exit 2); the private input
+hash was unchanged. **Title boot/release BLOCKED, gameplay/FPS/title long
+soak NOT TESTED, completion date UNKNOWN.** This is not a playable port.
+[R267 commands, hashes and failure boundary](docs/R267-EXACT-MAIN-NATIVE-EVIDENCE.md).
+
 **R264 public API-set loader first gap (2026-12-02, INVESTIGATION):**
 on the owner GAME the first unsupported import remains module 1/thunk 0
 under the public process/threads API-set l1-1-0. A fixed-literal

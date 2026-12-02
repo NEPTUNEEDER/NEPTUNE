@@ -3,6 +3,17 @@
 Snapshot: 2026-12-02. Destination: NEPTUNEEDER/NEPTUNE. Default branch: main.
 Calendar deadline: UNKNOWN.
 
+R267 (2026-12-02) exact original main 2033b24f owner Windows acceptance:
+205/205 Rust regressions, fmt, strict Clippy, offline build and required
+source-policy SelfTest/RepoRoot PASS. GitHub push CI 46910326114 SUCCESS.
+RTX 4060 physical synthetic DXIL compute 256/256 readback words and
+4 x 4096-byte D3D12 copy/fence readbacks matched. Actual private GAME
+read-only first API-set host probe returns provider KERNEL32 export
+present, but guest ABI/bind/execute all 0 and run-verified exit 2.
+Input hash unchanged, no proprietary content published. Title boot and
+release BLOCKED; gameplay/FPS/title long soak NOT TESTED, ETA UNKNOWN.
+[R267 exact source, commands, log hashes and limits](R267-EXACT-MAIN-NATIVE-EVIDENCE.md).
+
 R264 (2026-12-02) first unsupported import public Win32 API-set provider:
 owner private GAME (120181760 bytes, 68 modules, 563 named, 24 ordinals,
 584 unresolved) read-only first gap module1/thunk0; exact public
