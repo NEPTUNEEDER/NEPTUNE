@@ -199,6 +199,11 @@ function Assert-NativeCi([string]$Workflow) {
                 'R253_DLL_CASE_AND_SYMBOL_CASE_DIFFERENTIAL_PASS'
                 'R253_MALFORMED_IAT_NO_PARTIAL_RECEIPT_PASS'
                 'R253_SHARED_PARSER_DIFFERENTIAL_PASS positives=2 negatives=2'
+                'R256_APISET_BOOST_FIRST_IMPORT_PASS'
+                'R256_APISET_CASE_VERSION_DIFFERENTIAL_PASS'
+                'R256_ALL_KNOWN_APISET_STILL_NO_BOOT_PASS'
+                'R256_APISET_ORDINAL_NO_INFERRED_NAME_PASS'
+                'R256_APISET_LATE_INVALID_NO_PARTIAL_REPORT_PASS'
             )
             $assignments = @($scriptAst.EndBlock.Statements | Where-Object {
                 ($_ -is [System.Management.Automation.Language.AssignmentStatementAst]) -and
@@ -209,6 +214,9 @@ function Assert-NativeCi([string]$Workflow) {
                 if (-not $assignments[0].Extent.Text.Contains("'" + $marker + "'")) {
                     throw ('R255_REQUIRED_MARKER_MISSING ' + $marker)
                 }
+            }
+            if ($step.Value -cnotmatch "(?m)^          Write-Output 'R256_APISET_TYPED_CONTRACT_CI_PASS cases=5'$") {
+                throw 'R256_NATIVE_SUCCESS_MARKER_MISSING'
             }
             $nativeExit = @($scriptAst.EndBlock.Statements | Where-Object {
                 ($_ -is [System.Management.Automation.Language.IfStatementAst]) -and
@@ -441,7 +449,12 @@ if ($SelfTest) {
         '              ''R253_LATE_INVALID_ORDINAL_NO_PARTIAL_RECEIPT_PASS'','
         '              ''R253_DLL_CASE_AND_SYMBOL_CASE_DIFFERENTIAL_PASS'','
         '              ''R253_MALFORMED_IAT_NO_PARTIAL_RECEIPT_PASS'','
-        '              ''R253_SHARED_PARSER_DIFFERENTIAL_PASS positives=2 negatives=2'''
+        '              ''R253_SHARED_PARSER_DIFFERENTIAL_PASS positives=2 negatives=2'','
+        '              ''R256_APISET_BOOST_FIRST_IMPORT_PASS'','
+        '              ''R256_APISET_CASE_VERSION_DIFFERENTIAL_PASS'','
+        '              ''R256_ALL_KNOWN_APISET_STILL_NO_BOOT_PASS'','
+        '              ''R256_APISET_ORDINAL_NO_INFERRED_NAME_PASS'','
+        '              ''R256_APISET_LATE_INVALID_NO_PARTIAL_REPORT_PASS'''
         '          )'
         '          foreach ($marker in $r255ExpectedMarkers) {'
         '            if (($audit -join "`n") -notlike (''*'' + $marker + ''*'')) {'
@@ -449,6 +462,7 @@ if ($SelfTest) {
         '            }'
         '          }'
         '          Write-Output ''R255_IMPORT_CONTRACT_CI_PASS cases=5'''
+        '          Write-Output ''R256_APISET_TYPED_CONTRACT_CI_PASS cases=5'''
     ) -join [Environment]::NewLine
     Assert-NativeCi $nativeFixture
     # R252 test-first: losing a mandatory R250 marker or its assertion must fail.
@@ -652,13 +666,24 @@ if ($SelfTest) {
     try { Assert-NativeCi $r255Skipped } catch { $caught = $true }
     if (-not $caught) { throw 'R255_DISABLED_CONTRACT_STEP_ACCEPTED' }
     Write-Output 'R255_CONTRACT_CI_NEGATIVES_PASS cases=5'
-    # R256 RED: removal of the public API-set prototype witness must fail.
-    # The initial R255 fixture has no R256 witness, so this reproduces FAIL OPEN.
-    $r256Witness = "              'R256_APISET_BOOST_FIRST_IMPORT_PASS',"
-    $r256WithoutWitness = $nativeFixture.Replace($r256Witness, '')
-    $r256Rejected = $false
-    try { Assert-NativeCi $r256WithoutWitness } catch { $r256Rejected = $true }
-    if (-not $r256Rejected) { throw 'R256_APISET_CI_FAIL_OPEN' }
+    # R256 GREEN: removal of any one typed API-set witness, or its
+    # native success marker, must be rejected by the real AST gate.
+    $r256Witnesses = @(
+        "              'R256_APISET_BOOST_FIRST_IMPORT_PASS',"
+        "              'R256_APISET_CASE_VERSION_DIFFERENTIAL_PASS',"
+        "              'R256_ALL_KNOWN_APISET_STILL_NO_BOOT_PASS',"
+        "              'R256_APISET_ORDINAL_NO_INFERRED_NAME_PASS',"
+        "              'R256_APISET_LATE_INVALID_NO_PARTIAL_REPORT_PASS'"
+        "          Write-Output 'R256_APISET_TYPED_CONTRACT_CI_PASS cases=5'"
+    )
+    foreach ($removed in $r256Witnesses) {
+        if (-not $nativeFixture.Contains($removed)) { throw 'R256_MUTANT_NOT_APPLIED' }
+        $mutant = $nativeFixture.Replace($removed, '')
+        $caught = $false
+        try { Assert-NativeCi $mutant } catch { $caught = $true }
+        if (-not $caught) { throw ('R256_APISET_CI_FAIL_OPEN ' + $removed) }
+    }
+    Write-Output 'R256_APISET_CI_NEGATIVES_PASS cases=6'
     # R242 test-first: static native CI gates must reject PowerShell early success
     # even when the required command remains as source text in its named step.
     $r242Transfers = @(
