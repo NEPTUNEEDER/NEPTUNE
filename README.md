@@ -12,6 +12,19 @@ GPU translation or gameplay.
 
 **development workspace, not a playable release.**
 
+**R288 120-second owner GPU soak (2026-12-03, synthetic):**
+On exact main 2fd8cc1, Windows / RTX 4060 completed 38/38
+physical DXIL compute probes with correct 256-word readback and
+GPU fence. Total measured process-loop duration: 120.729 seconds;
+all 38 exits 0, no guard trip, original GAME SHA-256 unchanged.
+This measures **synthetic repeated GPU invocation**, NOT gameplay,
+frame time, title shader compatibility, native FPS, or production
+long-session stability. Raw owner CSV SHA-256
+D1C022B070AE33A71B9777BED97EA89842D4E3BBC4685D7D97570E459CD99E27.
+Post-merge main CI run 46954361441 publication-policy and
+windows-native: SUCCESS. [R288 evidence](docs/R288-OWNER-PHYSICAL-GPU-SOAK.md).
+Title entry BLOCKED; gameplay/FPS/title soak NOT TESTED.
+
 **R288 isolated binary provenance and GAME admission (2026-12-03, INVESTIGATION):**
 A previously reused R287 target EXE did not match the recorded SHA-256.
 A new build from clean exact source `0dc015fd` in a separate Cargo target
