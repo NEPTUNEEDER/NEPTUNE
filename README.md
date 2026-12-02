@@ -12,6 +12,17 @@ GPU translation or gameplay.
 
 **development workspace, not a playable release.**
 
+**R268 six-argument PE32+ synthetic IAT (2026-12-02, EXPERIMENTAL):**
+extends the existing original R234 indirect IAT bridge to six Win64
+DWORD arguments. Private 41-byte RX caller forwards the two stack
+arguments to one owned process-local Rust callback using a separate
+non-executable RW IAT page. Native Windows test 4/4 PASS: five ABI
+cases, 11 oracle mutation controls, nine exact-image negatives and
+64 ownership/unwind release cycles. Required native CI rejects nine
+intentional bypass mutants in source-policy selftests. No real guest
+service was bound. **GTA VI boot BLOCKED; gameplay/FPS/soak NOT TESTED.**
+[R268 exact native evidence](docs/R268-SIX-ARG-IAT.md).
+
 **R266 sparse PE raw-backed Win32 pages (2026-12-02, EXPERIMENTAL):**
 extends the existing R262 metadata plan and R264 private Windows
 virtual reservation. A source-bound original PE32+ fixture (1024 bytes)

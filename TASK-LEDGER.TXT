@@ -1,6 +1,27 @@
 NEPTUNE TASK LEDGER
 ===================
 
+Revision ID: R268-SYNTHETIC-IAT-6ARG
+Classification: EXPERIMENTAL Win64 executable machine-code ABI
+Base main: a03df2e61b4306f3fe9342ce3cd1bf5046231ecd2dd39351cc628204310cf3e5
+Code: src/native_entry.rs; tests/r268_six_iat.rs
+CI: .github/workflows/ci.yml; tests/source-policy.ps1
+RED compiled then failed behavior: exit 101, 2 tests failed unimplemented
+GREEN focused owner Windows: 4 passed, 0 failed, exit 0
+ABI: 6 DWORDs, first four registers, next two stack, private IAT
+Protection: synthetic caller RX; IAT and unwind metadata RW
+Oracle: 5 values; all 6 mutated positions + 5 swaps detectable
+Exact image negatives: 9; lifetime: 64 cycles
+CI fail-closed source mutations: 9 rejected
+Owner full fmt/Clippy/test/build/source-policy: PASS
+Game service bound: 0; title execution: 0; title boot BLOCKED
+Actual game FPS, gameplay, long soak: NOT TESTED; release BLOCKED
+Evidence: docs/R268-SIX-ARG-IAT.md
+Rollback: reviewed revert R268 and verify required Windows CI
+
+----------------------------------------
+
+
 Revision ID: R266-SPARSE-RAW-PAGES
 Classification: EXPERIMENTAL native Win64 data-only PE page backing
 Initial Git HEAD: b83df9e79f6eb3074e2a7a650b7d5eeb35694d4d55ae645e868fa81e8c3104f2

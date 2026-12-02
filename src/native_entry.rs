@@ -276,6 +276,17 @@ const IMPORT_CALL_CODE: [u8; 21] = [
     0x4c, 0x8d, 0x1d, 0xf9, 0x0f, 0x00, 0x00, 0x49, 0x8b, 0x03, 0x48, 0x83, 0xec, 0x28, 0xff, 0xd0,
     0x48, 0x83, 0xc4, 0x28, 0xc3,
 ];
+// R268 reviewed 41-byte six-argument nested Win64 import caller.
+// Entry: RCX,RDX,R8,R9 and arg5/6 at [RSP+0x28/0x30].
+// After SUB RSP,56: read original #5/#6 at +0x60/+0x68,
+// write callback #5/#6 at +0x20/+0x28. Preserve register args.
+// RIP-relative LEA ends at offset 31 and reaches the private IAT at +4096.
+// No callee-saved register writes, no caller-selected executable bytes.
+const R268_SIX_IMPORT_CALL_CODE: [u8; 41] = [
+    0x48, 0x83, 0xec, 0x38, 0x44, 0x8b, 0x54, 0x24, 0x60, 0x44, 0x89, 0x54, 0x24, 0x20, 0x44, 0x8b,
+    0x54, 0x24, 0x68, 0x44, 0x89, 0x54, 0x24, 0x28, 0x4c, 0x8d, 0x1d, 0xe1, 0x0f, 0x00, 0x00, 0x49,
+    0x8b, 0x03, 0xff, 0xd0, 0x48, 0x83, 0xc4, 0x38, 0xc3,
+];
 // Version 1, prolog ending at offset 14 (SUB RSP,0x28).
 // One UWOP_ALLOC_SMALL (2), OpInfo=4 -> 40 bytes, at code offset 14.
 // DWORD-aligned in the second private data page (RVA 0x1100).
@@ -392,6 +403,17 @@ extern "system" fn original_host_sub_u32(a: u32, b: u32) -> u32 {
     a.wrapping_sub(b)
 }
 
+// Original in-process six-argument callback; no guest or Xbox imports.
+extern "system" fn original_host_six_u32(a: u32, b: u32, c: u32, d: u32, e: u32, f: u32) -> u32 {
+    let value = a.rotate_left(3).wrapping_sub(b);
+    let value = value
+        .wrapping_add(c.rotate_left(7))
+        .wrapping_sub(d.rotate_left(11));
+    value
+        .wrapping_add(e.rotate_left(17) ^ 0x1357_9bdf)
+        .wrapping_sub(f.rotate_left(23))
+}
+
 // Original synthetic Win64 ordinal #77. No Xbox or imported code is used.
 const R249_ORDINAL_77: u64 = 0x8000_0000_0000_004d;
 extern "system" fn original_host_ordinal77(a: u32, b: u32) -> u32 {
@@ -460,6 +482,15 @@ fn r234_fixed_source() -> [u8; 0x600] {
     b[0x490..0x4a1].copy_from_slice(b"NEPTUNE_HOST.DLL\0");
     r234_u64(&mut b, 0x4b0, 0x20d0); // lookup thunk
     b[0x4d2..0x4e0].copy_from_slice(b"NeptuneSubU32\0");
+    b
+}
+
+// R268 exact six-argument source. Header and import geometry are the
+// independently reviewed original R234 synthetic image, not title content.
+fn r268_fixed_six_source() -> [u8; 0x600] {
+    let mut b = r234_fixed_source();
+    b[0x200..0x200 + R268_SIX_IMPORT_CALL_CODE.len()].copy_from_slice(&R268_SIX_IMPORT_CALL_CODE);
+    b[0x4d2..0x4e0].copy_from_slice(b"NeptuneSixU32\0");
     b
 }
 
@@ -539,6 +570,7 @@ pub(crate) fn r259_api_set_image_matches(source: &[u8]) -> bool {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum SyntheticImportKind {
     Named,
+    SixArg(u32, u32, u32, u32),
     Ordinal,
     Dual,
     NamedPidAdapter,
@@ -556,6 +588,9 @@ fn fixed_service_table(kind: SyntheticImportKind, available: [bool; 2]) -> io::R
     let named = original_host_sub_u32 as *const () as usize;
     let ordinal = original_host_ordinal77 as *const () as usize;
     match kind {
+        SyntheticImportKind::SixArg(..) if available[0] => {
+            Ok([original_host_six_u32 as *const () as usize, 0])
+        }
         SyntheticImportKind::Named if available[0] => Ok([named, 0]),
         SyntheticImportKind::Ordinal if available[1] => Ok([ordinal, 0]),
         SyntheticImportKind::Dual if available[0] && available[1] => Ok([named, ordinal]),
@@ -605,12 +640,18 @@ pub fn run_verified_synthetic_import_pe(
     run_fixed_synthetic_import_pe(source, a, b, SyntheticImportKind::Named)
 }
 
-/// R268: reserved six-argument ABI entry. RED state must fail behaviorally.
+/// R268 six-argument synthetic PE32+ indirect IAT bridge.
+/// Only the exact original 1536-byte fixture and one owned callback are admitted.
 pub fn run_verified_synthetic_six_import_pe(
-    _source: &[u8],
-    _args: [u32; 6],
+    source: &[u8],
+    args: [u32; 6],
 ) -> io::Result<SyntheticImportObservation> {
-    Err(io::Error::other("R268_UNIMPLEMENTED"))
+    run_fixed_synthetic_import_pe(
+        source,
+        args[0],
+        args[1],
+        SyntheticImportKind::SixArg(args[2], args[3], args[4], args[5]),
+    )
 }
 
 /// Bind only the exact synthetic PE import-by-ordinal #77 to our typed
@@ -700,6 +741,7 @@ fn run_fixed_synthetic_import_pe(
 ) -> io::Result<SyntheticImportObservation> {
     let expected = match kind {
         SyntheticImportKind::Named => r234_fixed_source(),
+        SyntheticImportKind::SixArg(..) => r268_fixed_six_source(),
         SyntheticImportKind::Ordinal => r249_fixed_ordinal_source(),
         SyntheticImportKind::Dual => r250_fixed_dual_source(),
         SyntheticImportKind::NamedPidAdapter => r250_fixed_pid_source(),
@@ -708,6 +750,7 @@ fn run_fixed_synthetic_import_pe(
         SyntheticImportKind::Win32ApiSetPidThreadId(_, _) => r259_fixed_api_set_two_win32_source(),
     };
     let (call_code, unwind_code): (&[u8], &[u8]) = match kind {
+        SyntheticImportKind::SixArg(..) => (&R268_SIX_IMPORT_CALL_CODE, &DUAL_IMPORT_UNWIND),
         SyntheticImportKind::Dual => (&DUAL_IMPORT_CALL_CODE, &DUAL_IMPORT_UNWIND),
         SyntheticImportKind::Win32PidThreadId(_, _)
         | SyntheticImportKind::Win32ApiSetPidThreadId(_, _) => {
@@ -753,6 +796,7 @@ fn run_fixed_synthetic_import_pe(
     .map_err(|_| io::Error::other("R250_IMPORT_SYMBOL_SCAN_REJECTED"))?;
     let expected_counts = match kind {
         SyntheticImportKind::Named
+        | SyntheticImportKind::SixArg(..)
         | SyntheticImportKind::NamedPidAdapter
         | SyntheticImportKind::Win32ProcessId(_) => (1, 1, 0),
         SyntheticImportKind::Ordinal => (1, 0, 1),
@@ -766,7 +810,9 @@ fn run_fixed_synthetic_import_pe(
     let mapped = crate::image_map::map_synthetic(source, info.image_base)
         .map_err(|_| io::Error::other("R234_IMAGE_MAPPING_REJECTED"))?;
     let source_slots = match kind {
-        SyntheticImportKind::Named | SyntheticImportKind::NamedPidAdapter => [0x20d0_u64, 0],
+        SyntheticImportKind::Named
+        | SyntheticImportKind::SixArg(..)
+        | SyntheticImportKind::NamedPidAdapter => [0x20d0_u64, 0],
         SyntheticImportKind::Ordinal => [R249_ORDINAL_77, 0],
         SyntheticImportKind::Dual => [0x20d0, R249_ORDINAL_77],
         SyntheticImportKind::Win32ProcessId(_) => [0x20d0, 0],
@@ -875,10 +921,10 @@ fn run_fixed_synthetic_import_pe(
     });
     let table = function.as_mut() as *mut RuntimeFunction;
     let pc = code as u64
-        + if kind == SyntheticImportKind::Dual {
-            44
-        } else {
-            14
+        + match kind {
+            SyntheticImportKind::Dual => 44,
+            SyntheticImportKind::SixArg(..) => 34,
+            _ => 14,
         };
     let mut lookup_base = 0u64;
     // SAFETY: query only a known address within our own RX page.
@@ -915,6 +961,11 @@ fn run_fixed_synthetic_import_pe(
             r250_verify_virtual_unwind(code, table, 3, false, 56)?;
             r250_verify_virtual_unwind(code, table, 23, true, 56)?;
             r250_verify_virtual_unwind(code, table, 50, true, 56)?;
+        } else if matches!(kind, SyntheticImportKind::SixArg(..)) {
+            // 41-byte caller, 56-byte allocation ends at +4.
+            r250_verify_virtual_unwind(code, table, 3, false, 56)?;
+            r250_verify_virtual_unwind(code, table, 31, true, 56)?;
+            r250_verify_virtual_unwind(code, table, 36, true, 56)?;
         } else {
             // The original 21-byte caller allocates 40 bytes at +10..+14.
             r250_verify_virtual_unwind(code, table, 10, false, 40)?;
@@ -936,12 +987,22 @@ fn run_fixed_synthetic_import_pe(
     }
 
     type GuestCaller = unsafe extern "system" fn(u32, u32) -> u32;
-    // SAFETY: exact original instruction bytes have no unknown branch, write
-    // only volatile RAX/R11, allocate Win64 shadow space, restore RSP and call
-    // only our in-process, non-unwinding, owner-controlled callback address.
-    // There are no fallible Rust operations between registration and deletion.
-    let entry: GuestCaller = unsafe { std::mem::transmute(code) };
-    let value = unsafe { entry(a, b) };
+    type SixGuestCaller = unsafe extern "system" fn(u32, u32, u32, u32, u32, u32) -> u32;
+    // SAFETY: all exact allowlisted instruction sequences write only volatile
+    // registers, use caller-owned stack and private IAT, and restore RSP.
+    // The R268 stub forwards 5th/6th DWORD args from the caller stack into
+    // the nested Win64 call frame without clobbering the first four registers.
+    // No fallible Rust operations occur between registration and deletion.
+    let value = match kind {
+        SyntheticImportKind::SixArg(c, d, e, f) => {
+            let entry: SixGuestCaller = unsafe { std::mem::transmute(code) };
+            unsafe { entry(a, b, c, d, e, f) }
+        }
+        _ => {
+            let entry: GuestCaller = unsafe { std::mem::transmute(code) };
+            unsafe { entry(a, b) }
+        }
+    };
     // SAFETY: no executing caller or other thread owns this fixed code now.
     if unsafe { RtlDeleteFunctionTable(table) } == 0 {
         std::mem::forget(function);

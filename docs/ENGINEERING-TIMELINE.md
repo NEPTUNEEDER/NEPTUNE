@@ -3,6 +3,22 @@
 Snapshot: 2026-12-02. Destination: NEPTUNEEDER/NEPTUNE. Default branch: main.
 Calendar deadline: UNKNOWN.
 
+R268 (2026-12-02): original six-DWORD Win64 indirect IAT PE32+
+fixture on Windows x86-64. Existing R234 two-argument callback and
+R266 compiler-generated CreateThread host ABI did not demonstrate six
+arguments through an executable IAT trampoline. The exact 41-byte
+caller copies args #5/#6 into nested Win64 stack slots and calls one
+owned Rust callback through its private RW IAT; code RX, unwind
+registered and removed before free. Native behavioral RED exit 101
+(2 failed) -> GREEN 4/4 PASS. Five differential values, 11 oracle
+mutation controls, nine malformed exact-source negatives, 64
+release cycles. Existing Rust fmt/Clippy/full tests/build and source
+policy PASS; nine CI bypass mutants rejected. This is host-only
+synthetic execution, not an Xbox ABI or game title bootstrap.
+Boot/release BLOCKED; actual gameplay/FPS/long soak NOT TESTED.
+[R268 source and evidence](R268-SIX-ARG-IAT.md).
+
+
 R266 (2026-12-02): original Win64 sparse PE fixture page materialization
 on top of the already merged R262 layout and R264 private reservation.
 Native test RED exit101 E0599 before methods existed. GREEN four tests

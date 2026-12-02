@@ -11,14 +11,9 @@ const SEC: usize = 0x188;
 // SUB RSP,56; move original stack #5/#6 into nested caller slots;
 // LEA R11,[RIP+0xFE1]; MOV RAX,[R11]; CALL RAX; ADD RSP,56; RET.
 const CALL: [u8; 41] = [
-    0x48, 0x83, 0xec, 0x38,
-    0x44, 0x8b, 0x54, 0x24, 0x60,
-    0x44, 0x89, 0x54, 0x24, 0x20,
-    0x44, 0x8b, 0x54, 0x24, 0x68,
-    0x44, 0x89, 0x54, 0x24, 0x28,
-    0x4c, 0x8d, 0x1d, 0xe1, 0x0f, 0x00, 0x00,
-    0x49, 0x8b, 0x03, 0xff, 0xd0,
-    0x48, 0x83, 0xc4, 0x38, 0xc3,
+    0x48, 0x83, 0xec, 0x38, 0x44, 0x8b, 0x54, 0x24, 0x60, 0x44, 0x89, 0x54, 0x24, 0x20, 0x44, 0x8b,
+    0x54, 0x24, 0x68, 0x44, 0x89, 0x54, 0x24, 0x28, 0x4c, 0x8d, 0x1d, 0xe1, 0x0f, 0x00, 0x00, 0x49,
+    0x8b, 0x03, 0xff, 0xd0, 0x48, 0x83, 0xc4, 0x38, 0xc3,
 ];
 
 fn w16(b: &mut [u8], at: usize, v: u16) {
@@ -73,14 +68,24 @@ fn fixture() -> Vec<u8> {
 }
 fn oracle(a: [u32; 6]) -> u32 {
     let x = a[0].rotate_left(3).wrapping_sub(a[1]);
-    let x = x.wrapping_add(a[2].rotate_left(7)).wrapping_sub(a[3].rotate_left(11));
-    x.wrapping_add(a[4].rotate_left(17) ^ 0x1357_9bdf).wrapping_sub(a[5].rotate_left(23))
+    let x = x
+        .wrapping_add(a[2].rotate_left(7))
+        .wrapping_sub(a[3].rotate_left(11));
+    x.wrapping_add(a[4].rotate_left(17) ^ 0x1357_9bdf)
+        .wrapping_sub(a[5].rotate_left(23))
 }
 const CASES: [[u32; 6]; 5] = [
     [1, 2, 3, 4, 5, 6],
     [0, 0, 0, 0, 0, 0],
     [u32::MAX, 0, 0x1122_3344, 0xf000_000f, 0x8000_0000, 3],
-    [0x1234_5678, 0x8888_8888, 0x8765_4321, 0, u32::MAX, 0x1357_9bdf],
+    [
+        0x1234_5678,
+        0x8888_8888,
+        0x8765_4321,
+        0,
+        u32::MAX,
+        0x1357_9bdf,
+    ],
     [0x8000_0000, 0x7fff_ffff, 0, u32::MAX, 1, 0xace0_bdf0],
 ];
 
@@ -91,7 +96,11 @@ fn r268_six_arguments_reach_the_exact_owned_import_in_abi_order() {
     for a in CASES {
         let got = run_verified_synthetic_six_import_pe(&pe, a)
             .expect("R268_NATIVE_SIX_ARGUMENT_IAT_NOT_EXECUTED");
-        assert_eq!(got.value, oracle(a), "R268_SIX_ARGUMENT_FIRST_DIFFERENCE {a:x?}");
+        assert_eq!(
+            got.value,
+            oracle(a),
+            "R268_SIX_ARGUMENT_FIRST_DIFFERENCE {a:x?}"
+        );
         assert_eq!(got.code_before, PAGE_READWRITE);
         assert_eq!(got.code_after, PAGE_EXECUTE_READ);
         assert_eq!(got.data_after, PAGE_READWRITE);
@@ -110,12 +119,20 @@ fn r268_all_six_argument_positions_are_detectable_and_not_commutative() {
     for index in 0..6 {
         let mut mutant = a;
         mutant[index] = mutant[index].wrapping_add(1);
-        assert_ne!(oracle(mutant), oracle(a), "R268_MUTANT_ORACLE_BLIND index={index}");
+        assert_ne!(
+            oracle(mutant),
+            oracle(a),
+            "R268_MUTANT_ORACLE_BLIND index={index}"
+        );
     }
     for pair in [(0, 1), (1, 2), (2, 3), (3, 4), (4, 5)] {
         let mut mutant = a;
         mutant.swap(pair.0, pair.1);
-        assert_ne!(oracle(mutant), oracle(a), "R268_SWAPPED_SLOT_BLIND {pair:?}");
+        assert_ne!(
+            oracle(mutant),
+            oracle(a),
+            "R268_SWAPPED_SLOT_BLIND {pair:?}"
+        );
     }
     println!("R268_ARG_MUTATION_ORACLE_PASS changes=6 swaps=5");
 }
@@ -125,23 +142,32 @@ fn r268_exact_image_gate_rejects_untrusted_changes() {
     let source = fixture();
     let mut cases: Vec<(&str, Vec<u8>)> = vec![];
     let mut changed = source.clone();
-    changed[0x200 + 4] ^= 1; cases.push(("code", changed));
+    changed[0x200 + 4] ^= 1;
+    cases.push(("code", changed));
     let mut changed = source.clone();
-    changed[0x200 + 27] ^= 1; cases.push(("rip-relocation", changed));
+    changed[0x200 + 27] ^= 1;
+    cases.push(("rip-relocation", changed));
     let mut changed = source.clone();
-    changed[0x4d2] = b'X'; cases.push(("symbol", changed));
+    changed[0x4d2] = b'X';
+    cases.push(("symbol", changed));
     let mut changed = source.clone();
-    changed[0x490] = b'X'; cases.push(("module", changed));
+    changed[0x490] = b'X';
+    cases.push(("module", changed));
     let mut changed = source.clone();
-    w64(&mut changed, 0x400, 0); cases.push(("IAT", changed));
+    w64(&mut changed, 0x400, 0);
+    cases.push(("IAT", changed));
     let mut changed = source.clone();
-    changed[0x454] = 1; cases.push(("descriptor", changed));
+    changed[0x454] = 1;
+    cases.push(("descriptor", changed));
     let mut changed = source.clone();
-    changed[0x300] = 0xcc; cases.push(("unreviewed-raw", changed));
+    changed[0x300] = 0xcc;
+    cases.push(("unreviewed-raw", changed));
     let mut changed = source.clone();
-    changed.pop(); cases.push(("truncated", changed));
+    changed.pop();
+    cases.push(("truncated", changed));
     let mut changed = source.clone();
-    w32(&mut changed, SEC + 36, 0xe000_0020); cases.push(("RWX", changed));
+    w32(&mut changed, SEC + 36, 0xe000_0020);
+    cases.push(("RWX", changed));
     for (label, changed) in &cases {
         assert!(
             run_verified_synthetic_six_import_pe(changed, [1, 2, 3, 4, 5, 6]).is_err(),
@@ -155,9 +181,20 @@ fn r268_exact_image_gate_rejects_untrusted_changes() {
 fn r268_repeated_ownership_and_unwind_teardown() {
     let pe = fixture();
     for i in 0u32..64 {
-        let a = [i, i.rotate_left(3), i.wrapping_mul(17), i >> 1, !i, i ^ 0xa5a5_5a5a];
+        let a = [
+            i,
+            i.rotate_left(3),
+            i.wrapping_mul(17),
+            i >> 1,
+            !i,
+            i ^ 0xa5a5_5a5a,
+        ];
         let got = run_verified_synthetic_six_import_pe(&pe, a).unwrap();
-        assert_eq!(got.value, oracle(a), "R268_REPEAT_FIRST_DIFFERENCE index={i}");
+        assert_eq!(
+            got.value,
+            oracle(a),
+            "R268_REPEAT_FIRST_DIFFERENCE index={i}"
+        );
         assert!(got.released && got.unwind_removed);
     }
     println!("R268_IAT_LIFETIME_PASS iterations=64");
