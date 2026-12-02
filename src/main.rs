@@ -178,6 +178,10 @@ fn main() -> ExitCode {
                     "contract_recognized_win32_u32_void {}",
                     audit.recognized_win32_u32_void
                 );
+                println!(
+                    "contract_recognized_win32_bool_handle_bool {}",
+                    audit.recognized_win32_bool_handle_bool
+                );
                 println!("contract_unresolved_named {}", audit.unresolved_named);
                 println!("contract_unresolved_ordinal {}", audit.unresolved_ordinal);
                 match audit.first_gap {

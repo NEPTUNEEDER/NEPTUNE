@@ -144,7 +144,12 @@ jobs:
               'R253_LATE_INVALID_ORDINAL_NO_PARTIAL_RECEIPT_PASS',
               'R253_DLL_CASE_AND_SYMBOL_CASE_DIFFERENTIAL_PASS',
               'R253_MALFORMED_IAT_NO_PARTIAL_RECEIPT_PASS',
-              'R253_SHARED_PARSER_DIFFERENTIAL_PASS positives=2 negatives=2'
+              'R253_SHARED_PARSER_DIFFERENTIAL_PASS positives=2 negatives=2',
+              'R256_APISET_BOOST_FIRST_IMPORT_PASS',
+              'R256_APISET_CASE_VERSION_DIFFERENTIAL_PASS',
+              'R256_ALL_KNOWN_APISET_STILL_NO_BOOT_PASS',
+              'R256_APISET_ORDINAL_NO_INFERRED_NAME_PASS',
+              'R256_APISET_LATE_INVALID_NO_PARTIAL_REPORT_PASS'
           )
           foreach ($marker in $r255ExpectedMarkers) {
             if (($audit -join "`n") -notlike ('*' + $marker + '*')) {
@@ -153,6 +158,7 @@ jobs:
           }
           $audit | ForEach-Object { Write-Output $_ }
           Write-Output 'R255_IMPORT_CONTRACT_CI_PASS cases=5'
+          Write-Output 'R256_APISET_TYPED_CONTRACT_CI_PASS cases=5'
       # R257: synthetic observer contract only. Never launch a title in CI.
       - name: R257 read-only external runtime observer selftest
         shell: pwsh
