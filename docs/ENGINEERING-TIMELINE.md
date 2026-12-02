@@ -17,6 +17,20 @@ Title boot/release BLOCKED; gameplay/rendering/FPS/title soak NOT TESTED.
 Next admission gates have no measured completion estimate; calendar ETA
 remains UNKNOWN. No roadmap date implies playable title.
 
+R269 (2026-12-02) original native GPU fault witness verifier fix.
+RED demonstrated success marker laundering: known R240 failure text plus
+an otherwise valid event stream produced a success GpuReceipt. GREEN
+rejected five real R240 source failure tokens at both ends of a valid
+transcript (10 negative cases); focused 13 PASS / 1 ignored.
+The required native CI command, exact witness and six fail-open mutations
+are source-bound. No game execution, GPU rendering or frame observation.
+[R269 first-difference and replay commands](R269-GPU-FAULT-WITNESS.md).
+
+R268 (2026-12-02) source-bound six-argument native Win64 synthetic IAT
+callback landed on main 7b7e384. This exercises six u64 values and
+private code/IAT/unwind ownership. Title entry remains BLOCKED.
+[R268 original evidence](R268-SIX-ARG-IAT-BRIDGE.md).
+
 R267 (2026-12-02) exact original main 2033b24f owner Windows acceptance:
 205/205 Rust regressions, fmt, strict Clippy, offline build and required
 source-policy SelfTest/RepoRoot PASS. GitHub push CI 46910326114 SUCCESS.

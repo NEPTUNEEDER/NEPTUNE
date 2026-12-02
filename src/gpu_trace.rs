@@ -82,6 +82,21 @@ pub fn verify_r240_gpu_trace(raw: &str) -> Result<GpuReceipt, TraceError> {
 
     for (index, line) in raw.lines().enumerate() {
         let at = index + 1;
+        // Real R240 failures cannot be ignored just because a successful
+        // transcript also contains all expected fence/readback witnesses.
+        // Match only exact native error event tokens, not arbitrary log text.
+        if matches!(
+            line.split_ascii_whitespace().next(),
+            Some(
+                "R240_HRESULT_FAIL"
+                    | "R240_GPU_COPY_FIRST_DIFFERENCE"
+                    | "R240_UNCERTAIN_INFLIGHT_WORK_TERMINATE"
+                    | "R240_CREATE_EVENT_FAIL"
+                    | "R240_READBACK_MUTANT_ACCEPTED"
+            )
+        ) {
+            return Err(failure(at, "native GPU failure marker"));
+        }
         if line.starts_with("R254_DXGI_PREALLOCATION_ADMITTED ") {
             if physical_pass
                 || stage != Stage::Admission
