@@ -3,14 +3,25 @@
 Snapshot: 2026-12-03. Destination: NEPTUNEEDER/NEPTUNE. Default branch: main.
 Calendar deadline: UNKNOWN. No gameplay ETA is supported by current evidence.
 
-R289 (2026-12-03): original owner native CLI digest precondition.
-The title preflight previously checked game input hash but only printed
-the executable hash after success. R289 accepts ExpectedCliSha256,
-rejects mismatch before CLI use and detects hash drift before success.
-RED exit101 for absent digest gate; GREEN 7/7 title preflight tests.
-Owner full Rust suite, Clippy, fmt and source-policy PASS; hosted
-exact-head PR CI pending. Title execution BLOCKED.
-[Evidence](R289-NATIVE-CLI-DIGEST-GATE.md).
+R289 (2026-12-03): native executable digest admission.
+Mismatched CLI hashes are rejected before PE inspection; post-run drift
+is rejected before returning R243_PREFLIGHT_PASS. Original negative
+reproduction exit101, fixed title preflight suite 7/7, full owner
+Rust/fmt/Clippy/source-policy PASS. Owner GAME preflight accepted exact
+GAME and CLI hashes without executing title code.
+Original PR #150 head 1f6e0d5 hosted CI 46956578411 both jobs SUCCESS;
+reconciled two-parent HEAD requires new hosted checks.
+[Evidence and rollback](R289-NATIVE-CLI-DIGEST-GATE.md).
+
+R288 (2026-12-03): exactly 120.729 seconds of repeated owner
+Windows RTX 4060 physical **synthetic** DXIL compute on clean
+main 2fd8cc1. 38/38 sequential probes exit0; each observed
+256-word readback scalar oracle and completed GPU fence. Failures=0.
+Raw private CSV SHA256:
+D1C022B070AE33A71B9777BED97EA89842D4E3BBC4685D7D97570E459CD99E27.
+This is NOT frame time, GPU-residency stability or gameplay soak.
+Game file SHA256 unchanged; no title code executed.
+[R288 receipt](R288-OWNER-PHYSICAL-GPU-SOAK.md).
 
 R288 (2026-12-03): owner Windows isolated rebuild and GAME admission.
 Old R287 output artifact SHA disagreed with recorded prior SHA; provenance
@@ -38,6 +49,8 @@ No guest execution implied; title boot remains BLOCKED.
 | Title shader translation | authorized shader semantic differential | NOT TESTED |
 | First gameplay frame | direct title execution and frame capture receipt | BLOCKED |
 | 120-second gameplay soak | frame-time distribution, resource high-water, fault record | NOT TESTED |
+| R288 synthetic physical GPU soak | 38 DXIL probes / 120.729 s / GPU oracle/fence / private CSV SHA-256 | PASS (synthetic only) |
+| R287 native CLI source-bound CI | actual built native binary and malformed-input negatives | PASS (main Actions 46954361441) |
 
 Release date remains UNKNOWN until title entry and frame evidence exist.
 Owner synthetic GPU tests are not title performance evidence.

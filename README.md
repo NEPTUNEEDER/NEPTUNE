@@ -12,16 +12,29 @@ GPU translation or gameplay.
 
 **development workspace, not a playable release.**
 
-**R289 native CLI digest admission (2026-12-03, EXPERIMENTAL):**
-Original Windows `tools/title-preflight.ps1` previously reported the
-native executable's SHA-256 only after its successful run. It now accepts
-`-ExpectedCliSha256` and rejects mismatches before the CLI runs; a second
-hash check rejects changes before the success receipt.
-Test-first RED exit101, GREEN 7/7 title-preflight cases; owner Windows
-full Rust suite, strict Clippy, format and source-policy passed.
-No arbitrary GAME execution or guest service binding is added.
-[Reproduction and limitations](docs/R289-NATIVE-CLI-DIGEST-GATE.md).
-Hosted exact-head R289 CI remains NOT TESTED until the PR run.
+**R289 native CLI SHA-256 preflight gate (2026-12-03, EXPERIMENTAL):**
+`tools/title-preflight.ps1` now accepts `-ExpectedCliSha256`, rejects
+wrong executable bytes before CLI calls and detects changed bytes before
+its successful receipt. Test-first RED exit101, focused GREEN 7/7.
+Owner Windows full Rust, strict Clippy, format and source-policy passed.
+Owner GAME read-only preflight passed with the exact CLI digest and
+unchanged title bytes; no guest execution. PR #150 original head
+`1f6e0d5` hosted CI run 46956578411 passed both jobs.
+The reconciled two-parent head needs a separate exact-HEAD CI.
+[Code, reproduction and limitations](docs/R289-NATIVE-CLI-DIGEST-GATE.md).
+
+**R288 120-second owner GPU soak (2026-12-03, synthetic):**
+On exact main 2fd8cc1, Windows / RTX 4060 completed 38/38
+physical DXIL compute probes with correct 256-word readback and
+GPU fence. Total measured process-loop duration: 120.729 seconds;
+all 38 exits 0, no guard trip, original GAME SHA-256 unchanged.
+This measures **synthetic repeated GPU invocation**, NOT gameplay,
+frame time, title shader compatibility, native FPS, or production
+long-session stability. Raw owner CSV SHA-256
+D1C022B070AE33A71B9777BED97EA89842D4E3BBC4685D7D97570E459CD99E27.
+Post-merge main CI run 46954361441 publication-policy and
+windows-native: SUCCESS. [R288 evidence](docs/R288-OWNER-PHYSICAL-GPU-SOAK.md).
+Title entry BLOCKED; gameplay/FPS/title soak NOT TESTED.
 
 **R288 isolated binary provenance and GAME admission (2026-12-03, INVESTIGATION):**
 A previously reused R287 target EXE did not match the recorded SHA-256.
