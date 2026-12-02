@@ -131,3 +131,32 @@ fn cli_inspects_a_128_mib_file_and_rejects_mutated_magic() {
     assert_eq!(bad.status.code(), Some(2));
     assert!(String::from_utf8_lossy(&bad.stderr).contains("malformed image: DOS header"));
 }
+
+#[test]
+fn cli_imports_uses_native_file_bytes_without_executing_target() {
+    let path = env!("CARGO_BIN_EXE_neptune-pe");
+    let out = exec(&["imports", path]);
+    assert_eq!(
+        out.status.code(),
+        Some(0),
+        "native import scan stderr={}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    let stdout = String::from_utf8_lossy(&out.stdout);
+    assert!(stdout.contains("imports_count "), "missing import count");
+    assert!(
+        !stdout.contains(path),
+        "must not print private absolute path"
+    );
+}
+#[test]
+fn cli_imports_refuses_non_pe_without_running_it() {
+    let source = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("README.md");
+    let out = Command::new(env!("CARGO_BIN_EXE_neptune-pe"))
+        .arg("imports")
+        .arg(source)
+        .output()
+        .unwrap();
+    assert_eq!(out.status.code(), Some(2));
+    assert!(String::from_utf8_lossy(&out.stderr).contains("malformed image: DOS header"));
+}
