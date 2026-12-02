@@ -1,6 +1,23 @@
 NEPTUNE TASK LEDGER
 ===================
 
+Revision ID: R264-SPARSE-VM-OWNERSHIP
+Classification: EXPERIMENTAL Win64 virtual memory ownership
+Base Git SHA256: 7023d2f6eea61e5be0621daffef03436809a7e66eb53b7d3e392eb1e77ae2e2e
+Component: src/sparse_vm.rs and src/lib.rs, tests/sparse_vm.rs
+CI: .github/workflows/ci.yml, tests/source-policy.ps1
+Synthetic OS witness: 192MiB virtual reservation, 8KiB committed RO
+Negative controls: 7 page requests, 5 plan/budget, 9 CI mutants
+Lifetime: 32 explicit release cycles plus late-failure cleanup unit
+No executable pages, guest title data or guest CPU execution
+Title boot BLOCKED, gameplay/FPS/title soak NOT TESTED
+Release BLOCKED, ETA UNKNOWN
+Original Rust and public Win32 API, no imported backend source
+Rollback: revert only R264, rerun Windows native source-bound CI
+Evidence: docs/R264-SPARSE-VM-OWNERSHIP.md
+
+----------------------------------------
+
 Revision ID: R262-SPARSE-PE-LAYOUT
 Classification: EXPERIMENTAL read-only metadata integration
 Status: PASS for bounded owner Windows synthetic tests and private title layout

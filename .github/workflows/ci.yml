@@ -476,6 +476,18 @@ jobs:
           }
           $sparse | ForEach-Object { Write-Output $_ }
           Write-Output 'R262_SPARSE_NATIVE_CI_PASS cases=4'
+      # R264: real native Win32 VirtualAlloc reserve/commit, VirtualQuery,
+      # VirtualProtect read-only and VirtualFree. Synthetic data-only pages.
+      - name: R264 Windows sparse virtual memory ownership differential
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $vm = @(& cargo.exe test --locked --offline --test sparse_vm -- --nocapture --test-threads=1)
+          if ($LASTEXITCODE -ne 0 -or (($vm -join [Environment]::NewLine) -notlike '*R264_VIRTUAL_RESERVE_SELECTIVE_COMMIT_PASS reserved=201326592 committed=8192*') -or (($vm -join [Environment]::NewLine) -notlike '*R264_PRECOMMIT_FAIL_CLOSED_PASS negatives=7*') -or (($vm -join [Environment]::NewLine) -notlike '*R264_MALFORMED_RESERVATION_REJECTED cases=5*') -or (($vm -join [Environment]::NewLine) -notlike '*R264_RELEASE_CYCLES_PASS cycles=32 guest_executed=0*')) {
+            throw 'R264_SPARSE_VM_NATIVE_CI_FAILED'
+          }
+          $vm | ForEach-Object { Write-Output $_ }
+          Write-Output 'R264_SPARSE_VM_NATIVE_CI_PASS cases=4'
       # R250: validate the Rust CONTEXT memory layout against the actual
       # Win64 SDK and verify RtlVirtualUnwind with the registered live frame.
       - name: R250 native Win64 virtual unwind and SDK layout oracle
