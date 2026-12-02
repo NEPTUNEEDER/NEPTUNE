@@ -5,8 +5,8 @@ Revision ID: R259-DXIL-COMPUTE-DISPATCH
 Classification: INVESTIGATION
 Status: PASS for bounded owner RTX 4060 synthetic DXIL compute dispatch and exact readback only.
 Base Git Commit: 36a26479529cd50c7aa0c8b67611ea5d83748a33cc7651a9fb285d91b131c849
-Verified Source Commit: b4a2f5c3a993900c05a5915bee71dfb0797e6bbd259e27119c93cf9f910f231f
-Verified Source Tree: a3efb06809c5ac7428fc5d7845076334d98ade7d645327cf9bbdb7b27140a87b
+Verified Source Commit: 4fa3c541b05e91a3588b2a167445e69b8be2ea6ba87c89500ba1958ff3dad9fb
+Verified Source Tree: 6115a3d42ab50b6270cdf045400b82a9995651c2f8d7f7db6d72dd7ab4162bfa
 Git Object Format: SHA-256
 
 Source Changes:
@@ -30,9 +30,9 @@ Files Modified:
 - TASK-LEDGER.TXT
 
 Source SHA-256:
-- C++: 67427586CD6E3280ABE0BC5D09272BA1C1673FCDDB95BD8F78BF9E9C6A88C4E1
+- C++: 92602E920C59C721340904929FC59243FC3B4EF905851549C984B623056D2411
 - HLSL: CF6A9D8C12A7A5FA46D08004227FA9CE2F021CDBD04C5F5B2D696A352CB42422
-- PowerShell: 1E78CCAFD5A84C2F5F1DB99CB52D14C87A8C5D9E8F898B72D294D290F2058D38
+- PowerShell: 8B4B6AD93427C768A2ACC4119466F42B5A513435CA130F974154D5116EE4CEE0
 
 Build Configuration:
 - Windows NT 10.0.26300.0; MSVC x64 C++17 /W4 /WX /EHsc.
@@ -42,8 +42,8 @@ Build Configuration:
 
 Artifact SHA-256:
 - Final generated DXIL: 7A1F135C20FBFC157AD4B992825D10454F9D1AB0D1F0ECBC92B817454EABEDB5
-- Final owner physical-run scratch EXE:
-  E4E0351510C6961740E18A53732D388D9CCD618FB30631ADAEA85D779C2D2A8F
+- Post-MSVC-fix owner physical-run scratch EXE:
+  89121E98EA4E8B58B38ADE8C33BBB5DA0CB16F430B204A73259371092E817CC2
 - The owned scratch EXE and DXIL were deleted after verification.
 - Protected R50/NEPTUNE.exe after verification:
   FC3C8F9BE91BC81140C60ED1023698FB21843947997DBD1E0471B86E3B119F0A
@@ -64,6 +64,9 @@ Failed Tests and Expected RED:
 - Policy before workflow addition: expected FAIL exit 1 R211_NATIVE_CI_INCOMPLETE for R259.
 - Initial harness implementation used unsupported New-Item -LiteralPath:
   FAIL exit 1, corrected to -Path; rerun PASS.
+- Hosted PR #91 CI runs 46892452624 and 46893110306 failed at the R259
+  native compile step. Run 46893684790 exposed MSVC C4127 at a constant
+  `if` under /W4 /WX. Replaced with static_assert; corrected hosted run pending.
 - No physical runtime failure remains in the verified candidate.
 
 Ignored Tests:
@@ -78,8 +81,8 @@ Benchmark Raw Data:
 - NOT APPLICABLE. This is a correctness fixture, not FPS, GPU-time or throughput measurement.
 
 Runtime Logs and Execution Receipts:
-- D:\Projects\NEPTUNE\investigation\R259-DXIL-COMPUTE-EVIDENCE-20261202\physical-final.txt
-  SHA-256 15D110924CBFA5513A3A6A3ED2E0A181521315561FC854DD0101563EEE4E9A01
+- D:\Projects\NEPTUNE\investigation\R259-DXIL-COMPUTE-EVIDENCE-20261202\physical-msvc-fix.txt
+  SHA-256 1868A627A74741BFEE57B25F44B8406BC4B5C1B682A8947946EFC3FE34F2C7B6
 - D:\Projects\NEPTUNE\investigation\R259-DXIL-COMPUTE-EVIDENCE-20261202\source-policy-selftest.txt
 - D:\Projects\NEPTUNE\investigation\R259-DXIL-COMPUTE-EVIDENCE-20261202\source-policy-repo.txt
 - D:\Projects\NEPTUNE\investigation\R259-DXIL-COMPUTE-EVIDENCE-20261202\environment.json
@@ -102,4 +105,7 @@ Execution Receipts:
 - e8d492e original fixture source commit.
 - 889b08d source-bound native CI commit.
 - b4a2f5c original-source CC0 identification commit.
+- 89087c4 bounded compiler diagnostics commit.
+- 536d4ad native CI stdout-before-exit fix.
+- 4fa3c54 Windows 2022 MSVC C4127 compile fix.
 - Documentation/ledger commit follows this immutable source verification.

@@ -10,16 +10,18 @@ The first owner-local test of the harness failed with `R259_NATIVE_SOURCE_MISSIN
 
 ## Owner hardware receipt
 
-- Source commit: `b4a2f5c3a993900c05a5915bee71dfb0797e6bbd259e27119c93cf9f910f231f`
-- Source tree: `a3efb06809c5ac7428fc5d7845076334d98ade7d645327cf9bbdb7b27140a87b`
+- Source commit: `4fa3c541b05e91a3588b2a167445e69b8be2ea6ba87c89500ba1958ff3dad9fb`
+- Source tree: `6115a3d42ab50b6270cdf045400b82a9995651c2f8d7f7db6d72dd7ab4162bfa`
 - Hardware: NVIDIA GeForce RTX 4060, driver 621.01, Windows NT 10.0.26300.0, DXC Windows SDK 10.0.26100.0 x64.
 - DXIL SHA-256: `7A1F135C20FBFC157AD4B992825D10454F9D1AB0D1F0ECBC92B817454EABEDB5`.
-- Exact final scratch EXE SHA-256: `E4E0351510C6961740E18A53732D388D9CCD618FB30631ADAEA85D779C2D2A8F`. The executable was deleted after the run.
+- Exact post-MSVC-fix scratch EXE SHA-256: `89121E98EA4E8B58B38ADE8C33BBB5DA0CB16F430B204A73259371092E817CC2`. The executable was deleted after the run.
 - `R259_DXIL_COMPUTE_PSO_CREATED_PASS`
 - `R259_GPU_FENCE_COMPLETED_PASS value=1`
 - `R259_GPU_DISPATCH_ORACLE_PASS words=256 bytes=1024`
 - `R259_PHYSICAL_DXIL_COMPUTE_PASS`
-- Raw receipt: `D:\Projects\NEPTUNE\investigation\R259-DXIL-COMPUTE-EVIDENCE-20261202\physical-final.txt`, SHA-256 `15D110924CBFA5513A3A6A3ED2E0A181521315561FC854DD0101563EEE4E9A01`.
+- Raw receipt: `D:\Projects\NEPTUNE\investigation\R259-DXIL-COMPUTE-EVIDENCE-20261202\physical-msvc-fix.txt`, SHA-256 `1868A627A74741BFEE57B25F44B8406BC4B5C1B682A8947946EFC3FE34F2C7B6`.
+
+Hosted PR CI initially failed twice at the R259 compiler step. The first run omitted compiler diagnostics, and the second still captured them inside the workflow before throwing. A third run exposed MSVC warning C4127 at the constant selftest `if`, treated as error under `/WX`. The code now uses `static_assert` for that compile-time invariant. Hosted exact-source PASS is not claimed until the corrected PR run completes.
 
 The existing R240 GPU copy/fence fixture was rerun first and passed four 4096-byte readback cycles. It already subsumed the independent R238 copy fixture, so R238 was retained as an investigation branch rather than merged as duplicate code. R259 advances the first physical compute PSO and dispatch boundary; it does not connect to the `neptune-pe` runtime or translate an Xbox shader.
 
