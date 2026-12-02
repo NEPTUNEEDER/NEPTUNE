@@ -37,28 +37,49 @@ try {
     if ($rebuild.Output -cnotcontains 'R271_DXIL_PRECOMPILE_REPAIRED_PASS' -or $rebuild.Hash -cne $first.Hash) {
         throw 'R271_CORRUPT_CACHE_NOT_REBUILT'
     }
+    # The digest file must also be checked; a stale digest cannot admit bytes.
+    $manifest = [IO.Path]::ChangeExtension($rebuild.Path, '.sha256')
+    [IO.File]::WriteAllText($manifest, ('0' * 64) + [Environment]::NewLine, [Text.Encoding]::ASCII)
+    $fixedManifest = Compile $source
+    if ($fixedManifest.Output -cnotcontains 'R271_DXIL_PRECOMPILE_REPAIRED_PASS' -or
+        $fixedManifest.Hash -cne $first.Hash) { throw 'R271_CORRUPT_MANIFEST_NOT_REBUILT' }
     # Source mutation must create a fresh key, not reuse unrelated compiled bytes.
     Add-Content -LiteralPath $source -Value '// R271 independent comment mutation'
     $changed = Compile $source
     if ($changed.Output -cnotcontains 'R271_DXIL_PRECOMPILE_MISS_PASS' -or $changed.Path -ceq $first.Path) {
         throw 'R271_SOURCE_MUTATION_CACHE_COLLISION'
     }
-    Write-Output 'R271_DXIL_PRECOMPILE_INVALIDATION_PASS cases=2'
+    Write-Output 'R271_DXIL_PRECOMPILE_INVALIDATION_PASS cases=3'
 
     $invalid = Join-Path $scratch 'bad.hlsl'
     [IO.File]::WriteAllText($invalid, 'this cannot compile as HLSL', [Text.Encoding]::ASCII)
     $beforeCount = @(Get-ChildItem -LiteralPath $cache -Filter '*.dxil' -File).Count
     $badLines = @(& pwsh -NoProfile -NonInteractive -File $compiler -ShaderPath $invalid -CacheRoot $cache 2>&1 | ForEach-Object { $_.ToString() })
     $badCode = $LASTEXITCODE
-    if ($badCode -eq 0 -or @(Get-ChildItem -LiteralPath $cache -Filter '*.dxil' -File).Count -ne $beforeCount) {
+    if ($badCode -eq 0 -or
+        ($badLines -join [Environment]::NewLine) -notmatch 'R271_DXC_COMPILE_FAILED' -or
+        @(Get-ChildItem -LiteralPath $cache -Filter '*.dxil' -File).Count -ne $beforeCount) {
         throw 'R271_INVALID_SHADER_ACCEPTED'
     }
     $oversized = Join-Path $scratch 'oversized.hlsl'
     [IO.File]::WriteAllBytes($oversized, (New-Object byte[] (1048577)))
     $badLines = @(& pwsh -NoProfile -NonInteractive -File $compiler -ShaderPath $oversized -CacheRoot $cache 2>&1 | ForEach-Object { $_.ToString() })
     $badCode = $LASTEXITCODE
-    if ($badCode -eq 0) { throw 'R271_OVERSIZED_SHADER_ACCEPTED' }
-    Write-Output 'R271_DXIL_PRECOMPILE_NEGATIVES_PASS cases=2'
+    if ($badCode -eq 0 -or ($badLines -join [Environment]::NewLine) -notmatch 'R271_SOURCE_SIZE_REJECTED') {
+        throw 'R271_OVERSIZED_SHADER_ACCEPTED'
+    }
+    $missing = Join-Path $scratch 'absent.hlsl'
+    $badLines = @(& pwsh -NoProfile -NonInteractive -File $compiler -ShaderPath $missing -CacheRoot $cache 2>&1 | ForEach-Object { $_.ToString() })
+    $badCode = $LASTEXITCODE
+    if ($badCode -eq 0 -or ($badLines -join [Environment]::NewLine) -notmatch 'R271_SOURCE_NOT_FOUND') {
+        throw 'R271_MISSING_SOURCE_ACCEPTED'
+    }
+    $badLines = @(& pwsh -NoProfile -NonInteractive -File $compiler -ShaderPath $source -CacheRoot $root 2>&1 | ForEach-Object { $_.ToString() })
+    $badCode = $LASTEXITCODE
+    if ($badCode -eq 0 -or ($badLines -join [Environment]::NewLine) -notmatch 'R271_CACHE_OUTSIDE_TEMP_REJECTED') {
+        throw 'R271_OUTSIDE_TEMP_WRITES_ACCEPTED'
+    }
+    Write-Output 'R271_DXIL_PRECOMPILE_NEGATIVES_PASS cases=4'
     Write-Output 'R271_DXIL_PRECOMPILE_TEST_PASS'
 } finally {
     if (Test-Path -LiteralPath $scratch) {
