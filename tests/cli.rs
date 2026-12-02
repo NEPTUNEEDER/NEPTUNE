@@ -1,5 +1,14 @@
 use std::{path::PathBuf, process::Command};
 
+fn source_root() -> PathBuf {
+    let cwd = std::env::current_dir().expect("R275_CLI_CWD_UNAVAILABLE");
+    assert!(
+        cwd.join("Cargo.toml").is_file() && cwd.join("tests/cli.rs").is_file(),
+        "R275_CLI_SOURCE_ROOT_MISSING"
+    );
+    cwd
+}
+
 fn exec(args: &[&str]) -> std::process::Output {
     Command::new(env!("CARGO_BIN_EXE_neptune-pe"))
         .args(args)
@@ -36,7 +45,7 @@ fn cli_inspects_the_windows_host_executable_without_executing_it() {
 
 #[test]
 fn cli_rejects_a_non_pe_file_with_exit_two() {
-    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("Cargo.toml");
+    let path = source_root().join("Cargo.toml");
     let out = Command::new(env!("CARGO_BIN_EXE_neptune-pe"))
         .arg("inspect")
         .arg(path)
@@ -151,7 +160,7 @@ fn cli_imports_uses_native_file_bytes_without_executing_target() {
 }
 #[test]
 fn cli_imports_refuses_non_pe_without_running_it() {
-    let source = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("README.md");
+    let source = source_root().join("README.md");
     let out = Command::new(env!("CARGO_BIN_EXE_neptune-pe"))
         .arg("imports")
         .arg(source)
@@ -159,4 +168,31 @@ fn cli_imports_refuses_non_pe_without_running_it() {
         .unwrap();
     assert_eq!(out.status.code(), Some(2));
     assert!(String::from_utf8_lossy(&out.stderr).contains("malformed image: DOS header"));
+}
+
+#[test]
+fn cli_rejects_foreign_checkout_execution() {
+    let scratch = std::env::temp_dir().join(format!("neptune-r275-cli-{}", std::process::id()));
+    std::fs::create_dir(&scratch).expect("create owned scratch");
+    let child = Command::new(std::env::current_exe().expect("test executable"))
+        .args([
+            "--exact",
+            "cli_rejects_a_non_pe_file_with_exit_two",
+            "--nocapture",
+        ])
+        .current_dir(&scratch)
+        .output()
+        .expect("launch controlled child");
+    std::fs::remove_dir(&scratch).expect("remove owned scratch");
+    let transcript = format!(
+        "{}\n{}",
+        String::from_utf8_lossy(&child.stdout),
+        String::from_utf8_lossy(&child.stderr)
+    );
+    assert!(
+        !child.status.success() && transcript.contains("R275_CLI_SOURCE_ROOT_MISSING"),
+        "R275_CLI_FALSE_CHECKOUT_PASS exit={:?} output={transcript}",
+        child.status.code()
+    );
+    println!("R275_CLI_FOREIGN_CWD_REJECTED");
 }
