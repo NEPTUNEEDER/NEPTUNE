@@ -57,7 +57,7 @@ function Assert-NativeCi([string]$Workflow) {
         '(?m)^          \$observed = @\(& \$script -RepoRoot \$env:GITHUB_WORKSPACE\)$'
     )
     foreach ($pattern in $required) {
-        if ($Workflow -cnotmatch $pattern) { throw ('R211_NATIVE_CI_INCOMPLETE ' + $pattern) }
+        if (-not $nativeJob.Success -or $nativeJob.Value -cnotmatch $pattern) { throw ('R211_NATIVE_CI_INCOMPLETE ' + $pattern) }
     }
 }
 if ($SelfTest) {
@@ -143,6 +143,14 @@ if ($SelfTest) {
         try { Assert-NativeCi $mutant } catch { $caught = $_.Exception.Message -like 'R229_UNSAFE_NATIVE_CI_CONTROL *' }
         if (-not $caught) { throw ('R229_SOFTEN_ACCEPTED ' + $case[0]) }
     }
+    # R230: prove that mandatory steps execute in windows-native, not a disabled decoy.
+    if (-not $actualWorkflow.Contains("  windows-native:`n")) { throw 'R230_NATIVE_JOB_ANCHOR_MISSING' }
+    $shadowed = $actualWorkflow.Replace("  windows-native:`n", "  windows-probe:`n    if: false`n")
+    $shadowed += "`n  windows-native:`n    needs: publication-policy`n    runs-on: windows-2022`n    steps:`n      - name: Dummy native job`n        run: Write-Output noop`n"
+    $caught = $false
+    try { Assert-NativeCi $shadowed } catch { $caught = $_.Exception.Message -like 'R211_NATIVE_CI_INCOMPLETE *' }
+    if (-not $caught) { throw 'R230_NATIVE_JOB_SHADOW_ACCEPTED' }
+    Write-Output 'R230_NATIVE_JOB_SHADOW_REJECTED cases=1'
     Write-Output 'R229_NATIVE_COMMAND_NOOP_NEGATIVES_PASS cases=4'
     Write-Output 'R229_NATIVE_SKIP_AND_IGNORE_NEGATIVES_PASS cases=5'
     Write-Output 'R227_NATIVE_CI_CONTRACT_NEGATIVES_PASS cases=6'
