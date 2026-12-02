@@ -72,7 +72,7 @@ for ($i = 0; $i -lt $labels.Count; $i++) {
     $counts[$label] = [uint64]$Matches[1]
 }
 if ($counts.symbols_modules -ne $declared) { throw 'R251_MODULE_COUNT_MISMATCH' }
-if ($counts.symbols_named -gt 8192 -or $counts.symbols_ordinal -gt 8192) {
+if ($counts.symbols_total -gt 8192 -or $counts.symbols_named -gt 8192 -or $counts.symbols_ordinal -gt 8192) {
     throw 'R251_SYMBOL_BUDGET_EXCEEDED'
 }
 if (($counts.symbols_named + $counts.symbols_ordinal) -ne $counts.symbols_total) {
