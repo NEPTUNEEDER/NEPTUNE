@@ -98,6 +98,30 @@ function Assert-NativeCi([string]$Workflow) {
             throw ('R235_NATIVE_STEP_COMMAND_MISPLACED ' + $gate.Name)
         }
     }
+    # R236 is compiled on the GitHub runner, never queried as a physical GPU.
+    # Bind the exact command and checks to one named Windows-native step.
+    $native = [regex]::Match($Workflow, '(?ms)^  windows-native:\n(?<job>.*?)(?=^  [A-Za-z0-9_.-]+:\n|\z)')
+    if (-not $native.Success) { throw 'R236_NATIVE_GATE_MISSING windows-job' }
+    $job = $native.Groups['job'].Value
+    if ($job -cmatch '(?m)^    (if|continue-on-error):') { throw 'R236_NATIVE_GATE_MISSING windows-skip' }
+    $step = [regex]::Match($job, '(?ms)^      - name: R236 native DXGI SDK ABI compile-only\n(?<body>.*?)(?=^      - name: |\z)')
+    if (-not $step.Success) { throw 'R236_NATIVE_GATE_MISSING dxgi-step' }
+    $body = $step.Groups['body'].Value
+    $prefix = '(?s)^        shell: pwsh\n        run: \|\n          \$ErrorActionPreference = ''Stop''\n          \$r236Results = @\(& pwsh -NoProfile -NonInteractive -File \./tests/r236-dxgi-budget\.ps1 -RepoRoot \$env:GITHUB_WORKSPACE -SelfTestOnly\)\n'
+    if ($body -cnotmatch $prefix) { throw 'R236_NATIVE_GATE_MISSING dxgi-command' }
+    if ($body -cmatch '(?m)^        (if|continue-on-error):') { throw 'R236_NATIVE_GATE_MISSING dxgi-skip' }
+    foreach ($line in @(
+        '          if ($LASTEXITCODE -ne 0) { throw ''R236_SDK_CONTRACT_FAILED'' }',
+        '          foreach ($marker in @(',
+        '              ''R236_SDK_STRUCT_CONTRACT_PASS fields=4 bytes=32 groups=0,1'',',
+        '              ''R236_BAD_ARGUMENT_NEGATIVE_PASS exit=2'',',
+        '              ''R236_CI_COMPILE_ONLY_PASS'',',
+        '              ''R236_OWNED_SCRATCH_CLEANED''',
+        '            if ($r236Results -cnotcontains $marker) { throw (''R236_MARKER_MISSING '' + $marker) }',
+        '          Write-Output ''R236_NATIVE_SDK_COMPILE_ONLY_CI_PASS'''
+    )) {
+        if (-not $body.Contains($line)) { throw ('R236_NATIVE_GATE_MISSING dxgi-marker ' + $line) }
+    }
 }
 if ($SelfTest) {
     $cases = @(
@@ -168,6 +192,19 @@ if ($SelfTest) {
         '        run: |'
         '          $ErrorActionPreference = ''Stop'''
         '          $budgetResults = @(& cargo.exe test --locked --offline --test work_budget -- --nocapture --test-threads=1)'
+        '      - name: R236 native DXGI SDK ABI compile-only'
+        '        shell: pwsh'
+        '        run: |'
+        '          $ErrorActionPreference = ''Stop'''
+        '          $r236Results = @(& pwsh -NoProfile -NonInteractive -File ./tests/r236-dxgi-budget.ps1 -RepoRoot $env:GITHUB_WORKSPACE -SelfTestOnly)'
+        '          if ($LASTEXITCODE -ne 0) { throw ''R236_SDK_CONTRACT_FAILED'' }'
+        '          foreach ($marker in @('
+        '              ''R236_SDK_STRUCT_CONTRACT_PASS fields=4 bytes=32 groups=0,1'','
+        '              ''R236_BAD_ARGUMENT_NEGATIVE_PASS exit=2'','
+        '              ''R236_CI_COMPILE_ONLY_PASS'','
+        '              ''R236_OWNED_SCRATCH_CLEANED'''
+        '            if ($r236Results -cnotcontains $marker) { throw (''R236_MARKER_MISSING '' + $marker) }'
+        '          Write-Output ''R236_NATIVE_SDK_COMPILE_ONLY_CI_PASS'''
     ) -join [Environment]::NewLine
     Assert-NativeCi $nativeFixture
     foreach ($drop in @('    needs: publication-policy', '      - name: Native Rust regression tests', '      - name: Cross-format Git blob SHA-1 and SHA-256', '      - name: R228 bounded native import scan', '      - name: Native executable positive and negative', '      - name: R222 native Windows import TLS differential', '          $observed = @(& $script -RepoRoot $env:GITHUB_WORKSPACE)', '      - name: R230 native x64 machine code differential', '          $entryResults = @(& cargo.exe test --locked --offline --test native_entry -- --nocapture --test-threads=1)', '      - name: R233 fixed synthetic PE entry differential', '          $mappedResults = @(& cargo.exe test --locked --offline --test mapped_entry -- --nocapture --test-threads=1)', '      - name: R234 fixed Win64 synthetic IAT callback differential', '          $bridgeResults = @(& cargo.exe test --locked --offline --test import_bridge -- --nocapture --test-threads=1)', '      - name: R235 bounded host work budget differential', '          $budgetResults = @(& cargo.exe test --locked --offline --test work_budget -- --nocapture --test-threads=1)')) {
@@ -230,6 +267,33 @@ if ($SelfTest) {
     Write-Output 'R230_NATIVE_CI_CONTRACT_NEGATIVES_PASS cases=9'
     Write-Output 'R233_NATIVE_CI_CONTRACT_NEGATIVES_PASS cases=11'
     Write-Output 'R234_NATIVE_CI_CONTRACT_NEGATIVES_PASS cases=13'
+    $r236Cmd = '          $r236Results = @(& pwsh -NoProfile -NonInteractive -File ./tests/r236-dxgi-budget.ps1 -RepoRoot $env:GITHUB_WORKSPACE -SelfTestOnly)'
+    $r236Mutants = @(
+        $nativeFixture.Replace('      - name: R236 native DXGI SDK ABI compile-only', '      - name: R236 removed'),
+        $nativeFixture.Replace($r236Cmd, '          Write-Output NOOP'),
+        $nativeFixture.Replace('      - name: R236 native DXGI SDK ABI compile-only', '      - name: R236 native DXGI SDK ABI compile-only' + [Environment]::NewLine + '        if: false'),
+        $nativeFixture.Replace('      - name: R236 native DXGI SDK ABI compile-only', '      - name: R236 native DXGI SDK ABI compile-only' + [Environment]::NewLine + '        continue-on-error: true'),
+        $nativeFixture.Replace('            if ($r236Results -cnotcontains $marker) { throw (''R236_MARKER_MISSING '' + $marker) }', '            Write-Output NOOP')
+    )
+    $r236Rejections = @(
+        'R236_NATIVE_GATE_MISSING dxgi-step',
+        'R236_NATIVE_GATE_MISSING dxgi-command',
+        'R235_NATIVE_CI_SKIPPED_OR_ADVISORY',
+        'R235_NATIVE_CI_SKIPPED_OR_ADVISORY',
+        'R236_NATIVE_GATE_MISSING dxgi-marker *'
+    )
+    for ($i = 0; $i -lt $r236Mutants.Count; $i++) {
+        $observed = ''
+        try { Assert-NativeCi $r236Mutants[$i] } catch { $observed = $_.Exception.Message }
+        if ($observed -notlike $r236Rejections[$i]) {
+            throw ('R236_CI_FIRST_DIFFERENCE case=' + $i + ' expected=' + $r236Rejections[$i] + ' actual=' + $observed)
+        }
+    }
+    $wrongJob = $nativeFixture.Replace('  windows-native:', '  dormant-native:') + [Environment]::NewLine + '  windows-native:' + [Environment]::NewLine + '    needs: publication-policy' + [Environment]::NewLine + '    runs-on: windows-2022'
+    $caught = $false
+    try { Assert-NativeCi $wrongJob } catch { $caught = $_.Exception.Message -like 'R211_NATIVE_CI_INCOMPLETE *' -or $_.Exception.Message -like 'R236_NATIVE_GATE_MISSING *' }
+    if (-not $caught) { throw 'R236_CI_JOB_SHADOW_ACCEPTED' }
+    Write-Output 'R236_NATIVE_CI_NEGATIVES_PASS cases=6'
     Write-Output 'R235_NATIVE_CI_CONTRACT_NEGATIVES_PASS cases=15'
     Write-Output 'R211_POLICY_SELFTEST_PASS'
     Write-Output 'R211_RESTRICTED_PATH_NEGATIVES_PASS'
