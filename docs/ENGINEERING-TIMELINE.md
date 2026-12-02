@@ -3,6 +3,20 @@
 Snapshot: 2026-12-03. Destination: NEPTUNEEDER/NEPTUNE. Default branch: main.
 Calendar deadline: UNKNOWN. No gameplay ETA is supported by current evidence.
 
+R284 (2026-12-03) bounded read-only module family triage:
+Original Rust code commit 0498b55 extends R283 validated scanner only.
+New CLI triage groups Windows host, console HLE and other candidates
+without retaining names or binding symbols. TEST-FIRST RED 0/4 exit101,
+GREEN 5/5 exit0, incl exact-match negative and late ordinal rejection
+without partial stdout. Owner private GAME read-only pass, unchanged
+SHA256, no title execution and no gameplay. Compared reference
+DexNom/VIctory at 64bd58f (GPL-3.0-or-later). Reference-loader offline
+test FAILED exit101 because required hidapi was not in Cargo cache;
+no third-party code or separately licensed BCPack table copied.
+PR #139 existing branch. Required GitHub PR CI exact HEAD currently
+pending/missing; do not assert success or bypass active branch ruleset.
+[Technical evidence and rollback](R284-IMPORT-FAMILY-TRIAGE.md).
+
 R283 (2026-12-03) read-only bounded PE import module coverage:
 Source branch integration/r283-bounded-import-coverage-20261203 from
 exact main 654631d3. Reuses validated scanner, <=256 module descriptors,

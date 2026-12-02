@@ -12,6 +12,18 @@ GPU translation or gameplay.
 
 **development workspace, not a playable release.**
 
+**R284 read-only import family triage (2026-12-03, EXPERIMENTAL):**
+`neptune-pe triage` reuses the R283 single-pass bounded PE scanner and
+classifies only public module-family candidates for Windows host,
+console HLE and other/unknown. No guest module names, import names,
+game bytes, API pointers or IAT bindings are printed or published.
+Owner synthetic RED 0/4 exit101, GREEN 5/5 exit0 including
+near-match and malformed-ordinal negatives. Private owner GAME scan
+exit0 with unchanged file SHA256; boot BLOCKED, gameplay NOT TESTED.
+VIctory HLE/loader source inspected for architecture only;
+its missing `hidapi` offline registry dependency blocked reference build.
+[Implementation, provenance and rollback](docs/R284-IMPORT-FAMILY-TRIAGE.md).
+
 **R283 redacted module coverage (2026-12-03, EXPERIMENTAL):**
 The existing bounded PE32+ import scanner now exposes per-module
 reviewed/unresolved counters, never names or code, via `neptune-pe coverage`.

@@ -1,6 +1,18 @@
 NEPTUNE TASK LEDGER
 ===================
 
+Revision ID: R284-SINGLE-PASS-IMPORT-FAMILY-TRIAGE
+Class: EXPERIMENTAL original code, no game or guest execution
+Code commit: 0498b55c6382c7304d21e2897acec16cf1b18b8a0a9978f5dd001c4ac629aca8
+Source: src/import_contract.rs src/main.rs tests/import_contracts.rs
+RED 0/4 exit101; GREEN 5/5 exit0; late invalid ordinal rejected
+Owner read-only GAME file SHA unchanged; no private names published
+Reference: DexNom/VIctory 64bd58f, loader/HLE architecture only
+Offline reference cargo test FAIL hidapi absent, no fallback claimed
+No HLE, guest ABI binding, title boot, FPS, or long soak proof
+PR #139 Auto-merge enabled but exact-head checks still required
+Rollback: reviewed revert R284 without force; leave R50/GAME/ref intact
+
 Revision ID: R283-REDACTED-IMPORT-MODULE-COVERAGE
 Class: EXPERIMENTAL read-only PE32+ import coverage
 Base main: 654631d3a8a44f6f7a617d22fe7133df08085c9cf723cb7ee1827dfa8450cf39
