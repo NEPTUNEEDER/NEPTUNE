@@ -257,6 +257,30 @@ function Assert-NativeCi([string]$Workflow) {
                 throw 'R258_WER_NATIVE_CI_NOT_FAIL_CLOSED'
             }
         }
+        # R260: checked native x64 synthetic dump/CLI test must execute.
+        # Validate an enabled top-level native child exit and all three
+        # independent witness markers; YAML text alone is insufficient.
+        if ($gate.Name -ceq 'R260 bounded x64 minidump and CLI differential') {
+            $guards = @($scriptAst.EndBlock.Statements | Where-Object {
+                ($_ -is [System.Management.Automation.Language.IfStatementAst]) -and
+                ($_.Extent.Text.Contains('R260_MINIDUMP_CI_DIFFERENTIAL_FAILED'))
+            })
+            if ($guards.Count -ne 1 -or $guards[0].Clauses.Count -ne 1 -or
+                $null -ne $guards[0].ElseClause -or
+                $guards[0].Clauses[0].Item2.Statements.Count -ne 1 -or
+                $guards[0].Clauses[0].Item2.Statements[0] -isnot [System.Management.Automation.Language.ThrowStatementAst]) {
+                throw 'R260_MINIDUMP_NATIVE_CI_NOT_FAIL_CLOSED'
+            }
+            $condition = $guards[0].Clauses[0].Item1.Extent.Text
+            foreach ($requiredMarker in @('$LASTEXITCODE', '$dump', '-notlike',
+                'R260_MINIDUMP_SYNTHETIC_PASS cases=9 negatives=8',
+                'R260_MINIDUMP_CLI_ROUNDTRIP_PASS',
+                'R260_MINIDUMP_CLI_BAD_MAGIC_REJECTED_PASS')) {
+                if (-not $condition.Contains($requiredMarker)) {
+                    throw ('R260_MINIDUMP_NATIVE_GUARD_MISSING ' + $requiredMarker)
+                }
+            }
+        }
         # R255: audit witnesses must come from one directly executed test,
         # with nonzero native exit or absent result causing a top-level throw.
         if ($gate.Name -ceq 'R255 source-bound import contract audit differential') {
@@ -615,6 +639,17 @@ if ($SelfTest) {
         '          if ($LASTEXITCODE -ne 0 -or (($wer -join "`n") -notlike ''*R258_NATIVE_WER_CONTRACT_PASS cases=9*'')) {'
         '            throw ''R258_WER_CI_DIFFERENTIAL_FAILED'''
         '          }'
+        '      - name: R260 bounded x64 minidump and CLI differential'
+        '        shell: pwsh'
+        '        run: |'
+        '          $ErrorActionPreference = ''Stop'''
+        '          $dump = @(& cargo.exe test --locked --offline --test minidump_fault -- --nocapture --test-threads=1)'
+        '          if ($LASTEXITCODE -ne 0 -or'
+        '              (($dump -join "`n") -notlike ''*R260_MINIDUMP_SYNTHETIC_PASS cases=9 negatives=8*'') -or'
+        '              (($dump -join "`n") -notlike ''*R260_MINIDUMP_CLI_ROUNDTRIP_PASS*'') -or'
+        '              (($dump -join "`n") -notlike ''*R260_MINIDUMP_CLI_BAD_MAGIC_REJECTED_PASS*'')) {'
+        '            throw ''R260_MINIDUMP_CI_DIFFERENTIAL_FAILED'''
+        '          }'
     ) -join [Environment]::NewLine
     Assert-NativeCi $nativeFixture
     # R252 test-first: losing a mandatory R250 marker or its assertion must fail.
@@ -924,6 +959,27 @@ if ($SelfTest) {
         if (-not $caught) { throw ('R259_NATIVE_CI_FAIL_OPEN ' + $removed) }
     }
     Write-Output 'R259_NATIVE_CI_NEGATIVES_PASS cases=5'
+    # R260: fail closed if the native test, exception witness, CLI witness,
+    # rejection witness or throw disappears, or the whole step is disabled.
+    $r260Step = '      - name: R260 bounded x64 minidump and CLI differential'
+    $r260Cmd = '          $dump = @(& cargo.exe test --locked --offline --test minidump_fault -- --nocapture --test-threads=1)'
+    $r260Mark = 'R260_MINIDUMP_SYNTHETIC_PASS cases=9 negatives=8'
+    $r260Cli = 'R260_MINIDUMP_CLI_ROUNDTRIP_PASS'
+    $r260Reject = 'R260_MINIDUMP_CLI_BAD_MAGIC_REJECTED_PASS'
+    $r260Throw = '            throw ''R260_MINIDUMP_CI_DIFFERENTIAL_FAILED'''
+    foreach ($removed in @($r260Step, $r260Cmd, $r260Mark, $r260Cli, $r260Reject, $r260Throw)) {
+        if (-not $nativeFixture.Contains($removed)) { throw 'R260_MINIDUMP_FIXTURE_DRIFT' }
+        $mutant = $nativeFixture.Replace($removed, '')
+        $caught = $false
+        try { Assert-NativeCi $mutant } catch { $caught = $true }
+        if (-not $caught) { throw ('R260_MINIDUMP_CI_FAIL_OPEN ' + $removed) }
+    }
+    $r260Skipped = $nativeFixture.Replace($r260Step,
+        ($r260Step + [Environment]::NewLine + '        if: false'))
+    $caught = $false
+    try { Assert-NativeCi $r260Skipped } catch { $caught = $true }
+    if (-not $caught) { throw 'R260_MINIDUMP_DISABLED_CI_ACCEPTED' }
+    Write-Output 'R260_MINIDUMP_NATIVE_CI_NEGATIVES_PASS cases=7'
     # R242 test-first: static native CI gates must reject PowerShell early success
     # even when the required command remains as source text in its named step.
     $r242Transfers = @(
