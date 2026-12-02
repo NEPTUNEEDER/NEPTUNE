@@ -307,3 +307,50 @@ fn r253_shared_parser_first_hop_and_contracts_agree_and_fail_closed() {
     assert_eq!(fs::read(&file.0).unwrap(), bad);
     println!("R253_SHARED_PARSER_DIFFERENTIAL_PASS positives=2 negatives=2");
 }
+
+// R256 original synthetic API-set import fixture. Never derived from GAME.
+fn r256_apiset_boost_fixture() -> Vec<u8> {
+    let mut b = fixture();
+    let module = b"api-ms-win-core-processthreads-l1-1-2.dll\0";
+    // Existing .idata raw section has spare bytes at file 0x340.
+    put32(&mut b, 0x20c, 0x1140);
+    b[0x340..0x340 + module.len()].copy_from_slice(module);
+    let symbol = b"SetProcessPriorityBoost\0";
+    b[0x302..0x340].fill(0);
+    b[0x302..0x302 + symbol.len()].copy_from_slice(symbol);
+    b
+}
+
+#[test]
+fn r256_first_apiset_bool_handle_bool_prototype_is_known_but_not_bound() {
+    let source = r256_apiset_boost_fixture();
+    let file = TempInput::new(&source);
+    let out = cli(&file);
+    assert_eq!(
+        out.status.code(),
+        Some(0),
+        "R256_SYNTHETIC_PE_PARSER_REJECTED"
+    );
+    let text = String::from_utf8_lossy(&out.stdout);
+    for mark in [
+        "contract_modules 2",
+        "contract_named 1",
+        "contract_ordinal 1",
+        "contract_recognized_win32_u32_void 0",
+        "contract_recognized_win32_bool_handle_bool 1",
+        "contract_unresolved_named 0",
+        "contract_unresolved_ordinal 1",
+        "contract_first_gap module=1 thunk=0 reason=unsupported-ordinal",
+        "contract_boot_gate BLOCKED",
+        "contract_title_executed 0",
+    ] {
+        assert!(
+            text.lines().any(|line| line == mark),
+            "R256_MISSING_{mark} output={text}"
+        );
+    }
+    assert!(!text.contains("SetProcessPriorityBoost"));
+    assert!(!text.contains("api-ms-win-core"));
+    assert_eq!(fs::read(&file.0).unwrap(), source);
+    println!("R256_APISET_BOOST_FIRST_IMPORT_PASS");
+}
