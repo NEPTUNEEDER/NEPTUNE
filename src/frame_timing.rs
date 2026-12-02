@@ -113,11 +113,6 @@ fn percentile(sorted: &[u32], percent: usize) -> u32 {
 fn slow_fps_milli(sorted: &[u32], denominator: usize) -> u64 {
     // A 4096-sample ring needs at most 41 worst intervals for 1%.
     let n = sorted.len().div_ceil(denominator);
-    let sum_us: u64 = sorted
-        .iter()
-        .rev()
-        .take(n)
-        .map(|&x| u64::from(x))
-        .sum();
+    let sum_us: u64 = sorted.iter().rev().take(n).map(|&x| u64::from(x)).sum();
     1_000_000_000u64 * n as u64 / sum_us
 }
