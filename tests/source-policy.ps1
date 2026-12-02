@@ -50,6 +50,7 @@ function Assert-NativeCi([string]$Workflow) {
         '(?m)^      - name: R257 read-only external runtime observer selftest$'
         '(?m)^          \$probe = @\(& pwsh -NoProfile -NonInteractive -File \./tests/r257-victory-live\.ps1 -RepoRoot \$env:GITHUB_WORKSPACE\)$'
         '(?m)^      - name: R258 bounded WER fail-fast signature differential$'
+        '(?m)^      - name: R260 bounded x64 minidump and CLI differential$'
         '(?m)^          \$wer = @\(& pwsh -NoProfile -NonInteractive -File \./tests/r258-wer-crash\.ps1 -RepoRoot \$env:GITHUB_WORKSPACE\)$'
         '(?m)^      - name: R255 source-bound import contract audit differential$'
         '(?m)^          \$audit = @\(& cargo\.exe test --locked --offline --test import_contracts -- --nocapture --test-threads=1\)$'
@@ -118,6 +119,7 @@ function Assert-NativeCi([string]$Workflow) {
         @{ Name = 'R255 source-bound import contract audit differential'; Run = '          $audit = @(& cargo.exe test --locked --offline --test import_contracts -- --nocapture --test-threads=1)' }
         @{ Name = 'R257 read-only external runtime observer selftest'; Run = '          $probe = @(& pwsh -NoProfile -NonInteractive -File ./tests/r257-victory-live.ps1 -RepoRoot $env:GITHUB_WORKSPACE)' }
         @{ Name = 'R258 bounded WER fail-fast signature differential'; Run = '          $wer = @(& pwsh -NoProfile -NonInteractive -File ./tests/r258-wer-crash.ps1 -RepoRoot $env:GITHUB_WORKSPACE)' }
+        @{ Name = 'R260 bounded x64 minidump and CLI differential'; Run = '          $dump = @(& cargo.exe test --locked --offline --test minidump_fault -- --nocapture --test-threads=1)' }
     )) {
         $stepPattern = '(?ms)^      - name: ' + [regex]::Escape($gate.Name) + '\n.*?(?=^      - name:|\z)'
         $step = [regex]::Match($nativeJob.Value, $stepPattern)
