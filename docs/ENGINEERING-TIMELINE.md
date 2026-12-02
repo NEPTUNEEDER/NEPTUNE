@@ -3,6 +3,23 @@
 Snapshot: 2026-12-02. Destination: NEPTUNEEDER/NEPTUNE. Default branch: main.
 Calendar deadline: UNKNOWN.
 
+R266 (2026-12-02): original Win64 sparse PE fixture page materialization
+on top of the already merged R262 layout and R264 private reservation.
+Native test RED exit101 E0599 before methods existed. GREEN four tests
+validated 192 MiB virtual extent, three 4 KiB committed read-only
+pages, exact raw input byte parity with zero-filled tails/BSS,
+five malformed input negatives, seven page budget/aliasing negatives,
+64 private reserve/copy/release cycles and no guest execution.
+Required source-bound Windows CI gate RED exit1 before job; GREEN
+with nine deleted/disabled marker/throw/command mutants rejected.
+Original R264 mid-batch OS release and full Rust regression PASS.
+This is NOT GPU residency or measured physical RAM savings, NOT
+native game execution, and NOT proof of FPS/gameplay/title soak.
+Title boot BLOCKED, gameplay/FPS/long soak NOT TESTED,
+release BLOCKED and calendar ETA UNKNOWN. Preserve team R265,
+R264 first-gap one-pass, R50, GAME/ref originals and protected main.
+[R266 engineering evidence](R266-SPARSE-RAW-PAGES.md).
+
 R264 (2026-12-02) first unsupported import public Win32 API-set provider:
 owner private GAME (120181760 bytes, 68 modules, 563 named, 24 ordinals,
 584 unresolved) read-only first gap module1/thunk0; exact public

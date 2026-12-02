@@ -12,6 +12,20 @@ GPU translation or gameplay.
 
 **development workspace, not a playable release.**
 
+**R266 sparse PE raw-backed Win32 pages (2026-12-02, EXPERIMENTAL):**
+extends the existing R262 metadata plan and R264 private Windows
+virtual reservation. A source-bound original PE32+ fixture (1024 bytes)
+materialized exactly three 4 KiB PAGE_READONLY pages inside a 192 MiB
+virtual address reservation, including exact raw header/section bytes,
+zero-fill BSS and uncommitted gaps. Four Win64 integration tests PASS,
+five source/layout negatives rejected, seven page/budget negatives
+rejected, 64 reserve/copy/release cycles PASS. Nine CI bypass mutations
+rejected by the required native job source contract. No guest entry
+executed and no executable page allocated. Virtual reservation is NOT
+working-set RAM savings. **Title boot BLOCKED, gameplay/FPS/soak
+NOT TESTED, release BLOCKED, finish date UNKNOWN.**
+[R266 raw evidence](docs/R266-SPARSE-RAW-PAGES.md).
+
 **R264 public API-set loader first gap (2026-12-02, INVESTIGATION):**
 on the owner GAME the first unsupported import remains module 1/thunk 0
 under the public process/threads API-set l1-1-0. A fixed-literal

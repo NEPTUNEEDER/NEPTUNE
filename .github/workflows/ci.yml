@@ -501,6 +501,18 @@ jobs:
           }
           $vm | ForEach-Object { Write-Output $_ }
           Write-Output 'R264_SPARSE_VM_NATIVE_CI_PASS cases=4'
+      # R266: actual Win32 backing for selected original synthetic PE32+ bytes,
+      # read-only page state, zero-fill and budget/lifetime differential.
+      - name: R266 sparse PE raw-byte Win32 read-only differential
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $rawPages = @(& cargo.exe test --locked --offline --test sparse_raw_pages -- --nocapture --test-threads=1)
+          if ($LASTEXITCODE -ne 0 -or (($rawPages -join [Environment]::NewLine) -notlike '*R266_RAW_PAGE_ORACLE_PASS reserved=201326592 committed=12288 pages=3 guest_executed=0*') -or (($rawPages -join [Environment]::NewLine) -notlike '*R266_FILE_METADATA_NEGATIVES_PASS cases=5*') -or (($rawPages -join [Environment]::NewLine) -notlike '*R266_PAGE_PRECOMMIT_NEGATIVES_PASS cases=7*') -or (($rawPages -join [Environment]::NewLine) -notlike '*R266_PAGE_COPY_RELEASE_PASS cycles=64 guest_executed=0*')) {
+            throw 'R266_NATIVE_RAW_PAGE_CI_FAILED'
+          }
+          $rawPages | ForEach-Object { Write-Output $_ }
+          Write-Output 'R266_NATIVE_RAW_PAGE_CI_PASS cases=4'
       # R250: validate the Rust CONTEXT memory layout against the actual
       # Win64 SDK and verify RtlVirtualUnwind with the registered live frame.
       - name: R250 native Win64 virtual unwind and SDK layout oracle
