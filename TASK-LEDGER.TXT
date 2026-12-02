@@ -30,7 +30,10 @@ RED: exit 101, false-positive GpuReceipt despite injected native failure
 GREEN: 13 passed, 0 failed, 1 owner-only ignored in focused test binary
 Negatives: 5 native error tokens x prefix/suffix = 10 rejection cases
 CI mutation controls: 6 fail-closed edits rejected
-Effect: no GPU command or title execution; pure log consistency verification
+Owner physical synthetic RTX 4060: R240 4 x 4096-byte GPU copies PASS
+Owner R256/R235 real log replay: 1 PASS; 4 jobs; planned high-water=196608
+Private 4958-byte log SHA256: 77BA739960D23F0E4319115BF9B517D01428AE6E71E5EFD94D0D7EBDA548BB52
+Effect: no game GPU command or title execution; parser plus bounded native fixture
 Title boot/release BLOCKED, gameplay/FPS/long title soak NOT TESTED
 Evidence: docs/R269-GPU-FAULT-WITNESS.md
 Rollback: revert R269 integration commit, rerun hosted native CI
