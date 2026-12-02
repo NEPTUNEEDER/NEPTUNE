@@ -12,6 +12,14 @@ GPU translation or gameplay.
 
 **development workspace, not a playable release.**
 
+**R285 DXBC cache overlap rejection (2026-12-03, EXPERIMENTAL):**
+RED synthetic cache accepted duplicate DXBC part offsets with a matching
+SHA-256 manifest (exit 1). The original source-only precompile path now
+rejects duplicate and overlapping part spans. Focused test GREEN 2/2,
+source-policy SelfTest/RepoRoot PASS with CI deletion controls.
+Exact-HEAD R285 hosted CI NOT TESTED at this checkpoint. GAME boot BLOCKED;
+gameplay/FPS/title soak NOT TESTED. [R285 evidence](docs/R285-DXBC-OVERLAP.md).
+
 **R284 DXBC part bounds (2026-12-03, EXPERIMENTAL):**
 A forged cache preserved DXBC magic, declared container size and matching
 SHA-256 but moved a part offset beyond its readable header. Owner test-first
