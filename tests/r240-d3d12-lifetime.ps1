@@ -86,6 +86,39 @@ try {
         throw ('R240_ARGUMENT_NEGATIVE_FAILED exit=' + $negative.ExitCode)
     }
     Write-Output 'R240_ARGUMENT_NEGATIVE_REJECTED exit=2'
+
+    # R244 deterministic child-process failure paths. These modes do not
+    # create a GPU queue or submit GPU work, so they cannot hang hardware.
+    $injected = @(
+        @{ Mode = 'timeout'; Marker = 'R244_INJECTED_TIMEOUT_FAIL_CLOSED exit=54' },
+        @{ Mode = 'premature'; Marker = 'R244_INJECTED_PREMATURE_FAIL_CLOSED exit=54' },
+        @{ Mode = 'removed'; Marker = 'R244_INJECTED_REMOVED_FAIL_CLOSED exit=54' },
+        @{ Mode = 'wait-failed'; Marker = 'R244_INJECTED_WAIT_FAILED_FAIL_CLOSED exit=54' }
+    )
+    foreach ($case in $injected) {
+        $probe = Invoke-R240Child $exe @(('--inject-fence-' + $case.Mode)) ('r244-' + $case.Mode)
+        if ($probe.ExitCode -ne 54) {
+            throw ('R244_FAILURE_PATH_EXIT_MISMATCH case=' + $case.Mode +
+                   ' expected=54 actual=' + $probe.ExitCode)
+        }
+        if (-not @($probe.StdErr | Where-Object {
+                $_ -cmatch ('^R244_FENCE_FAIL_CLOSED case=' + $case.Mode + ' ')
+            }).Count) {
+            throw ('R244_FAILURE_PATH_WITNESS_MISSING case=' + $case.Mode)
+        }
+        if ($probe.StdErr -ccontains 'R244_OWNER_DESTRUCTOR_RAN') {
+            throw ('R244_RESOURCE_OWNER_RELEASED_UNDER_UNCERTAIN_FENCE case=' + $case.Mode)
+        }
+        Write-Output $case.Marker
+    }
+    $ready = Invoke-R240Child $exe @('--inject-fence-ready') 'r244-ready'
+    if ($ready.ExitCode -ne 0 -or
+        $ready.StdOut -cnotcontains 'R244_INJECTED_READY_SAFE_RELEASE_PASS' -or
+        $ready.StdErr -cnotcontains 'R244_OWNER_DESTRUCTOR_RAN') {
+        throw ('R244_READY_PATH_MISMATCH exit=' + $ready.ExitCode)
+    }
+    Write-Output 'R244_INJECTED_READY_SAFE_RELEASE_PASS'
+    Write-Output 'R244_FAIL_CLOSED_DIFFERENTIAL_PASS negatives=4 positive=1'
     Write-Output 'R240_NATIVE_D3D12_CI_SELFTEST_PASS'
 
     if ($ProbeHardware) {
