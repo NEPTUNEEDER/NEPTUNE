@@ -605,6 +605,14 @@ pub fn run_verified_synthetic_import_pe(
     run_fixed_synthetic_import_pe(source, a, b, SyntheticImportKind::Named)
 }
 
+/// R268: reserved six-argument ABI entry. RED state must fail behaviorally.
+pub fn run_verified_synthetic_six_import_pe(
+    _source: &[u8],
+    _args: [u32; 6],
+) -> io::Result<SyntheticImportObservation> {
+    Err(io::Error::other("R268_UNIMPLEMENTED"))
+}
+
 /// Bind only the exact synthetic PE import-by-ordinal #77 to our typed
 /// in-process Win64 callback. No arbitrary DLL, title or Xbox service.
 pub fn run_verified_synthetic_ordinal_import_pe(
