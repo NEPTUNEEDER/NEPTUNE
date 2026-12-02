@@ -1,6 +1,175 @@
 NEPTUNE TASK LEDGER
 ===================
 
+Revision R282 — reconcile current default main
+Date: 2026-12-03 Asia/Bangkok
+Our previous branch 56e89ab
+New default main 654631d, authored/merged by deadbytesolution
+Main adds original R271 DXIL and public CreateThread metadata.
+Eight merge conflicts (existing superset code and historical docs);
+new import-contract code/test auto merged.
+Owner focused CreateThread 2 PASS, negatives 4 PASS.
+R272/R279/R280 shader cache negatives PASS.
+Exact clean b40e32d source: Rust 230 PASS/0 FAIL/5 ignored.
+Rustfmt/Clippy/build, source-policy and cache PASS.
+RTX4060 original D3D12 synthetic GPU oracle 256/256 PASS.
+Owner GAME first unreviewed module1/thunk1; guest ABI/
+bound/executed 0, run-verified exit2, title SHA unchanged.
+Hosted exact final HEAD PR checks NOT TESTED yet.
+GAME boot BLOCKED; gameplay/FPS/title soak NOT TESTED.
+Evidence docs/R282-MAIN-RECONCILIATION.md
+ETA UNKNOWN.
+
+----------------------------------------
+
+Revision R281 — exact team DXBC container size gate
+Date: 2026-12-03 Asia/Bangkok
+Our previous source 5e4e1ad; new team source 014c5bdb
+No source code conflicts, two existing documentation conflicts.
+Bounded DXBC size/part table checks imported with CI negatives.
+Focused owner source-policy selftest/reporoot PASS.
+Focused R271/R272/R279/R280 DXIL cache negatives PASS.
+Exact R281 merge 716ce4b clean Rust 228 PASS/0 FAIL/5 ignored.
+Clippy/fmt/offline build and source-policy PASS.
+Physical RTX4060 D3D12 synthetic oracle 256/256 PASS.
+Owner GAME source SHA unchanged, guest ABI/bound/executed 0.
+run-verified exit2 R247_UNSUPPORTED_TITLE_NO_EXECUTION.
+Hosted exact final HEAD CI / PR merge contexts NOT TESTED yet.
+Protected main and original GAME unchanged.
+Title boot BLOCKED, gameplay/FPS/title soak NOT TESTED.
+Evidence docs/R281-DXBC-RECONCILIATION.md.
+ETA UNKNOWN.
+
+----------------------------------------
+
+Revision R280 — PR131 + PR137 source reconciliation
+Date: 2026-12-03 Asia/Bangkok
+Parents R275 44fcf487 and team R279 dec5b500
+Read-only merge-tree found four documentation conflicts only.
+Preserved both source histories via two-parent no-commit merge.
+Focused source-policy selftest/reporoot PASS.
+Focused DXIL source-keyed cache test PASS.
+R272 preprocessor negatives 2, R279 forged DXIL magic negative 1.
+Clean merged commit 1faa3ba owner Rust 228 PASS / 0 FAIL / 5 ignored.
+Clippy/fmt/build and source-policy PASS.
+R259 physical RTX4060 D3D12 scalar oracle 256/256 PASS.
+Owner GAME read-only first-gap host present, guest ABI/bound/executed 0.
+GAME run-verified exit2 twice; title binary SHA unchanged.
+Protected main required pull_request checks BLOCKED.
+GAME boot BLOCKED, gameplay/FPS/title soak NOT TESTED.
+Evidence docs/R280-TEAM-RECONCILIATION.md.
+ETA UNKNOWN.
+
+----------------------------------------
+
+Revision R275 — runtime checkout source identity
+Date: 2026-12-03 Asia/Bangkok
+Code commit a87f78c0863fa20fa0ef70f84321fe4327225cae5fb9ed7277e7b8b7d6ae0c1e
+RED: title-preflight child ran off-checkout and incorrectly returned exit0.
+Root cause: tests still used compile-time env!(CARGO_MANIFEST_DIR).
+FIX: native title preflight, title import and CLI tests use runtime checkout.
+NEGATIVES: three distinct off-checkout child tests PASS.
+Focused: preflight 5/5, title import 5/5, CLI 9/9.
+Clean full Rust 228 PASS / 0 FAIL / 5 IGNORED.
+Source-policy, rustfmt, Clippy, offline build PASS.
+R271 synthetic DXIL precompile cache H/M, no rewrite, invalidation PASS.
+RTX4060 original R259 D3D12 GPU oracle readback 256/256 PASS.
+Owner GAME read-only SHA unchanged, guest ABI/bound/executed 0.
+Owner GAME run-verified exit2 two times.
+GitHub ruleset PR check contexts BLOCKED. main protected.
+Title boot BLOCKED. Gameplay/FPS/title soak NOT TESTED. ETA UNKNOWN.
+R275 evidence docs/R275-CHECKOUT-ROOT-FORENSICS.md.
+
+----------------------------------------
+
+Revision R274 - fresh owner evidence
+Date: 2026-12-03 Asia/Bangkok
+Test artifact contamination RED on shared CARGO_TARGET_DIR:
+  exit101, R273 focused 0 passed 4 failed, wrong source checkout
+Pre-fix unchanged source with isolated CARGO_TARGET_DIR:
+  exit0, R273 focused 4 passed 0 failed
+Fix fdb908a: Rust test harness root bound to runtime checkout cwd
+Post-fix isolated Rust focused 6 passed 0 failed,
+  includes noncheckout child negative and runtime root identity
+Full owner Rust 225 passed / 0 failed / 5 ignored
+Source-policy, fmt, Clippy, offline build PASS
+R271 source-keyed DXIL cache mutation PASS
+Physical RTX4060 D3D12 scalar-oracle 256/256 words twice PASS
+GAME owner read-only first-gap probe exit0, guest ABI/bound/executed=0
+GAME run-verified exit2 R247_UNSUPPORTED_TITLE_NO_EXECUTION x3
+GAME source SHA256 unchanged. Title boot BLOCKED.
+Gameplay/native FPS/title soak NOT TESTED. ETA UNKNOWN.
+Evidence docs/R274-MAIN-DXIL-RECONCILE.md
+Remaining hosted PR exact-head CI and main integration gate NOT TESTED
+D free last measured 4186689536 bytes, no new reclaim claim
+
+----------------------------------------
+
+Revision: R274-CURRENT-MAIN-DXIL-RECONCILIATION
+Date: 2026-12-03 Asia/Bangkok
+Class: INTEGRATION / source-correctness
+Current observed main at initial read: 85d8d45f9a6e9cf0a82362722b70bd74e5a73c7035aeac0b52fb5450b19fe021
+Previous source: be5593019aa7b36ad64e0004a8dee65324e30d42b0ad5558bee48ee5a8f7213b
+Current reconciliation merge: 2c092fb8c3ea4665483ab92b45dad91636bf09b93fae0c7054774b22dfa28ed6
+Preserved source: scripts/precompile-dxil.ps1, tests/r271-precompile-cache.ps1
+Preserved team: tests/ci-identity.ps1, tests/r273_dispatch_identity.rs
+Prior hosted exact branch source be559301, run 46930201156: both jobs SUCCESS
+This does NOT imply R274 HEAD or PR checks PASS
+Current R274 exact CI: NOT TESTED
+Actual GAME run: BLOCKED at unverified first guest ABI
+Title FPS/gameplay/long soak: NOT TESTED
+Read-only provenance: no GPL/SDK/game bytes incorporated
+Evidence: docs/R274-MAIN-DXIL-RECONCILE.md
+Rollback: preserve 85d8d45 main and R50; only revert integration after review
+ETA: UNKNOWN
+
+----------------------------------------
+
+Revision ID: R273-COMBINED-TEAM-MANUAL-DISPATCH
+Class: INTEGRATION / CI correctness
+Main baseline: fb2bf70dcf830dee12ae16d5a5b487f95ac69c41c1b24b923fa26f81a01c6312
+Team original source: 1383f30 (test-first, hosted manual CI PASS)
+Combined integration: b6fc6b4, preserve R271 DXIL precompile
+Actual source: tests/ci-identity.ps1, tests/r273_dispatch_identity.rs
+Validation: owner Win64 focused 4 PASS; invalid refs 5 rejected
+Full Rust: 223 passed, 0 failed, 5 ignored; 31 harnesses
+Strict Clippy, fmt, build, source-policy modes: PASS
+RTX 4060 original R259 PSO/fence/compute/readback: 256/256 PASS
+Source-policy 10 R271 native mutations and team trigger still required
+Team hosted Actions 46928622342: both jobs SUCCESS on 1383f30
+Combined GitHub Actions exact SHA: NOT TESTED
+Title boot/release: BLOCKED; gameplay/FPS/soak: NOT TESTED
+Old R272 main-only dispatch code superseded by tested R273 named ref
+Owner evidence: docs/R273-MANUAL-DISPATCH-IDENTITY.md
+Protected R50/GAME/ref/dev/team worktrees untouched
+Rollback: revert combined integration commit, never force main
+ETA: UNKNOWN
+
+----------------------------------------
+
+Revision ID: R272-EXACT-MAIN-MANUAL-CI-IDENTITY
+Class: INTEGRATION, CI correctness only
+Baseline: fb2bf70dcf830dee12ae16d5a5b487f95ac69c41c1b24b923fa26f81a01c6312
+Team replay merge: 071e4a7; original source fix: b4128fb
+First failing hosted manual run: 46927167271, windows-native FAIL
+Root cause: ci-identity.ps1 rejected workflow_dispatch as unsupported event
+Changed: tests/ci-identity.ps1
+Accepted event bound to canonical refs/heads/main, NEPTUNEEDER/NEPTUNE
+Exact SHA, Rust version, clean checkout still required
+Owner host positive manual/push 2/2 PASS, negative branch/repository 2/2 rejected
+Synthetic dispatch ref/repo mutations: 3 rejected
+Owner raw evidence: %TEMP%\NEPTUNE-R272-IDENTITY-20261202
+Publication-policy on failing manual main run: PASS
+Windows-native on failing manual main run: FAIL
+Hosted exact-main manual rerun after fix: NOT TESTED
+No guest code, shader or graphics changed
+Title boot BLOCKED; gameplay/FPS/title soak NOT TESTED
+Rollback: revert R272 integration only and rerun native CI
+Evidence: docs/R272-MAIN-DISPATCH-IDENTITY.md
+ETA: UNKNOWN
+
+----------------------------------------
+
 Revision ID: R271-DXIL-PRECOMPILE-CACHE
 Class: EXPERIMENTAL original synthetic shader compile integration
 Baseline: 880381da32c9326d49a20967806c782538735a1f92ea2698265e085116c23a52
