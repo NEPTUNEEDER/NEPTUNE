@@ -12,6 +12,16 @@ GPU translation or gameplay.
 
 **development workspace, not a playable release.**
 
+**R294 FPSBox Present timestamp admission (2026-12-03, EXPERIMENTAL):**
+An original `PresentStampGate` accepts caller-provided monotonic integer
+microsecond timestamps. The first stamp only primes an epoch; equal,
+backward and unrepresentable (>u32) intervals are rejected without
+changing history. Explicit reset clears both epoch and frame ring.
+Three negative/boundary tests cover exact deltas and u64/u32 extremes.
+This does not hook a DXGI Present event or prove frame provenance.
+Title boot BLOCKED; gameplay/FPS/title soak NOT TESTED.
+[Source and rollback](docs/R294-PRESENT-TIMESTAMP-GATE.md).
+
 
 **R293 FPSBox chronological frame history (2026-12-03, EXPERIMENTAL):**
 `FrameRing::copy_recent_into` copies the newest bounded frame intervals in
