@@ -381,6 +381,94 @@ fn r264_late_corrupt_import_never_emits_partial_schema_observation() {
     println!("R264_CORRUPT_IAT_NO_PARTIAL_OBSERVATION_PASS");
 }
 
+// R280: one PUBLIC Win32 six-parameter thread prototype. This fixture
+// is independent of GAME bytes and never binds a guest import or calls it.
+#[cfg(windows)]
+#[test]
+fn r280_createthread_public_prototype_metadata_only_never_admits_guest() {
+    let mut source = r264_fixture_public_process_threads_apiset_v110();
+    source[0x302..0x340].fill(0);
+    source[0x302..0x302 + b"CreateThread\0".len()].copy_from_slice(b"CreateThread\0");
+    let original = source.clone();
+    let file = TempInput::new(&source);
+    let out = cli(&file);
+    assert_eq!(
+        out.status.code(),
+        Some(0),
+        "{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    let text = String::from_utf8_lossy(&out.stdout);
+    for required in [
+        "contract_modules 2",
+        "contract_named 1",
+        "contract_ordinal 1",
+        "contract_recognized_win32_create_thread 1",
+        "contract_unresolved_named 0",
+        "contract_unresolved_ordinal 1",
+        "contract_first_gap module=1 thunk=0 reason=unsupported-ordinal",
+        "contract_boot_gate BLOCKED",
+        "contract_title_executed 0",
+    ] {
+        assert!(
+            text.lines().any(|line| line == required),
+            "missing {required}: {text}"
+        );
+    }
+    assert!(!text.contains("CreateThread"));
+    assert_eq!(fs::read(&file.0).unwrap(), original);
+    println!("R280_PUBLIC_THREAD_PROTOTYPE_ONLY_PASS");
+}
+
+#[cfg(windows)]
+#[test]
+fn r280_createthread_case_version_module_and_ordinal_fail_closed() {
+    let mut source = r264_fixture_public_process_threads_apiset_v110();
+    source[0x302..0x340].fill(0);
+    source[0x302..0x302 + b"CreateThread\0".len()].copy_from_slice(b"CreateThread\0");
+
+    let mut wrong_case = source.clone();
+    wrong_case[0x302] = b'c';
+    let mut wrong_version = source.clone();
+    wrong_version[0x340 + 36] = b'2';
+    let mut wrong_module = source.clone();
+    wrong_module[0x340] = b'x';
+    let mut ordinal = source.clone();
+    put64(&mut ordinal, 0x2a0, (1u64 << 63) | 7);
+    put64(&mut ordinal, 0x2c0, (1u64 << 63) | 7);
+
+    for (mutant, first_reason) in [
+        (wrong_case, "unsupported-name"),
+        (wrong_version, "unsupported-name"),
+        (wrong_module, "unsupported-module"),
+        (ordinal, "unsupported-ordinal"),
+    ] {
+        let file = TempInput::new(&mutant);
+        let out = cli(&file);
+        assert_eq!(
+            out.status.code(),
+            Some(0),
+            "{}",
+            String::from_utf8_lossy(&out.stderr)
+        );
+        let text = String::from_utf8_lossy(&out.stdout);
+        assert!(
+            text.contains("contract_recognized_win32_create_thread 0"),
+            "{text}"
+        );
+        assert!(
+            text.contains(&format!(
+                "contract_first_gap module=0 thunk=0 reason={first_reason}"
+            )),
+            "{text}"
+        );
+        assert!(text.contains("contract_boot_gate BLOCKED"), "{text}");
+        assert!(text.contains("contract_title_executed 0"), "{text}");
+        assert_eq!(fs::read(&file.0).unwrap(), mutant);
+    }
+    println!("R280_PUBLIC_THREAD_PROTOTYPE_NEGATIVES_PASS cases=4");
+}
+
 #[test]
 fn r253_cli_reports_first_unresolved_thunk_and_blocks_title_entry() {
     let original = fixture();

@@ -419,6 +419,10 @@ fn main() -> ExitCode {
                         "contract_recognized_win32_bool_handle_bool {}",
                         audit.recognized_win32_bool_handle_bool
                     );
+                    println!(
+                        "contract_recognized_win32_create_thread {}",
+                        audit.recognized_win32_create_thread
+                    );
                     println!("contract_unresolved_named {}", audit.unresolved_named);
                     println!("contract_unresolved_ordinal {}", audit.unresolved_ordinal);
                     match audit.first_gap {
@@ -439,7 +443,9 @@ fn main() -> ExitCode {
                     println!("R255_IMPORT_TOTAL={total}");
                     println!(
                         "R255_HOST_CANDIDATES={}",
-                        audit.recognized_win32_u32_void + audit.recognized_win32_bool_handle_bool
+                        audit.recognized_win32_u32_void
+                            + audit.recognized_win32_bool_handle_bool
+                            + audit.recognized_win32_create_thread
                     );
                     println!(
                         "R255_NON_CANDIDATES={}",

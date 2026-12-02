@@ -36,11 +36,14 @@ pub struct FirstContractGap {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct ImportContractAudit {
     pub symbols: ImportSymbolCounts,
-    // Two R253 Win64 DWORD(void) prototypes plus one R256 BOOL(HANDLE,BOOL).
-    // Prototype recognition is NOT guest binding or executable admission.
+    // R253/R256/R280 public Win64 prototype classification only.
+    // Recognition is NOT guest binding or executable admission.
     pub recognized_win32_u32_void: usize,
     // R256: BOOL WINAPI(HANDLE, BOOL), prototype only; never bind or call.
     pub recognized_win32_bool_handle_bool: usize,
+    // R280: HANDLE WINAPI(CreateThread six args), metadata only.
+    // The signature does NOT grant guest IAT binding or thread execution.
+    pub recognized_win32_create_thread: usize,
     pub unresolved_named: usize,
     pub unresolved_ordinal: usize,
     pub first_gap: Option<FirstContractGap>,
@@ -66,6 +69,7 @@ fn audit_import_contracts_with<R: Read + Seek>(
 ) -> Result<ImportContractAudit, InspectError> {
     let mut recognized_win32_u32_void = 0;
     let mut recognized_win32_bool_handle_bool = 0;
+    let mut recognized_win32_create_thread = 0;
     let mut unresolved_named = 0;
     let mut unresolved_ordinal = 0;
     let mut first_gap = None;
@@ -86,6 +90,12 @@ fn audit_import_contracts_with<R: Read + Seek>(
                     // Public Win32 BOOL WINAPI(HANDLE, BOOL) prototype, not
                     // Xbox service resolution or permission to alter process state.
                     recognized_win32_bool_handle_bool += 1;
+                    None
+                }
+                ImportIdentity::Name("CreateThread") if reviewed_id_module => {
+                    // Exact public Win32 six-argument prototype. No callback
+                    // ownership, guest ABI, thread creation or IAT binding.
+                    recognized_win32_create_thread += 1;
                     None
                 }
                 ImportIdentity::Name(_) if !reviewed_id_module && !process_threads_api_set => {
@@ -117,6 +127,7 @@ fn audit_import_contracts_with<R: Read + Seek>(
     debug_assert_eq!(
         recognized_win32_u32_void
             + recognized_win32_bool_handle_bool
+            + recognized_win32_create_thread
             + unresolved_named
             + unresolved_ordinal,
         symbols.named + symbols.ordinal
@@ -125,6 +136,7 @@ fn audit_import_contracts_with<R: Read + Seek>(
         symbols,
         recognized_win32_u32_void,
         recognized_win32_bool_handle_bool,
+        recognized_win32_create_thread,
         unresolved_named,
         unresolved_ordinal,
         first_gap,
