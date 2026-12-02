@@ -449,7 +449,6 @@ fn r256_apiset_late_malformed_ordinal_rejects_all_partial_counts() {
     println!("R256_APISET_LATE_INVALID_NO_PARTIAL_REPORT_PASS");
 }
 
-
 // R257 original API-set Process/Thread ID fixtures.
 // Public Win32 contracts; NO title-derived bytes or runtime binding.
 fn r257_processthreads_fixture(symbol: &[u8]) -> Vec<u8> {
@@ -512,7 +511,10 @@ fn r257_api_set_id_prototypes_fail_closed_on_module_and_symbol_mutants() {
     wrong_module[0x340] = b'x';
     let result = audit(&wrong_module).unwrap();
     assert_eq!(result.recognized_win32_u32_void, 0);
-    assert_eq!(result.first_gap.unwrap().reason, GapReason::UnsupportedModule);
+    assert_eq!(
+        result.first_gap.unwrap().reason,
+        GapReason::UnsupportedModule
+    );
 
     let mut wrong_version = source.clone();
     let contract = b"api-ms-win-core-processthreads-l1-1-0.dll\0";
@@ -520,7 +522,10 @@ fn r257_api_set_id_prototypes_fail_closed_on_module_and_symbol_mutants() {
     wrong_version[0x340 + pos + 5] = b'9';
     let result = audit(&wrong_version).unwrap();
     assert_eq!(result.recognized_win32_u32_void, 0);
-    assert_eq!(result.first_gap.unwrap().reason, GapReason::UnsupportedModule);
+    assert_eq!(
+        result.first_gap.unwrap().reason,
+        GapReason::UnsupportedModule
+    );
 
     let mut wrong_symbol = source.clone();
     wrong_symbol[0x302] = b'g';
@@ -534,7 +539,13 @@ fn r257_api_set_id_prototypes_fail_closed_on_module_and_symbol_mutants() {
     let result = audit(&ordinal).unwrap();
     assert_eq!(result.recognized_win32_u32_void, 0);
     assert_eq!(result.unresolved_ordinal, 2);
-    assert_eq!(result.first_gap.unwrap().reason, GapReason::UnsupportedOrdinal);
-    assert_eq!(source, r257_processthreads_fixture(b"GetCurrentProcessId\0"));
+    assert_eq!(
+        result.first_gap.unwrap().reason,
+        GapReason::UnsupportedOrdinal
+    );
+    assert_eq!(
+        source,
+        r257_processthreads_fixture(b"GetCurrentProcessId\0")
+    );
     println!("R257_APISET_PID_TID_NEGATIVES_PASS");
 }

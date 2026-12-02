@@ -440,8 +440,20 @@ where
     Ok(summary)
 }
 
-/// R253 team first-hop view uses this same scanner instead of a second
-/// descriptor/thunk traversal. Only a literal name/module match is counted.
+// R257: the reviewed Win64 DWORD WINAPI(void) prototypes from kernel32
+// and ONE exact public API-set contract. This is a metadata classifier only.
+// It NEVER resolves, loads, binds or executes any module or export.
+pub(crate) fn reviewed_u32_void_module(module: &str) -> bool {
+    module.eq_ignore_ascii_case("kernel32.dll")
+        || module.eq_ignore_ascii_case("api-ms-win-core-processthreads-l1-1-0.dll")
+}
+
+pub(crate) fn reviewed_u32_void_contract(module: &str, name: &str) -> bool {
+    reviewed_u32_void_module(module) && matches!(name, "GetCurrentProcessId" | "GetCurrentThreadId")
+}
+
+/// R253/R257 first-hop view reuses the same scanner as contract audit.
+/// A reviewed prototype is NOT a bound host import or a boot grant.
 pub fn scan_first_hop_coverage<R: Read + Seek>(
     reader: &mut R,
     file_size: u64,
@@ -449,8 +461,7 @@ pub fn scan_first_hop_coverage<R: Read + Seek>(
     let mut host_candidates = 0;
     let imports = scan_import_symbols_with(reader, file_size, |_, _, module, identity| {
         if let ImportIdentity::Name(name) = identity
-            && module.eq_ignore_ascii_case("kernel32.dll")
-            && matches!(name, "GetCurrentProcessId" | "GetCurrentThreadId")
+            && reviewed_u32_void_contract(module, name)
         {
             host_candidates += 1;
         }
