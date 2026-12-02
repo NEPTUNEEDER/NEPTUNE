@@ -14,6 +14,8 @@ pub mod minidump;
 pub mod native_entry;
 pub mod pe_directories;
 pub mod reader;
+#[cfg(all(target_os = "windows", target_arch = "x86_64"))]
+pub mod sparse_vm;
 pub mod work_budget;
 
 use std::fmt;
