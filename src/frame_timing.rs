@@ -142,3 +142,58 @@ fn slow_fps_milli(sorted: &[u32], denominator: usize) -> u64 {
     let sum_us: u64 = sorted.iter().rev().take(n).map(|&x| u64::from(x)).sum();
     1_000_000_000u64 * n as u64 / sum_us
 }
+
+/// Admission-only clock delta state for externally measured Present timestamps.
+///
+/// Callers must supply consecutive timestamps from the same monotonic clock,
+/// in integer microseconds. This does not hook DXGI or establish sample origin.
+/// The gate does not own a ring: callers serialize this gate and ring together.
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+pub struct PresentStampGate {
+    last_accepted_us: Option<u64>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PresentStampError {
+    NonMonotonic,
+    IntervalTooLarge,
+}
+
+impl PresentStampGate {
+    pub const fn new() -> Self {
+        Self {
+            last_accepted_us: None,
+        }
+    }
+
+    /// The first timestamp establishes an epoch, not a frame duration.
+    /// Rejected observations never advance the epoch or mutate history.
+    /// true means a positive duration was recorded, false means only primed.
+    pub fn ingest(
+        &mut self,
+        timestamp_us: u64,
+        history: &mut FrameRing,
+    ) -> Result<bool, PresentStampError> {
+        let Some(previous_us) = self.last_accepted_us else {
+            self.last_accepted_us = Some(timestamp_us);
+            return Ok(false);
+        };
+        let delta = timestamp_us
+            .checked_sub(previous_us)
+            .filter(|&value| value != 0)
+            .ok_or(PresentStampError::NonMonotonic)?;
+        let duration = u32::try_from(delta).map_err(|_| PresentStampError::IntervalTooLarge)?;
+        history
+            .record(duration)
+            .map_err(|_| PresentStampError::NonMonotonic)?;
+        self.last_accepted_us = Some(timestamp_us);
+        Ok(true)
+    }
+
+    /// Explicit new clock epoch; also clear history so different epochs
+    /// cannot silently share FPS statistics.
+    pub fn reset(&mut self, history: &mut FrameRing) {
+        self.last_accepted_us = None;
+        history.reset();
+    }
+}

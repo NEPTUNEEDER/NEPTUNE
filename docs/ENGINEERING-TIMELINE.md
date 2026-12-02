@@ -3,6 +3,14 @@
 Snapshot: 2026-12-03. Destination: NEPTUNEEDER/NEPTUNE. Default branch: main.
 Calendar deadline: UNKNOWN. No gameplay ETA is supported by current evidence.
 
+R294 (2026-12-03): FPSBox absolute timestamp admission, original Rust.
+First clock stamp primes without recording a frame. Equal/backward
+stamps and intervals >u32::MAX are rejected without clock or ring
+mutation. Explicit reset clears both. Three tests added first.
+No physical Present hook, title execution, gameplay FPS, or title soak.
+CI exact-head checks required; GAME boot BLOCKED; ETA UNKNOWN.
+[Proof boundary](R294-PRESENT-TIMESTAMP-GATE.md).
+
 
 R293 (2026-12-03): chronological FPSBox graph-data readout.
 Original `copy_recent_into` copies the most recent min(count, capacity)
