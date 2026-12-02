@@ -100,6 +100,10 @@ fn win64_indirect_import_calls_owned_rust_host_service() {
         assert_eq!(got.data_after, PAGE_READWRITE);
         assert!(got.bound_iat_nonzero);
         assert!(got.released);
+        assert!(
+            got.unwind_registered && got.unwind_removed,
+            "R249_FUNCTION_TABLE_LIFETIME"
+        );
     }
     assert_eq!(pe, pristine, "R234_SRC_MUTATED");
     println!("R234_NATIVE_IMPORT_ABI_PASS cases={}", cases.len());
@@ -174,6 +178,10 @@ fn repeated_bound_pages_are_released() {
             "R234_REPEAT_FIRST_DIFFERENCE={i}"
         );
         assert!(got.released);
+        assert!(
+            got.unwind_registered && got.unwind_removed,
+            "R249_FUNCTION_TABLE_LIFETIME"
+        );
         assert_eq!(got.code_after, PAGE_EXECUTE_READ);
         assert_eq!(got.data_after, PAGE_READWRITE);
     }
@@ -193,6 +201,10 @@ fn simultaneous_independent_import_slots_do_not_alias() {
                     let got = run_verified_synthetic_import_pe(source, a, b).unwrap();
                     assert_eq!(got.value, a.wrapping_sub(b));
                     assert!(got.released);
+                    assert!(
+                        got.unwind_registered && got.unwind_removed,
+                        "R249_FUNCTION_TABLE_LIFETIME"
+                    );
                 }
             });
         }
@@ -369,6 +381,11 @@ fn r249_ordinal77_calls_owned_win64_host_callback() {
         assert_eq!(observed.code_after, PAGE_EXECUTE_READ);
         assert_eq!(observed.data_after, PAGE_READWRITE);
         assert!(observed.bound_iat_nonzero);
+        assert!(
+            observed.unwind_registered,
+            "R249_ORDINAL_UNWIND_NOT_REGISTERED"
+        );
+        assert!(observed.unwind_removed, "R249_ORDINAL_UNWIND_STILL_LIVE");
         assert!(observed.released);
     }
     assert_eq!(source, pristine, "R249_ORDINAL_INPUT_MUTATED");
@@ -474,8 +491,8 @@ fn r249_cli_runs_only_verified_ordinal_service() {
         );
         assert!(
             stdout
-                .contains("code_before=4 code_after=32 data_after=4 bound_iat=true released=true"),
-            "R249_CLI_OWNERSHIP_DRIFT {stdout}"
+                .contains("code_before=4 code_after=32 data_after=4 bound_iat=true released=true unwind_registered=true unwind_removed=true"),
+            "R249_CLI_OWNERSHIP_OR_UNWIND_DRIFT {stdout}"
         );
     }
     assert_eq!(fs::read(&path).unwrap(), original, "R249_CLI_INPUT_MUTATED");
@@ -547,4 +564,41 @@ fn r249_cli_runs_only_verified_ordinal_service() {
     );
     assert_eq!(fs::read(&path).unwrap(), original);
     println!("R249_CLI_ORDINAL_SERVICE_PASS positives=6 negatives=5");
+}
+
+#[test]
+fn r249_cli_has_live_unwind_metadata_and_removes_it_before_release() {
+    use std::{fs, path::PathBuf, process::Command, time::SystemTime};
+    struct Scratch(PathBuf);
+    impl Drop for Scratch {
+        fn drop(&mut self) {
+            let _ = fs::remove_file(&self.0);
+        }
+    }
+    let nonce = SystemTime::now()
+        .duration_since(SystemTime::UNIX_EPOCH)
+        .unwrap()
+        .as_nanos();
+    let path = std::env::temp_dir().join(format!(
+        "neptune-r249-unwind-{}-{nonce}.pe",
+        std::process::id()
+    ));
+    let _scratch = Scratch(path.clone());
+    let original = original_pe();
+    fs::write(&path, &original).unwrap();
+    let run = Command::new(env!("CARGO_BIN_EXE_neptune-pe"))
+        .arg("run-import-verified")
+        .arg(&path)
+        .arg("1")
+        .arg("2")
+        .output()
+        .expect("R249 child process");
+    assert_eq!(run.status.code(), Some(0), "R249_CHILD_FAIL");
+    let output = String::from_utf8_lossy(&run.stdout);
+    assert!(
+        output.contains("unwind_registered=true unwind_removed=true"),
+        "R249_UNWIND_LOOKUP_NOT_VERIFIED: {output}"
+    );
+    assert_eq!(fs::read(&path).unwrap(), original, "R249_SOURCE_MUTATED");
+    println!("R249_NATIVE_UNWIND_REGISTRATION_PASS");
 }

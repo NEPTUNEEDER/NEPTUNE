@@ -52,6 +52,20 @@ unsafe extern "system" {
     fn VirtualFree(address: *mut c_void, size: usize, kind: u32) -> i32;
     fn GetCurrentProcess() -> *mut c_void;
     fn FlushInstructionCache(process: *mut c_void, address: *const c_void, size: usize) -> i32;
+    fn RtlAddFunctionTable(table: *mut RuntimeFunction, count: u32, base: u64) -> u8;
+    fn RtlDeleteFunctionTable(table: *mut RuntimeFunction) -> u8;
+    fn RtlLookupFunctionEntry(
+        pc: u64,
+        base: *mut u64,
+        history: *mut c_void,
+    ) -> *mut RuntimeFunction;
+}
+
+#[repr(C)]
+struct RuntimeFunction {
+    begin_address: u32,
+    end_address: u32,
+    unwind_data: u32,
 }
 
 struct Allocation {
@@ -252,6 +266,10 @@ const IMPORT_CALL_CODE: [u8; 21] = [
     0x4c, 0x8d, 0x1d, 0xf9, 0x0f, 0x00, 0x00, 0x49, 0x8b, 0x03, 0x48, 0x83, 0xec, 0x28, 0xff, 0xd0,
     0x48, 0x83, 0xc4, 0x28, 0xc3,
 ];
+// Version 1, prolog ending at offset 14 (SUB RSP,0x28).
+// One UWOP_ALLOC_SMALL (2), OpInfo=4 -> 40 bytes, at code offset 14.
+// DWORD-aligned in the second private data page (RVA 0x1100).
+const IMPORT_CALL_UNWIND: [u8; 8] = [1, 14, 1, 0, 14, 0x42, 0, 0];
 
 extern "system" fn original_host_sub_u32(a: u32, b: u32) -> u32 {
     a.wrapping_sub(b)
@@ -335,6 +353,8 @@ pub struct SyntheticImportObservation {
     pub data_after: u32,
     pub bound_iat_nonzero: bool,
     pub released: bool,
+    pub unwind_registered: bool,
+    pub unwind_removed: bool,
 }
 
 /// Execute an exact original synthetic PE32+ caller through a single host ABI
@@ -343,7 +363,8 @@ pub struct SyntheticImportObservation {
 /// The PE mapping remains data-only. Only the reviewed 21-byte Win64 caller
 /// is copied to a private RX page. Its relative IAT target is an adjacent
 /// private RW page containing the address of our *own* Rust callback.
-/// No DLL search, LoadLibrary, symbol lookup, title code, TLS, or unwind support.
+/// No DLL search, LoadLibrary, symbol lookup, title code, guest TLS,
+/// guest exception dispatch or arbitrary guest unwind.
 pub fn run_verified_synthetic_import_pe(
     source: &[u8],
     a: u32,
@@ -478,12 +499,74 @@ fn run_fixed_synthetic_import_pe(
     {
         return Err(io::Error::last_os_error());
     }
+
+    // R249: the fixed caller is non-leaf. Its SUB RSP,40 ends at offset 14;
+    // a Win64 stack walk must not mistake this frame for an unframed leaf.
+    // Metadata lives in the already-owned second RW page, not in source PE.
+    // SAFETY: data page is private, RW and at least 0x108 bytes long.
+    unsafe {
+        ptr::copy_nonoverlapping(
+            IMPORT_CALL_UNWIND.as_ptr(),
+            data.add(0x100),
+            IMPORT_CALL_UNWIND.len(),
+        );
+    }
+    let mut function = Box::new(RuntimeFunction {
+        begin_address: 0,
+        end_address: IMPORT_CALL_CODE.len() as u32,
+        unwind_data: 0x1100,
+    });
+    let table = function.as_mut() as *mut RuntimeFunction;
+    let pc = code as u64 + 14; // CALL RAX instruction, after SUB RSP,40
+    let mut lookup_base = 0u64;
+    // SAFETY: query only a known address within our own RX page.
+    if !unsafe { RtlLookupFunctionEntry(pc, &mut lookup_base, ptr::null_mut()) }.is_null() {
+        return Err(io::Error::other(
+            "R249_STALE_UNWIND_ENTRY_BEFORE_REGISTRATION",
+        ));
+    }
+    // SAFETY: table is a stable Box, metadata is valid, and both private
+    // pages outlive registration; exactly one original fixed caller.
+    if unsafe { RtlAddFunctionTable(table, 1, code as u64) } == 0 {
+        return Err(io::Error::other("R249_ADD_FUNCTION_TABLE_FAILED"));
+    }
+    // SAFETY: the table remains registered and its Box is live.
+    let found = unsafe { RtlLookupFunctionEntry(pc, &mut lookup_base, ptr::null_mut()) };
+    let unwind_registered = found == table && lookup_base == code as u64;
+    if !unwind_registered {
+        // SAFETY: remove the exact table pointer just registered.
+        if unsafe { RtlDeleteFunctionTable(table) } == 0 {
+            // Do not free table/code while Windows could still reference them.
+            std::mem::forget(function);
+            std::mem::forget(owned);
+            return Err(io::Error::other("R249_UNWIND_TEARDOWN_FAILED_LEAKED"));
+        }
+        return Err(io::Error::other("R249_UNWIND_LOOKUP_MISMATCH"));
+    }
+
     type GuestCaller = unsafe extern "system" fn(u32, u32) -> u32;
     // SAFETY: exact original instruction bytes have no unknown branch, write
     // only volatile RAX/R11, allocate Win64 shadow space, restore RSP and call
     // only our in-process, non-unwinding, owner-controlled callback address.
+    // There are no fallible Rust operations between registration and deletion.
     let entry: GuestCaller = unsafe { std::mem::transmute(code) };
     let value = unsafe { entry(a, b) };
+    // SAFETY: no executing caller or other thread owns this fixed code now.
+    if unsafe { RtlDeleteFunctionTable(table) } == 0 {
+        std::mem::forget(function);
+        std::mem::forget(owned);
+        return Err(io::Error::other("R249_UNWIND_TEARDOWN_FAILED_LEAKED"));
+    }
+    // SAFETY: verify the dynamic table is gone before VirtualFree.
+    let unwind_removed =
+        unsafe { RtlLookupFunctionEntry(pc, &mut lookup_base, ptr::null_mut()) }.is_null();
+    if !unwind_removed {
+        std::mem::forget(function);
+        std::mem::forget(owned);
+        return Err(io::Error::other("R249_UNWIND_STILL_VISIBLE_LEAKED"));
+    }
+    // Once unregistered, the table and both code/data pages may be released.
+    drop(function);
     owned.release()?;
     Ok(SyntheticImportObservation {
         value,
@@ -492,6 +575,8 @@ fn run_fixed_synthetic_import_pe(
         data_after: data_info.protect,
         bound_iat_nonzero,
         released: true,
+        unwind_registered,
+        unwind_removed,
     })
 }
 
