@@ -92,6 +92,27 @@ jobs:
           }
           $observed | ForEach-Object { Write-Output $_ }
 
+      # R230: real Windows execution of fixed original x86-64 leaf bytes.
+      # The test file is intentionally not ignored, unlike R222's DLL fixtures.
+      - name: R230 native x64 machine code differential
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $entryResults = @(& cargo.exe test --locked --offline --test native_entry -- --nocapture --test-threads=1)
+          if ($LASTEXITCODE -ne 0) { throw 'R230_NATIVE_ENTRY_EXECUTION_FAILED' }
+          foreach ($marker in @(
+              'R230_FIVE_ARGUMENT_NATIVE_ABI_PASS cases=4',
+              'R230_X64_STACK_ALIGNMENT_PASS',
+              'R230_ARGUMENT_SWAP_MUTANT_REJECTED'
+          )) {
+            if (($entryResults -join "`n") -notlike ('*' + $marker + '*')) { throw ('R230_NATIVE_MARKER_MISSING ' + $marker) }
+          }
+          $entryResults | ForEach-Object { Write-Output $_ }
+          $unit = @(& cargo.exe test --locked --offline --lib native_entry::tests::one_opcode_mutant_reaches_first_difference_not_same_answer -- --nocapture --test-threads=1)
+          if ($LASTEXITCODE -ne 0 -or (($unit -join "`n") -notlike '*R230_OPCODE_MUTANT_FIRST_DIFFERENCE*')) { throw 'R230_OPCODE_MUTANT_NOT_CAUGHT' }
+          $unit | ForEach-Object { Write-Output $_ }
+          Write-Output 'R230_REAL_WIN64_MACHINE_CODE_PASS'
+
       - name: Native executable positive and negative
         shell: pwsh
         run: |
