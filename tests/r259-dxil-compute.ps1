@@ -6,6 +6,7 @@ param(
 )
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+$PSNativeCommandUseErrorActionPreference = $false
 $root = [IO.Path]::GetFullPath($RepoRoot)
 $source = Join-Path $root 'tests\r259-dxil-compute.cpp'
 $shader = Join-Path $root 'tests\r259-dxil-compute.hlsl'
@@ -39,8 +40,20 @@ try {
         'if errorlevel 1 exit /b 82'
     )
     [IO.File]::WriteAllLines($build, $lines, [Text.Encoding]::ASCII)
-    & $env:ComSpec /d /c $build
-    if ($LASTEXITCODE -ne 0 -or -not (Test-Path -LiteralPath $exe)) { throw 'R259_NATIVE_COMPILE_FAILED' }
+    $compileOut = Join-Path $scratch 'compile.stdout'
+    $compileErr = Join-Path $scratch 'compile.stderr'
+    & $env:ComSpec /d /c $build 1> $compileOut 2> $compileErr
+    $compileExit = $LASTEXITCODE
+    foreach ($log in @($compileOut, $compileErr)) {
+        if (Test-Path -LiteralPath $log) {
+            $lines = @(Get-Content -LiteralPath $log)
+            $lines | Select-Object -First 40 | ForEach-Object { Write-Output ('R259_COMPILER ' + $_) }
+            if ($lines.Count -gt 40) { Write-Output ('R259_COMPILER_LINES_OMITTED count=' + ($lines.Count - 40)) }
+        }
+    }
+    if ($compileExit -ne 0 -or -not (Test-Path -LiteralPath $exe)) {
+        throw ('R259_NATIVE_COMPILE_FAILED exit=' + $compileExit)
+    }
     Write-Output ('R259_DXIL_SHA256=' + (Get-FileHash -LiteralPath $dxil -Algorithm SHA256).Hash)
     Write-Output ('R259_EXE_SHA256=' + (Get-FileHash -LiteralPath $exe -Algorithm SHA256).Hash)
     & $exe --self-test
