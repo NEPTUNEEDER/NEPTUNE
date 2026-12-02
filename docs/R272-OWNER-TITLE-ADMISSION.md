@@ -45,10 +45,24 @@ A subsequent new PowerShell startup failed before script execution:
 Starting the CLR failed with HRESULT 8007000e.
 ```
 
-This is a host resource failure, not a verified title-loader failure.
+This was a host resource failure, not a verified title-loader failure.
 No unowned process was killed; no pagefile setting was modified; no
-protected data was deleted. Further local GPU builds and title soak
-were stopped. No screenshot, gameplay or FPS samples exist.
+protected data was deleted. Further GPU builds and title soak were
+stopped. No screenshot, gameplay or FPS samples exist.
+
+### Later owner-machine recovery observation
+
+A new native `cmd.exe` observation reported C: free 6,019,256,320 bytes,
+D: free 4,710,916,096 bytes and no `leonida_sm.exe` task by name.
+A subsequent Windows PowerShell/CIM sample succeeded, reporting
+22,601,044 KiB free physical memory, C: pagefile allocated 4,880 MiB
+and current pagefile usage 144 MiB. The earlier resource failure did
+not reproduce during this metadata-only sample.
+
+This proves available memory/disk at the sampled times only. It does
+not establish what released the resources, a stable long-soak envelope,
+or permission to run an unsupported guest image. No cleanup or process
+termination was performed in this R272 continuation.
 
 ## Reproduction on an authorized local title
 
@@ -72,7 +86,9 @@ a successful metadata inspection as a boot gate.
 - Correct rejection of unsupported title: PASS
 - Guest ABI / title boot: BLOCKED
 - Gameplay, rendering, native renderer FPS, title long soak: NOT TESTED
-- Host readiness for more local heavy work: FAIL
+- Host launch failure at the earlier snapshot: FAIL
+- Later free-RAM and disk recovery snapshot: PASS
+- Sustained host memory/pagefile readiness for long soak: UNKNOWN
 - Cause of pagefile growth: UNKNOWN
 - Production release / ETA: BLOCKED / UNKNOWN
 
