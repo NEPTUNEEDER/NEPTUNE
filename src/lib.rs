@@ -3,6 +3,7 @@
 //! Original code; do not execute unknown PE bytes or inherited game payloads.
 
 pub mod dxgi_admission;
+pub mod frame_timing;
 pub mod gpu_trace;
 #[cfg(all(target_os = "windows", target_arch = "x86_64"))]
 pub mod host_export;
