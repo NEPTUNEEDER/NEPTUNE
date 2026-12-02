@@ -413,6 +413,36 @@ if ($SelfTest) {
     try { Assert-NativeCi $moved } catch { $caught = $true }
     if (-not $caught) { throw 'R244_CROSS_STEP_MARKER_ACCEPTED' }
     Write-Output 'R244_NATIVE_CI_MARKER_NEGATIVES_PASS cases=2'
+    # R246 test-first: the required native command must not be skipped by an
+    # implicit loop control transfer which can exit pwsh successfully.
+    $r246Cases = @(
+        @{ Name = 'before-break'; Statement = '          break'; After = $false }
+        @{ Name = 'before-continue'; Statement = '          continue'; After = $false }
+        @{ Name = 'nested-break'; Statement = '          if ($true) { break }'; After = $false }
+        @{ Name = 'nested-continue'; Statement = '          if ($true) { continue }'; After = $false }
+        @{ Name = 'after-break'; Statement = '          break'; After = $true }
+        @{ Name = 'after-continue'; Statement = '          continue'; After = $true }
+    )
+    $r246Rejected = 0
+    foreach ($case in $r246Cases) {
+        $replacement = if ($case.After) {
+            $r236Command + [Environment]::NewLine + $case.Statement
+        } else {
+            $case.Statement + [Environment]::NewLine + $r236Command
+        }
+        $mutant = $nativeFixture.Replace($r236Command, $replacement)
+        if ($mutant -ceq $nativeFixture) { throw 'R246_NATIVE_FIXTURE_NOT_MUTATED' }
+        $caught = $false
+        try { Assert-NativeCi $mutant } catch {
+            $caught = $_.Exception.Message -like 'R246_NATIVE_SCRIPT_EARLY_TRANSFER *'
+        }
+        if (-not $caught) { throw ('R246_NATIVE_CONTROL_TRANSFER_ACCEPTED case=' + $case.Name) }
+        $r246Rejected++
+    }
+    $r246Safe = $nativeFixture.Replace($r236Command, (
+        '          Write-Output ''literal break continue''' + [Environment]::NewLine + $r236Command))
+    Assert-NativeCi $r246Safe
+    Write-Output ('R246_NATIVE_BREAK_CONTINUE_REJECTED cases=' + $r246Rejected + ' literal_control=1')
     Write-Output 'R235_CI_BINDING_NEGATIVES_PASS cases=15'
     Write-Output 'R230_NATIVE_CI_CONTRACT_NEGATIVES_PASS cases=9'
     Write-Output 'R233_NATIVE_CI_CONTRACT_NEGATIVES_PASS cases=11'
