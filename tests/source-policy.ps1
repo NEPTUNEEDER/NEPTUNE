@@ -138,6 +138,16 @@ function Assert-NativeCi([string]$Workflow) {
             throw ('R242_NATIVE_SCRIPT_EARLY_SUCCESS ' + $gate.Name +
                    ' line=' + $transfers[0].Extent.StartLineNumber)
         }
+        # R244: a matching YAML source line is not an executable command.
+        # The invocation must be one direct statement of this step's script.
+        # Reject unreachable if/function bodies and text inside here-strings.
+        $directCalls = @($scriptAst.EndBlock.Statements | Where-Object {
+            ($_ -is [System.Management.Automation.Language.AssignmentStatementAst]) -and
+            ($_.Extent.Text.Trim() -ceq $gate.Run.Trim())
+        })
+        if ($directCalls.Count -ne 1) {
+            throw ('R244_NATIVE_REQUIRED_COMMAND_NOT_TOPLEVEL ' + $gate.Name)
+        }
     }
 }
 if ($SelfTest) {
