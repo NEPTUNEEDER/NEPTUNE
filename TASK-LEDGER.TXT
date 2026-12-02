@@ -1,6 +1,24 @@
 NEPTUNE TASK LEDGER
 ===================
 
+Revision ID: R267-EXACT-MAIN-HARDWARE-AND-TITLE-ADMISSION
+Classification: INTEGRATION evidence
+Base: 2033b24f6449b39a4c34a958ec1fafe0151739e24e7db52e000de6af2c7e3532
+Owner Windows x86-64 / RTX 4060 / rustc 1.100.0
+Rust suite: 205 passed, 0 failed; fmt/Clippy -D warnings/build PASS
+Source-policy SelfTest and RepoRoot PASS; native CI main run 46910326114 SUCCESS
+Physical DXIL: 256 word oracle PASS; D3D12 readback: 4 x 4096 bytes PASS
+Owner GAME probe: host API-set KERNEL32 present; guest ABI/bound/executed 0
+Owner GAME run-verified: exit 2 R247_UNSUPPORTED_TITLE_NO_EXECUTION
+Owner GAME SHA256 unchanged, proprietary bytes not in Git
+Boot/release BLOCKED; gameplay/FPS/title long soak NOT TESTED; ETA UNKNOWN
+Evidence: docs/R267-EXACT-MAIN-NATIVE-EVIDENCE.md
+Rollback: revert only R267 documentation; preserve R50/GAME/ref/dev
+Next: synthetic exact ABI test for first unsupported guest import
+
+----------------------------------------
+
+
 Revision ID: R266-SPARSE-RAW-PAGES
 Classification: EXPERIMENTAL native Win64 data-only PE page backing
 Initial Git HEAD: b83df9e79f6eb3074e2a7a650b7d5eeb35694d4d55ae645e868fa81e8c3104f2
