@@ -138,6 +138,18 @@ function Assert-NativeCi([string]$Workflow) {
             throw ('R242_NATIVE_SCRIPT_EARLY_SUCCESS ' + $gate.Name +
                    ' line=' + $transfers[0].Extent.StartLineNumber)
         }
+        # R246: bare break/continue may end a PowerShell step with exit 0.
+        # Reject such control transfers, including nested scriptblocks, in
+        # these required native CI steps before checking direct command shape.
+        $earlyTransfers = @($scriptAst.FindAll({
+            param($node)
+            ($node -is [System.Management.Automation.Language.BreakStatementAst]) -or
+            ($node -is [System.Management.Automation.Language.ContinueStatementAst])
+        }, $true))
+        if ($earlyTransfers.Count -ne 0) {
+            throw ('R246_NATIVE_SCRIPT_EARLY_TRANSFER ' + $gate.Name +
+                   ' line=' + $earlyTransfers[0].Extent.StartLineNumber)
+        }
         # R244: a matching YAML source line is not an executable command.
         # The invocation must be one direct statement of this step's script.
         # Reject unreachable if/function bodies and text inside here-strings.
