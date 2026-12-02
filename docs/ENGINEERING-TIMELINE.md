@@ -3,6 +3,22 @@
 Snapshot: 2026-12-02. Destination: NEPTUNEEDER/NEPTUNE. Default branch: main.
 Calendar deadline: UNKNOWN. No gameplay ETA is supported by current evidence.
 
+R274 (2026-12-03) integrates the team's original synthetic DXIL precompile
+from feature head 950898b onto R273 main 85d8d45. The three Git
+content conflicts are limited to README, this timeline and CI identity.
+Preserve the tested R273 source-bound identity logic; integrate R271
+content-addressed shader cache, synthetic compute fixture and all
+native CI/source-policy checks without weakening tests. This is a
+bounded GPU test fixture, not Xbox shader binary translation.
+Owner Windows exact-head 6d7d1bd regression PASS: format, strict Clippy,
+full offline Rust tests/build, source-policy selftest/RepoRoot, DXIL cache
+HIT/MISS/invalidation/negative checks and R272 preprocessor rejection.
+Physical RTX 4060 D3D12 compute PASS: fence value 1, 256/256 words.
+Hosted GitHub CI on the integrated branch remains NOT TESTED.
+Title boot BLOCKED; title FPS, gameplay and long title soak NOT TESTED.
+Completion ETA UNKNOWN.
+[R274 evidence receipts and boundaries](R274-MAIN-DXIL-INTEGRATION.md).
+
 R273 (2026-12-02) source-bound manual CI dispatch identity.
 R271 workflow_dispatch was merged as main fb2bf70dcf83 and manually
 triggered GitHub Actions run 46927167271 on that exact main SHA.
@@ -17,7 +33,10 @@ PR synthetic merge parents, original push event, and unknown-event
 fail-closed semantics. GREEN 4/4 focused tests, valid refs=2,
 bad refs=5, non-host=1, push regression=1. Full owner Windows
 Rustfmt/Clippy/offline tests/build and both source-policy modes PASS.
-Hosted CI on the new R273 source remains NOT TESTED until published.
+Exact-source pull_request hosted CI run 46929782561 succeeded on
+1383f30 (both required jobs). PR #132 squash merged as main 85d8d45.
+Exact-main manual dispatch run 46932589590 completed SUCCESS on 85d8d45
+with both required jobs successful.
 No game boot, rendering, FPS or title soak; all still BLOCKED or
 NOT TESTED; calendar ETA UNKNOWN.
 [R273 evidence and command reproductions](R273-MANUAL-DISPATCH-IDENTITY.md).

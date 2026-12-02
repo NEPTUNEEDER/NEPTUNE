@@ -21,15 +21,30 @@ foreach ($version in @('18','2026','2022')) {
     if ($vcvars) { break }
 }
 if (-not $vcvars) { throw 'R259_MSVC_X64_MISSING' }
-$dxc = Get-ChildItem -LiteralPath 'C:\Program Files (x86)\Windows Kits\10\bin' -Recurse -Filter dxc.exe -ErrorAction Stop |
-    Where-Object { $_.FullName -match '\\x64\\dxc\.exe$' } | Sort-Object FullName -Descending | Select-Object -First 1
-if (-not $dxc) { throw 'R259_DXC_X64_MISSING' }
+# R271: source/tool-identity keyed precompile output outside the repository.
+$precompiler = Join-Path $root 'scripts\precompile-dxil.ps1'
+if (-not (Test-Path -LiteralPath $precompiler -PathType Leaf)) { throw 'R271_PRECOMPILER_MISSING' }
 $scratch = Join-Path ([IO.Path]::GetTempPath()) ('neptune-r259-' + [Guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $scratch -ErrorAction Stop | Out-Null
 try {
     $dxil = Join-Path $scratch 'compute.dxil'
-    & $dxc.FullName -T cs_6_0 -E main -Fo $dxil $shader
-    if ($LASTEXITCODE -ne 0 -or -not (Test-Path -LiteralPath $dxil)) { throw 'R259_DXIL_COMPILE_FAILED' }
+    $prewarm = @(& pwsh -NoProfile -NonInteractive -File $precompiler -ShaderPath $shader 2>&1 | ForEach-Object { $_.ToString() })
+    $prewarmExit = $LASTEXITCODE
+    $prewarm | ForEach-Object { Write-Output $_ }
+    if ($prewarmExit -ne 0) { throw ('R271_DXIL_PREWARM_FAILED exit=' + $prewarmExit) }
+    $paths = @($prewarm | Where-Object { $_.StartsWith('R271_DXIL_PATH=') })
+    $hashes = @($prewarm | Where-Object { $_.StartsWith('R271_DXIL_SHA256=') })
+    if ($paths.Count -ne 1 -or $hashes.Count -ne 1) { throw 'R271_DXIL_PREWARM_RECEIPT_MISSING' }
+    $cachedPath = $paths[0].Substring('R271_DXIL_PATH='.Length)
+    $expectedHash = $hashes[0].Substring('R271_DXIL_SHA256='.Length)
+    if ($expectedHash -cnotmatch '^[0-9A-F]{64}$' -or -not (Test-Path -LiteralPath $cachedPath -PathType Leaf)) {
+        throw 'R271_DXIL_CACHE_RECEIPT_REJECTED'
+    }
+    Copy-Item -LiteralPath $cachedPath -Destination $dxil -ErrorAction Stop
+    if ((Get-FileHash -LiteralPath $dxil -Algorithm SHA256).Hash -cne $expectedHash) {
+        throw 'R271_DXIL_CACHE_COPY_DIVERGED'
+    }
+    Write-Output 'R271_R259_DXIL_CACHE_CONSUMED_PASS'
     $exe = Join-Path $scratch 'r259-dxil-compute.exe'
     $build = Join-Path $scratch 'build.cmd'
     $lines = @(
