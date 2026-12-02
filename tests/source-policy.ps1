@@ -138,9 +138,9 @@ function Assert-NativeCi([string]$Workflow) {
     # The four cargo gates must run the exact commands, not an inert step name.
     foreach ($gate in @(
         @{ Name = 'Rust format'; Run = 'cargo fmt --all -- --check' }
-        @{ Name = 'Strict Rust Clippy'; Run = 'cargo clippy --all-targets --locked -- -D warnings' }
-        @{ Name = 'Native Rust regression tests'; Run = 'cargo test --locked -- --test-threads=1' }
-        @{ Name = 'Native executable build'; Run = 'cargo build --locked' }
+        @{ Name = 'Strict Rust Clippy'; Run = 'cargo clippy --workspace --all-targets --locked -- -D warnings' }
+        @{ Name = 'Native Rust regression tests'; Run = 'cargo test --workspace --locked -- --test-threads=1' }
+        @{ Name = 'Native executable build'; Run = 'cargo build --workspace --locked' }
     )) {
         $pattern = '(?m)^      - name: ' + [regex]::Escape($gate.Name) + '\n        run: ' + [regex]::Escape($gate.Run) + '$'
         if ($nativeJob.Value -cnotmatch $pattern) { throw ('R235_NATIVE_CARGO_COMMAND_MISMATCH ' + $gate.Name) }
@@ -828,12 +828,12 @@ if ($SelfTest) {
         '      - name: Rust format'
         '        run: cargo fmt --all -- --check'
         '      - name: Strict Rust Clippy'
-        '        run: cargo clippy --all-targets --locked -- -D warnings'
+        '        run: cargo clippy --workspace --all-targets --locked -- -D warnings'
         '      - name: Native Rust regression tests'
-        '        run: cargo test --locked -- --test-threads=1'
+        '        run: cargo test --workspace --locked -- --test-threads=1'
         '      - name: Cross-format Git blob SHA-1 and SHA-256'
         '      - name: Native executable build'
-        '        run: cargo build --locked'
+        '        run: cargo build --workspace --locked'
         '      - name: R285 source-bound native metadata CLI admission'
         '        shell: pwsh'
         '        run: |'
@@ -1189,9 +1189,9 @@ if ($SelfTest) {
     # R235 - mutate the original full synthetic native job; expect rejection.
     $cargoCommands = @(
         '        run: cargo fmt --all -- --check'
-        '        run: cargo clippy --all-targets --locked -- -D warnings'
-        '        run: cargo test --locked -- --test-threads=1'
-        '        run: cargo build --locked'
+        '        run: cargo clippy --workspace --all-targets --locked -- -D warnings'
+        '        run: cargo test --workspace --locked -- --test-threads=1'
+        '        run: cargo build --workspace --locked'
     )
     foreach ($command in $cargoCommands) {
         if (-not $nativeFixture.Contains($command)) { throw ('R235_NOOP_FIXTURE_MISSING ' + $command) }
@@ -1201,6 +1201,23 @@ if ($SelfTest) {
         if (-not $caught) { throw ('R235_CARGO_NOOP_ACCEPTED ' + $command) }
     }
     Write-Output 'R235_CARGO_NOOP_MUTANTS_REJECTED cases=4'
+
+    # R289: default-members must not silently exclude new workspace crates.
+    foreach ($scoped in @(
+        '        run: cargo clippy --workspace --all-targets --locked -- -D warnings'
+        '        run: cargo test --workspace --locked -- --test-threads=1'
+        '        run: cargo build --workspace --locked'
+    )) {
+        if (-not $nativeFixture.Contains($scoped)) { throw ('R289_SCOPE_FIXTURE_MISSING ' + $scoped) }
+        $mutant = $nativeFixture.Replace($scoped, $scoped.Replace(' --workspace', ''))
+        if ($mutant -ceq $nativeFixture) { throw 'R289_SCOPE_MUTATION_NOT_APPLIED' }
+        $caught = $false
+        try { Assert-NativeCi $mutant } catch {
+            $caught = $_.Exception.Message -like 'R235_NATIVE_CARGO_COMMAND_MISMATCH*'
+        }
+        if (-not $caught) { throw 'R289_UNSCOPED_CARGO_ADMITTED' }
+    }
+    Write-Output 'R289_WORKSPACE_SCOPE_NEGATIVES_PASS cases=3'
     $skipCases = @(
         $nativeFixture.Replace('    runs-on: windows-2022', "    runs-on: windows-2022`n    if: false")
         $nativeFixture.Replace('    runs-on: windows-2022', "    runs-on: windows-2022`n    continue-on-error: true")

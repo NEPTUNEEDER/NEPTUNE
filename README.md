@@ -12,6 +12,14 @@ GPU translation or gameplay.
 
 **development workspace, not a playable release.**
 
+**R289 CI candidate (2026-12-03):** primary Clippy, tests and build
+now explicitly select all Cargo workspace members; three source-policy
+negative mutants reject omitting `--workspace`. The pinned old Victory
+source could not be promoted: its public GitHub upstream returns HTTP 451
+under a December 1 copyright takedown. Source import remains BLOCKED
+pending provenance; this branch contains no copied Victory code.
+[Scope and evidence](docs/R289-WORKSPACE-CI.md).
+
 **R288 120-second owner GPU soak (2026-12-03, synthetic):**
 On exact main 2fd8cc1, Windows / RTX 4060 completed 38/38
 physical DXIL compute probes with correct 256-word readback and
