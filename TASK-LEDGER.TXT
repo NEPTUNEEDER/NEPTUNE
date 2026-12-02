@@ -568,7 +568,7 @@ Execution Receipts:
 
 === R289 CURRENT PROCESS HANDLE CONTRACT (2026-12-03) ===
 Revision ID: R289
-Git Commit: 625252d95742ab6bf8049395f12107f75263c4c0615108ee0b4f77e89dadb2cc (source/test, rebased onto ee9677e)
+Git Commit: 67867a9 (source/test after reconciliation onto e1c3c25)
 Source Changes: exact Win64 HANDLE(void) GetCurrentProcess import metadata
   classified separately from DWORD(void); all reviewed/unresolved module and
   CLI totals updated; no guest IAT binding or title execution.

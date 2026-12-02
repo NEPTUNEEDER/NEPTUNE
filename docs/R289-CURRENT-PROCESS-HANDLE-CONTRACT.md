@@ -1,7 +1,7 @@
 # R289 — current process pseudo-handle import contract
 
 Date: 2026-12-03. Class: native PE32+ metadata contract; no title entry.
-Base after reconciliation: main `ee9677e2e07b10fd17c60bcb61e46339bf70d787cecccd9b1cbeb499980f75d8`.
+Base after reconciliation: main `e1c3c25f50a1e82e3bca090103e6dd1354c806d43aeb1d89916ef93d565d3e07`.
 
 Read-only owner GAME audit on the original pre-change main reported 68 modules,
 563 named and 24 ordinal imports. Four public Win32 prototypes were reviewed;
