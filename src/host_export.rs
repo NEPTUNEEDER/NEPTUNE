@@ -9,11 +9,13 @@ unsafe extern "system" {
     fn GetModuleHandleExW(flags: u32, module_name: *const u16, module: *mut *mut c_void) -> i32;
     fn GetProcAddress(module: *mut c_void, function_name: *const u8) -> *const c_void;
     fn FreeLibrary(module: *mut c_void) -> i32;
+    fn GetCurrentThreadId() -> u32;
 }
 
 // Exactly "kernel32.dll" UTF-16 with NUL; never derived from untrusted input.
 const MODULE: [u16; 13] = [107, 101, 114, 110, 101, 108, 51, 50, 46, 100, 108, 108, 0];
 const EXPORT: &[u8] = b"GetCurrentProcessId\0";
+const EXPORT_THREAD: &[u8] = b"GetCurrentThreadId\0";
 
 struct PinnedModule(*mut c_void);
 
@@ -122,4 +124,46 @@ pub fn run_verified_win32_import_pe(
         return Err(io::Error::other("R250_WIN32_IAT_PID_MISMATCH"));
     }
     Ok(observation)
+}
+
+/// R251 pins one already loaded kernel32 module for two reviewed
+/// Win64 exports. The guest entry is original synthetic code only.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct DualWin32Observation {
+    pub process_id: u32,
+    pub thread_id: u32,
+    pub call: crate::native_entry::SyntheticImportObservation,
+}
+
+pub fn run_verified_two_win32_import_pe(source: &[u8]) -> io::Result<DualWin32Observation> {
+    // Reject every unregistered byte before resolving any host service.
+    if !crate::native_entry::r251_two_win32_image_matches(source) {
+        return Err(io::Error::new(
+            io::ErrorKind::PermissionDenied,
+            "R251_UNREVIEWED_IMPORT_NO_EXECUTION",
+        ));
+    }
+    let pin = PinnedModule::acquire()?;
+    // SAFETY: literal NUL-terminated Win32 API names in a pinned OS module.
+    let pid_ptr = unsafe { GetProcAddress(pin.0, EXPORT.as_ptr()) };
+    let tid_ptr = unsafe { GetProcAddress(pin.0, EXPORT_THREAD.as_ptr()) };
+    if pid_ptr.is_null() || tid_ptr.is_null() {
+        return Err(io::Error::other("R251_INCOMPLETE_PROVIDER_NO_BIND"));
+    }
+    // Both exports resolve before any guest IAT write or RX transition.
+    // Module ownership outlives the calls and the private allocation.
+    let call =
+        crate::native_entry::run_verified_synthetic_two_win32_import_pe(source, pid_ptr, tid_ptr)?;
+    let process_id = std::process::id();
+    // SAFETY: fixed published WINAPI DWORD(void) signature.
+    let thread_id = unsafe { GetCurrentThreadId() };
+    pin.release()?;
+    if thread_id == 0 || call.bound_slots != 2 || call.value != process_id.wrapping_add(thread_id) {
+        return Err(io::Error::other("R251_TWO_WIN32_CALL_ORACLE_MISMATCH"));
+    }
+    Ok(DualWin32Observation {
+        process_id,
+        thread_id,
+        call,
+    })
 }
