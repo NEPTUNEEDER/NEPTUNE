@@ -30,14 +30,19 @@ function Assert-PrMergeIdentity {
     if ($Parents.Count -ne 2) { throw 'R231_PR_MERGE_PARENT_COUNT' }
     if ($Parents[1] -cne $SourceHead) { throw 'R231_PR_SOURCE_SECOND_PARENT_MISMATCH' }
 }
-# R274: the exact GITHUB_SHA identity gate above also applies to manual runs.
-# Only a named branch checkout is eligible; tags and ambiguous refs fail closed.
+# R273: a manual run can bind to a named branch, not a tag or synthetic
+# pull-request merge. Git itself validates the exact ref grammar.
 function Assert-DispatchRef {
-    param([string]$Ref, [string]$RefType)
-    if ($RefType -cne 'branch' -or
-        $Ref -cnotmatch '^refs/heads/[A-Za-z0-9][A-Za-z0-9._/-]*$') {
-        throw 'R274_DISPATCH_REF_INVALID'
+    param([string]$FullRef, [string]$ShortRef)
+    $prefix = 'refs/heads/'
+    if ([string]::IsNullOrWhiteSpace($FullRef) -or
+        [string]::IsNullOrWhiteSpace($ShortRef) -or
+        -not $FullRef.StartsWith($prefix, [StringComparison]::Ordinal) -or
+        $FullRef.Substring($prefix.Length) -cne $ShortRef) {
+        throw 'R273_DISPATCH_REF_REJECTED'
     }
+    & git check-ref-format $FullRef 1>$null 2>$null
+    if ($LASTEXITCODE -ne 0) { throw 'R273_DISPATCH_REF_REJECTED' }
 }
 function Assert-CanonicalIndexEol {
     param([string[]]$Lines)
@@ -72,13 +77,6 @@ Require-Rejection {
     Assert-PrMergeIdentity 'bad-oid' @($baseHead, $prHead) $ExpectedCommit.Length
 } 'R231_PR_SOURCE_OID_INVALID'
 Write-Output 'R231_PR_MERGE_NEGATIVES_PASS cases=3'
-Assert-DispatchRef 'refs/heads/main' 'branch'
-Assert-DispatchRef 'refs/heads/integration/r274-ci' 'branch'
-Require-Rejection { Assert-DispatchRef 'refs/tags/v1.0.0' 'tag' } 'R274_DISPATCH_REF_INVALID'
-Require-Rejection { Assert-DispatchRef 'main' 'branch' } 'R274_DISPATCH_REF_INVALID'
-Require-Rejection { Assert-DispatchRef '' 'branch' } 'R274_DISPATCH_REF_INVALID'
-Require-Rejection { Assert-DispatchRef 'refs/heads/main' 'tag' } 'R274_DISPATCH_REF_INVALID'
-Write-Output 'R274_DISPATCH_REF_NEGATIVES_PASS cases=4'
 Assert-CanonicalIndexEol @('i/lf    w/lf    attr/text=auto eol=lf  README.md')
 Require-Rejection {
     Assert-CanonicalIndexEol @('i/crlf  w/crlf  attr/text=auto eol=lf  README.md')
@@ -121,9 +119,11 @@ if ($env:GITHUB_EVENT_NAME -ceq 'pull_request') {
     Write-Output "R231_PR_MERGE_SOURCE_BINDING_PASS merge=$sha source=$sourceHead parents=2"
 } elseif ($env:GITHUB_EVENT_NAME -ceq 'push') {
     Write-Output "R231_PUSH_CHECKOUT_IDENTITY_PASS source=$sha"
-} elseif ($env:GITHUB_EVENT_NAME -ceq 'workflow_dispatch' -and $env:GITHUB_ACTIONS -ceq 'true') {
-    Assert-DispatchRef ([string]$env:GITHUB_REF) ([string]$env:GITHUB_REF_TYPE)
-    Write-Output "R274_DISPATCH_BRANCH_IDENTITY_PASS ref=$env:GITHUB_REF source=$sha"
+} elseif ($env:GITHUB_EVENT_NAME -ceq 'workflow_dispatch') {
+    if ($env:GITHUB_ACTIONS -cne 'true') { throw 'R273_DISPATCH_NOT_HOSTED' }
+    Assert-DispatchRef ([string]$env:GITHUB_REF) ([string]$env:GITHUB_REF_NAME)
+    # R214 already proved HEAD == ExpectedCommit, supplied by GITHUB_SHA in CI.
+    Write-Output "R273_DISPATCH_CHECKOUT_IDENTITY_PASS ref=$env:GITHUB_REF sha=$sha"
 } elseif ($env:GITHUB_ACTIONS -ceq 'true') {
     throw 'R231_UNSUPPORTED_CI_EVENT'
 } else {

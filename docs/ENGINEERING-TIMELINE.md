@@ -3,36 +3,43 @@
 Snapshot: 2026-12-02. Destination: NEPTUNEEDER/NEPTUNE. Default branch: main.
 Calendar deadline: UNKNOWN. No gameplay ETA is supported by current evidence.
 
-R275 (2026-12-02) exact synthetic PR merge validation:
-PR #129 head 323e8df6 and synthetic merge edaac9b1 (parents
-fb2bf70d then 323e8df6) had separately observed manual GitHub
-Actions runs 46928410072 and 46930026321, respectively. Each
-finished SUCCESS: publication-policy and windows-native. A new
-unprotected `ci/r275-pr129-exact-merge-20261202` branch pointed
-exactly at the synthetic merge commit; no main or PR head mutation.
-GitHub's required-check contract excludes workflow_dispatch runs
-from PR required status evaluation, even when check-runs exist on
-matching SHAs. `gh pr view 129` returned empty statusCheckRollup;
-PR mergeable_state BLOCKED; main remains fb2bf70d. The cause
-of absent native pull_request event workflow runs remains UNKNOWN.
-Next gate: genuine pull_request-triggered required jobs on the
-PR's latest source and test merge. Release/title boot BLOCKED;
-gameplay, title FPS and long title soak NOT TESTED.
-Reference: https://docs.github.com/en/pull-requests/how-tos/merge-and-close-pull-requests/troubleshooting-required-status-checks
+R277 (2026-12-03 local) source integration baseline:
+GitHub PR #129 head 950898b2 passed pull_request run 46932097291
+on the earlier fb2bf70 base, both publication-policy/windows-native.
+After teammate PR #132 merged, main moved to 85d8d45f.
+This branch merges current main's R273 CI identity fix with the
+original R271 source-keyed DXIL precompiler; exact merged-source CI
+must run again. Gameplay and title soak NOT TESTED, boot BLOCKED.
 
-R271 (2026-12-02) exact-main hosted CI replay: an early query after
-R269 squash merge afbc0dbe saw no push run. A later direct query
-confirmed GitHub push run 46923351380 SUCCESS on exact afbc0dbe,
-with publication-policy and windows-native both SUCCESS.
-This supersedes the earlier missing-run observation. The existing
+R275 (2026-12-02) exact synthetic merge study:
+Manual runs 46928410072 (source head 323e8df6) and 46930026321
+(synthetic merge edaac9b1, parents fb2bf70d + 323e8df6)
+completed SUCCESS with both jobs. These were genuine regression
+runs but not eligible as required pull_request status checks.
+A subsequent genuine pull_request run 46932097291 succeeded for
+source 950898b2. It supersedes the earlier empty PR check snapshot.
+Reference: https://github.com/NEPTUNEEDER/NEPTUNE/actions/runs/46932097291
+
+R273 (2026-12-02) source-bound manual dispatch identity:
+Original manual main fb2bf70 run 46927167271 failed native CI
+R231_UNSUPPORTED_CI_EVENT while publication-policy succeeded.
+R273 implemented branch-scoped git check-ref-format validation,
+retaining SHA/rust/dirty/PR-parent invariants. Owner test-first RED
+and focused GREEN 4/4; pull_request run 46929782561 SUCCESS.
+Teammate merged this correction into main 85d8d45f.
+[R273 source evidence](R273-MANUAL-DISPATCH-IDENTITY.md).
+
+R271 exact-main hosted CI replay: main afbc0dbe push run
+46923351380 completed SUCCESS on publication-policy and windows-native.
+The existing
 CI workflow now adds workflow_dispatch while preserving unchanged
 push/pull_request triggers, both required jobs, source SHA identity
 and read-only token permissions. Source-policy rejects an omitted
 manual trigger (1 negative); RED repo exit1 then GREEN local selftest,
-source-policy, rustfmt, Clippy, full Rust tests and build. Main manual
-run 46927167271 FAILED with R231_UNSUPPORTED_CI_EVENT; later R274
-fixed branch dispatch identity and hosted manual runs passed. These
-runs do not satisfy required pull_request checks.
+source-policy, rustfmt, Clippy, full Rust tests and build.
+The first owner manual dispatch (46927167271) failed because R231
+had no workflow_dispatch admission. R273 corrected this on main
+85d8d45f. Manual CI does not substitute for required PR checks.
 [R271 replay evidence](R271-EXACT-MAIN-CI-REPLAY.md).
 
 R269 (2026-12-02) exact-main native CI source integrity:

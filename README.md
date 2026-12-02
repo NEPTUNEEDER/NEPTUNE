@@ -12,42 +12,43 @@ GPU translation or gameplay.
 
 **development workspace, not a playable release.**
 
-**R275 PR merge CI evidence (2026-12-02, INVESTIGATION):**
-PR #129 head `323e8df6` and its synthetic merge `edaac9b1`
-were tested in separate GitHub Actions manual runs 46928410072
-and 46930026321; both required job names completed SUCCESS on
-those exact revisions. The merge parents were verified against
-main `fb2bf70d` and PR head `323e8df6`. These are genuine native
-regression results, but `workflow_dispatch` checks are NOT eligible
-as required pull-request checks. GitHub reports no PR check rollup;
-PR #129 remains BLOCKED. Main is unchanged. Title boot BLOCKED,
-gameplay/FPS/title soak NOT TESTED; ETA UNKNOWN.
-[Source identity, event scope and unresolved gate](docs/ENGINEERING-TIMELINE.md).
+**R277 CI integration (2026-12-03, INTEGRATION):**
+The original R271 synthetic DXIL precompile source now integrates with
+the latest main R273 source-bound dispatch gate. PR #129 at source
+950898b2 passed genuine pull_request run 46932097291 on its earlier
+fb2bf70 baseline. Teammate PR #132 subsequently moved main to
+85d8d45f; the changed combined tree requires fresh hosted PR checks.
+Older manual exact-merge run 46930026321 also passed both native jobs
+but is not a substitute for required pull_request checks. Title boot
+BLOCKED, gameplay/FPS/title soak NOT TESTED, ETA UNKNOWN.
+[Current evidence and integration history](docs/ENGINEERING-TIMELINE.md).
 
 **R271 synthetic shader precompilation (2026-12-02, EXPERIMENTAL):**
-the original R259 Windows SDK DXC cs_6_0 fixture now compiles DXIL
-once into a bounded source/compiler-hash keyed TEMP cache. Repeated
-runs reuse validated DXIL rather than compiling HLSL each time.
+The original R259 Windows SDK DXC cs_6_0 fixture compiles DXIL once
+into a bounded source/compiler-hash keyed TEMP cache. Repeated runs
+reuse validated DXIL instead of compiling HLSL each time.
 Owner tests: HIT/MISS 2/2, invalidations 3/3, malformed/path negatives
-4/4, native GPU 256/256 readback words on RTX 4060 for both cold and
-warm runs. Full Rust 219 PASS, 0 FAIL, 5 ignored. CI source-policy
-rejects 10 native gate mutations. No NVIDIA binaries or GAME bytes
-included; no title shader ISA lifting or PSO caching yet. **Title boot
-BLOCKED, gameplay/FPS/title soak NOT TESTED, ETA UNKNOWN.**
+4/4, physical GPU 256/256 readback words on RTX 4060 for both cold
+and warm runs. Full Rust 219 PASS, 0 FAIL, 5 ignored at original R271
+source. No title shader ISA lifting or PSO caching yet.
 [Commands, hashes and scope](docs/R271-DXIL-PRECOMPILE-CACHE.md).
 
+**R273 main dispatch identity (2026-12-02, INTEGRATED):**
+Original exact-main manual run 46927167271 passed publication-policy
+but failed windows-native at R231_UNSUPPORTED_CI_EVENT.
+Main commit 85d8d45f integrated the narrow R273 correction with
+git-validated branch ref, source SHA, Rust/dirty and PR merge-parent
+checks preserved. It replaces competing branch-local R274 identity
+logic. Owner R273 focused tests 4/4; PR run 46929782561 completed
+SUCCESS. The branch has not claimed title compatibility.
+[First divergence and native evidence](docs/R273-MANUAL-DISPATCH-IDENTITY.md).
+
 **R271 exact-main CI replay (2026-12-02, INVESTIGATION):**
-The existing workflow now permits owner-initiated `workflow_dispatch`
-on a named ref with publication and native Windows jobs intact.
-Source policy requires this trigger and rejects an omitted-trigger
-mutant. Earlier documentation reported no automatic push run on
-`afbc0dbe`; a later direct GitHub query found completed successful
-push run 46923351380 with both required jobs successful on that SHA.
-A later exact-main manual run 46927167271 FAILED because
-`tests/ci-identity.ps1` rejected `workflow_dispatch` before R274.
-R274 fixed manual branch identity and passed hosted source checks,
-but that event cannot substitute for a required PR check.
-Game boot remains **BLOCKED**.
+Main afbc0dbe push run 46923351380 passed both hosted jobs.
+The first manual run on fb2bf70 (46927167271) failed CI event identity.
+R273 on main repairs this specific dispatch boundary. Manual checks
+remain distinct from required pull_request checks.
+[R271 exact-main replay boundary](docs/R271-EXACT-MAIN-CI-REPLAY.md).
 [R271 exact-main replay boundary](docs/R271-EXACT-MAIN-CI-REPLAY.md).
 
 **R269 exact native CI witness (2026-12-02, INVESTIGATION):**
