@@ -80,6 +80,16 @@ impl BudgetQueue {
         })
     }
 
+    /// Change the admission ceiling for planned *host* work, not physical VRAM.
+    ///
+    /// A reduced ceiling never frees outstanding charges, rewrites fences,
+    /// or lowers the historical high-water mark. Zero freezes new admissions.
+    /// An owner must avoid double-counting work already reflected in a
+    /// separate DXGI process-usage snapshot. No DXGI call occurs here.
+    pub fn set_admission_limit(&mut self, limit_bytes: u64) {
+        self.limit_bytes = limit_bytes;
+    }
+
     pub fn snapshot(&self) -> Snapshot {
         Snapshot {
             used_bytes: self.used_bytes,
@@ -108,8 +118,9 @@ impl BudgetQueue {
         if self.outstanding.len() >= self.limit_jobs {
             return Err(Rejection::JobSlots);
         }
-        // Subtraction avoids overflow even when limit_bytes == u64::MAX.
-        if bytes > self.limit_bytes - self.used_bytes {
+        // A refreshed admission ceiling may be less than outstanding charges.
+        // Saturating subtraction rejects further work without underflow.
+        if bytes > self.limit_bytes.saturating_sub(self.used_bytes) {
             return Err(Rejection::ByteBudget);
         }
         self.outstanding
