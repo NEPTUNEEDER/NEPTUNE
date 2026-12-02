@@ -271,6 +271,21 @@ const IMPORT_CALL_CODE: [u8; 21] = [
 // DWORD-aligned in the second private data page (RVA 0x1100).
 const IMPORT_CALL_UNWIND: [u8; 8] = [1, 14, 1, 0, 14, 0x42, 0, 0];
 
+// R250 independently authored two-import non-leaf Win64 caller.
+// IAT[0] is a named host service and IAT[1] is synthetic ordinal #77.
+// The caller saves volatile args across the first callback, uses 32-byte
+// shadow space, and returns a wrapping sum of both callback values.
+// RIP displacement at offset 17 targets private data RVA 0x2000.
+// RIP displacement at offset 40 targets private data RVA 0x2008.
+const DUAL_IMPORT_CALL_CODE: [u8; 55] = [
+    0x48, 0x83, 0xec, 0x38, 0x48, 0x89, 0x4c, 0x24, 0x20, 0x48, 0x89, 0x54, 0x24, 0x28, 0x48, 0x8b,
+    0x05, 0xeb, 0x0f, 0x00, 0x00, 0xff, 0xd0, 0x89, 0x44, 0x24, 0x30, 0x48, 0x8b, 0x4c, 0x24, 0x20,
+    0x48, 0x8b, 0x54, 0x24, 0x28, 0x48, 0x8b, 0x05, 0xdc, 0x0f, 0x00, 0x00, 0xff, 0xd0, 0x03, 0x44,
+    0x24, 0x30, 0x48, 0x83, 0xc4, 0x38, 0xc3,
+];
+// SUB RSP,56 finishes at byte 4. UWOP_ALLOC_SMALL, OpInfo=6 -> 56 bytes.
+const DUAL_IMPORT_UNWIND: [u8; 8] = [1, 4, 1, 0, 4, 0x62, 0, 0];
+
 extern "system" fn original_host_sub_u32(a: u32, b: u32) -> u32 {
     a.wrapping_sub(b)
 }
@@ -281,13 +296,12 @@ extern "system" fn original_host_ordinal77(a: u32, b: u32) -> u32 {
     (a ^ b).wrapping_add(0x1357_9bdf)
 }
 
-// Original synthetic guest ABI takes u32,u32; this one fixed service
-// adapter lowers that call to the Win32 GetCurrentProcessId u32(void)
-// contract via the R249 bounded pinned export. No title service.
+// Original synthetic guest ABI is u32(u32,u32). The one fixed service
+// adapter lowers to the R249 pinned host GetCurrentProcessId u32(void).
 extern "system" fn original_host_pid_u32(_a: u32, _b: u32) -> u32 {
     match crate::host_export::probe_host_export("kernel32.dll", "GetCurrentProcessId", "u32-void") {
         Ok(observed) if observed.module_pinned && observed.module_released => observed.process_id,
-        _ => 0, // Outer caller rejects zero after its own unwind/alloc cleanup.
+        _ => 0, // Outer runner rejects sentinel after unwind and page cleanup.
     }
 }
 
@@ -355,16 +369,28 @@ fn r249_fixed_ordinal_source() -> [u8; 0x600] {
     b
 }
 
-// Original second R250 synthetic guest service: all bytes match R234
-// except the single fixed import name. No arbitrary module or code.
+// Original R250 two-import fixture, entirely independent of any title.
+// The first IAT/ILT entry stays the original name import. The second is
+// ordinal #77. The third remains the required zero terminator.
+fn r250_fixed_dual_source() -> [u8; 0x600] {
+    let mut b = r234_fixed_source();
+    b[0x200..0x200 + DUAL_IMPORT_CALL_CODE.len()].copy_from_slice(&DUAL_IMPORT_CALL_CODE);
+    r234_u64(&mut b, 0x408, R249_ORDINAL_77);
+    r234_u64(&mut b, 0x4b8, R249_ORDINAL_77);
+    b
+}
+
+// Original one-service named PID adapter PE, with only the exact
+// import-symbol bytes changed from the original R234 synthetic image.
 fn r250_fixed_pid_source() -> [u8; 0x600] {
     let mut b = r234_fixed_source();
     b[0x4d2..0x4e0].copy_from_slice(b"NeptunePidU32\0");
     b
 }
 
-// R250: independent original PE metadata for one real Win32 no-argument API.
-// Executable bytes remain the fixed R234 21-byte Win64 indirect caller.
+// Independently authored fixed R250 synthetic PE for the real Win32 export.
+// Original 21-byte Win64 caller, exact KERNEL32.DLL!GetCurrentProcessId
+// import metadata, no unknown or game instructions.
 fn r250_fixed_win32_source() -> [u8; 0x600] {
     let mut b = r234_fixed_source();
     b[0x490..0x4a1].fill(0);
@@ -375,6 +401,33 @@ fn r250_fixed_win32_source() -> [u8; 0x600] {
 
 pub(crate) fn r250_win32_image_matches(source: &[u8]) -> bool {
     source == r250_fixed_win32_source()
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum SyntheticImportKind {
+    Named,
+    Ordinal,
+    Dual,
+    NamedPidAdapter,
+    // Pointer must come from the pinned, exact kernel32 export owner.
+    Win32ProcessId(usize),
+}
+
+// Bind no private IAT slot until ALL required fixed in-process providers
+// exist. A missing provider rejects admission without an executable map.
+fn fixed_service_table(kind: SyntheticImportKind, available: [bool; 2]) -> io::Result<[usize; 2]> {
+    let named = original_host_sub_u32 as *const () as usize;
+    let ordinal = original_host_ordinal77 as *const () as usize;
+    match kind {
+        SyntheticImportKind::Named if available[0] => Ok([named, 0]),
+        SyntheticImportKind::Ordinal if available[1] => Ok([ordinal, 0]),
+        SyntheticImportKind::Dual if available[0] && available[1] => Ok([named, ordinal]),
+        SyntheticImportKind::NamedPidAdapter if available[0] => {
+            Ok([original_host_pid_u32 as *const () as usize, 0])
+        }
+        SyntheticImportKind::Win32ProcessId(pointer) if pointer != 0 => Ok([pointer, 0]),
+        _ => Err(io::Error::other("R250_ATOMIC_SERVICE_TABLE_INCOMPLETE")),
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -402,7 +455,7 @@ pub fn run_verified_synthetic_import_pe(
     a: u32,
     b: u32,
 ) -> io::Result<SyntheticImportObservation> {
-    run_fixed_synthetic_import_pe(source, a, b, FixedImport::OriginalSub)
+    run_fixed_synthetic_import_pe(source, a, b, SyntheticImportKind::Named)
 }
 
 /// Bind only the exact synthetic PE import-by-ordinal #77 to our typed
@@ -412,30 +465,32 @@ pub fn run_verified_synthetic_ordinal_import_pe(
     a: u32,
     b: u32,
 ) -> io::Result<SyntheticImportObservation> {
-    run_fixed_synthetic_import_pe(source, a, b, FixedImport::OriginalOrdinal77)
+    run_fixed_synthetic_import_pe(source, a, b, SyntheticImportKind::Ordinal)
 }
 
-/// One byte-verified synthetic guest import via a typed in-process adapter
-/// to the R249 pinned GetCurrentProcessId Win32 host API. No Xbox imports.
+/// R250: atomically bind exactly one original named import and ordinal #77.
+/// This accepts only the byte-exact original two-service PE fixture. It never
+/// executes unknown game instructions or dynamically resolves foreign DLLs.
+pub fn run_verified_synthetic_dual_import_pe(
+    source: &[u8],
+    a: u32,
+    b: u32,
+) -> io::Result<SyntheticImportObservation> {
+    run_fixed_synthetic_import_pe(source, a, b, SyntheticImportKind::Dual)
+}
+
+/// A single synthetic NEPTUNE_HOST.DLL!NeptunePidU32 guest service
+/// translates through our typed Win64 adapter to one pinned Win32 API.
 pub fn run_verified_synthetic_pid_import_pe(
     source: &[u8],
     a: u32,
     b: u32,
 ) -> io::Result<SyntheticImportObservation> {
-    run_fixed_synthetic_import_pe(source, a, b, FixedImport::NamedPidAdapter)
+    run_fixed_synthetic_import_pe(source, a, b, SyntheticImportKind::NamedPidAdapter)
 }
 
-#[derive(Clone, Copy)]
-enum FixedImport {
-    OriginalSub,
-    OriginalOrdinal77,
-    NamedPidAdapter,
-    // Caller owns the strong kernel32 reference for the complete nested call.
-    Win32ProcessId(usize),
-}
-
-/// The only external host pointer accepted is a fixed, already resolved
-/// GetCurrentProcessId export. The caller keeps its module reference live.
+/// Real Win32 GetCurrentProcessId is admitted only through its pinned
+/// kernel32 owner in host_export.rs. No guest-driven DLL resolution.
 pub(crate) fn run_verified_synthetic_win32_import_pe(
     source: &[u8],
     host_pointer: *const c_void,
@@ -447,7 +502,7 @@ pub(crate) fn run_verified_synthetic_win32_import_pe(
         source,
         0,
         0,
-        FixedImport::Win32ProcessId(host_pointer as usize),
+        SyntheticImportKind::Win32ProcessId(host_pointer as usize),
     )
 }
 
@@ -455,13 +510,19 @@ fn run_fixed_synthetic_import_pe(
     source: &[u8],
     a: u32,
     b: u32,
-    service: FixedImport,
+    kind: SyntheticImportKind,
 ) -> io::Result<SyntheticImportObservation> {
-    let expected = match service {
-        FixedImport::OriginalSub => r234_fixed_source(),
-        FixedImport::OriginalOrdinal77 => r249_fixed_ordinal_source(),
-        FixedImport::NamedPidAdapter => r250_fixed_pid_source(),
-        FixedImport::Win32ProcessId(_) => r250_fixed_win32_source(),
+    let expected = match kind {
+        SyntheticImportKind::Named => r234_fixed_source(),
+        SyntheticImportKind::Ordinal => r249_fixed_ordinal_source(),
+        SyntheticImportKind::Dual => r250_fixed_dual_source(),
+        SyntheticImportKind::NamedPidAdapter => r250_fixed_pid_source(),
+        SyntheticImportKind::Win32ProcessId(_) => r250_fixed_win32_source(),
+    };
+    let (call_code, unwind_code): (&[u8], &[u8]) = if kind == SyntheticImportKind::Dual {
+        (&DUAL_IMPORT_CALL_CODE, &DUAL_IMPORT_UNWIND)
+    } else {
+        (&IMPORT_CALL_CODE, &IMPORT_CALL_UNWIND)
     };
     if source != expected {
         return Err(io::Error::other("R249_NOT_EXACT_REGISTERED_IMPORT_IMAGE"));
@@ -481,45 +542,53 @@ fn run_fixed_synthetic_import_pe(
         source.len() as u64,
     )
     .map_err(|_| io::Error::other("R234_IMPORT_DESCRIPTOR_REJECTED"))?;
-    let expected_module = match service {
-        FixedImport::Win32ProcessId(_) => "KERNEL32.DLL",
-        FixedImport::OriginalSub
-        | FixedImport::OriginalOrdinal77
-        | FixedImport::NamedPidAdapter => "NEPTUNE_HOST.DLL",
+    let expected_module = match kind {
+        SyntheticImportKind::Win32ProcessId(_) => "KERNEL32.DLL",
+        _ => "NEPTUNE_HOST.DLL",
     };
     if imports.len() != 1 || imports[0] != expected_module {
         return Err(io::Error::other("R250_IMPORT_NAME_REJECTED"));
     }
-    // Verify actual import thunk metadata before any code is made executable.
+    // Scan actual bounded name/ordinal thunk metadata for EVERY variant.
     let symbols = crate::import_scan::scan_import_symbols(
         &mut std::io::Cursor::new(source),
         source.len() as u64,
     )
     .map_err(|_| io::Error::other("R250_IMPORT_SYMBOL_SCAN_REJECTED"))?;
-    let (named, ordinal) = match service {
-        FixedImport::OriginalOrdinal77 => (0, 1),
-        FixedImport::OriginalSub
-        | FixedImport::NamedPidAdapter
-        | FixedImport::Win32ProcessId(_) => (1, 0),
+    let expected_counts = match kind {
+        SyntheticImportKind::Named
+        | SyntheticImportKind::NamedPidAdapter
+        | SyntheticImportKind::Win32ProcessId(_) => (1, 1, 0),
+        SyntheticImportKind::Ordinal => (1, 0, 1),
+        SyntheticImportKind::Dual => (1, 1, 1),
     };
-    if symbols.modules != 1 || symbols.named != named || symbols.ordinal != ordinal {
+    if (symbols.modules, symbols.named, symbols.ordinal) != expected_counts {
         return Err(io::Error::other("R250_IMPORT_SYMBOL_COUNT_MISMATCH"));
     }
     let mapped = crate::image_map::map_synthetic(source, info.image_base)
         .map_err(|_| io::Error::other("R234_IMAGE_MAPPING_REJECTED"))?;
-    let original_thunk = match service {
-        FixedImport::OriginalOrdinal77 => R249_ORDINAL_77,
-        FixedImport::OriginalSub
-        | FixedImport::NamedPidAdapter
-        | FixedImport::Win32ProcessId(_) => 0x20d0,
+    let source_slots = match kind {
+        SyntheticImportKind::Named | SyntheticImportKind::NamedPidAdapter => [0x20d0_u64, 0],
+        SyntheticImportKind::Ordinal => [R249_ORDINAL_77, 0],
+        SyntheticImportKind::Dual => [0x20d0, R249_ORDINAL_77],
+        SyntheticImportKind::Win32ProcessId(_) => [0x20d0, 0],
     };
+    let mut source_iat = [0u8; 16];
+    source_iat[..8].copy_from_slice(&source_slots[0].to_le_bytes());
+    source_iat[8..].copy_from_slice(&source_slots[1].to_le_bytes());
     if mapped.dir64_fixups != 0
-        || mapped.bytes.get(0x1000..0x1000 + IMPORT_CALL_CODE.len())
-            != Some(IMPORT_CALL_CODE.as_slice())
-        || mapped.bytes.get(0x2000..0x2008) != Some(original_thunk.to_le_bytes().as_slice())
+        || mapped.bytes.get(0x1000..0x1000 + call_code.len()) != Some(call_code)
+        || mapped.bytes.get(0x2000..0x2010) != Some(source_iat.as_slice())
     {
-        return Err(io::Error::other("R234_MAPPED_CODE_OR_IAT_MISMATCH"));
+        return Err(io::Error::other("R250_MAPPED_CODE_OR_IAT_MISMATCH"));
     }
+    // Fail before allocation unless every required exact host service exists.
+    let host_pointers = fixed_service_table(kind, [true, true])?;
+    let bound_slots = if kind == SyntheticImportKind::Dual {
+        2
+    } else {
+        1
+    };
 
     // Adjacent private pages preserve the RVA delta from 0x1000 to 0x2000.
     // Only code becomes RX. The IAT page remains RW and is never executable.
@@ -531,21 +600,25 @@ fn run_fixed_synthetic_import_pe(
     if before != PAGE_READWRITE {
         return Err(io::Error::other("R234_CODE_NOT_INITIAL_RW"));
     }
-    // SAFETY: first page is RW and large enough for this fixed 21-byte caller.
-    unsafe { ptr::copy_nonoverlapping(IMPORT_CALL_CODE.as_ptr(), code, IMPORT_CALL_CODE.len()) };
-    let host_pointer = match service {
-        FixedImport::OriginalOrdinal77 => original_host_ordinal77 as *const () as usize,
-        FixedImport::OriginalSub => original_host_sub_u32 as *const () as usize,
-        FixedImport::NamedPidAdapter => original_host_pid_u32 as *const () as usize,
-        FixedImport::Win32ProcessId(pointer) => pointer,
-    };
-    // SAFETY: the second page is owned, committed RW, and usize is 8 bytes on Win64.
-    unsafe { ptr::write(data.cast::<usize>(), host_pointer) };
-    let bound_iat_nonzero = host_pointer != 0
-        // SAFETY: this reads the initialized, owner-controlled IAT slot.
-        && unsafe { ptr::read(data.cast::<usize>()) } == host_pointer;
+    // SAFETY: first page is RW and large enough for the exact fixed caller.
+    unsafe { ptr::copy_nonoverlapping(call_code.as_ptr(), code, call_code.len()) };
+    // The provider set was resolved in full BEFORE VirtualAlloc. Bind one or
+    // two contiguous private slots; missing or altered slots reject the call.
+    for (slot, pointer) in host_pointers[..bound_slots].iter().copied().enumerate() {
+        // SAFETY: second page is private RW; two aligned usize slots fit.
+        unsafe { ptr::write(data.cast::<usize>().add(slot), pointer) };
+    }
+    let bound_iat_nonzero = host_pointers[..bound_slots]
+        .iter()
+        .copied()
+        .enumerate()
+        .all(|(slot, pointer)| {
+            pointer != 0
+                    // SAFETY: only initialized slots in the owned second page.
+                    && unsafe { ptr::read(data.cast::<usize>().add(slot)) } == pointer
+        });
     if !bound_iat_nonzero {
-        return Err(io::Error::other("R234_IAT_BINDING_DRIFT"));
+        return Err(io::Error::other("R250_IAT_BINDING_DRIFT"));
     }
 
     let mut prior = 0;
@@ -579,30 +652,29 @@ fn run_fixed_synthetic_import_pe(
         return Err(io::Error::other("R234_IAT_PAGE_NOT_PRIVATE_RW"));
     }
     // SAFETY: synchronize freshly copied, fixed instructions before call.
-    if unsafe { FlushInstructionCache(GetCurrentProcess(), code.cast(), IMPORT_CALL_CODE.len()) }
-        == 0
-    {
+    if unsafe { FlushInstructionCache(GetCurrentProcess(), code.cast(), call_code.len()) } == 0 {
         return Err(io::Error::last_os_error());
     }
 
-    // R249: the fixed caller is non-leaf. Its SUB RSP,40 ends at offset 14;
-    // a Win64 stack walk must not mistake this frame for an unframed leaf.
-    // Metadata lives in the already-owned second RW page, not in source PE.
+    // R249/R250: non-leaf callers need their *exact* stack allocation metadata.
+    // The R250 prolog allocates 56 bytes; the R234 prolog allocates 40 bytes.
+    // Metadata is stored only in the owned RW data page, never in source PE.
     // SAFETY: data page is private, RW and at least 0x108 bytes long.
     unsafe {
-        ptr::copy_nonoverlapping(
-            IMPORT_CALL_UNWIND.as_ptr(),
-            data.add(0x100),
-            IMPORT_CALL_UNWIND.len(),
-        );
+        ptr::copy_nonoverlapping(unwind_code.as_ptr(), data.add(0x100), unwind_code.len());
     }
     let mut function = Box::new(RuntimeFunction {
         begin_address: 0,
-        end_address: IMPORT_CALL_CODE.len() as u32,
+        end_address: call_code.len() as u32,
         unwind_data: 0x1100,
     });
     let table = function.as_mut() as *mut RuntimeFunction;
-    let pc = code as u64 + 14; // CALL RAX instruction, after SUB RSP,40
+    let pc = code as u64
+        + if kind == SyntheticImportKind::Dual {
+            44
+        } else {
+            14
+        };
     let mut lookup_base = 0u64;
     // SAFETY: query only a known address within our own RX page.
     if !unsafe { RtlLookupFunctionEntry(pc, &mut lookup_base, ptr::null_mut()) }.is_null() {
@@ -653,9 +725,7 @@ fn run_fixed_synthetic_import_pe(
     // Once unregistered, the table and both code/data pages may be released.
     drop(function);
     owned.release()?;
-    if matches!(service, FixedImport::NamedPidAdapter)
-        && (value == 0 || value != std::process::id())
-    {
+    if kind == SyntheticImportKind::NamedPidAdapter && (value == 0 || value != std::process::id()) {
         return Err(io::Error::other("R250_GUEST_PID_HOST_ORACLE_MISMATCH"));
     }
     Ok(SyntheticImportObservation {
@@ -673,6 +743,23 @@ fn run_fixed_synthetic_import_pe(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn r250_missing_provider_rejects_before_private_iat_allocation() {
+        for available in [[false, false], [false, true], [true, false]] {
+            let failure = fixed_service_table(SyntheticImportKind::Dual, available)
+                .expect_err("R250 partial service set must reject before allocation");
+            assert_eq!(failure.to_string(), "R250_ATOMIC_SERVICE_TABLE_INCOMPLETE");
+        }
+        let bound = fixed_service_table(SyntheticImportKind::Dual, [true, true])
+            .expect("R250 both original owned callbacks registered");
+        assert_ne!(bound[0], 0);
+        assert_ne!(bound[1], 0);
+        assert_ne!(bound[0], bound[1]);
+        assert_eq!(DUAL_IMPORT_CALL_CODE.len(), 55);
+        assert_eq!(DUAL_IMPORT_UNWIND, [1, 4, 1, 0, 4, 0x62, 0, 0]);
+        println!("R250_PROVIDER_ATOMIC_ADMISSION_PASS absent_sets=3 complete_sets=1");
+    }
 
     #[test]
     fn one_opcode_mutant_reaches_first_difference_not_same_answer() {
