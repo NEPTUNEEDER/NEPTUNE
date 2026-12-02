@@ -8,6 +8,7 @@ pub mod import_scan;
 pub mod native_entry;
 pub mod pe_directories;
 pub mod reader;
+pub mod work_budget;
 
 use std::fmt;
 

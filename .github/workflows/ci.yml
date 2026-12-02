@@ -180,6 +180,28 @@ jobs:
           }
           $bridgeResults | ForEach-Object { Write-Output $_ }
           Write-Output 'R234_REAL_WIN64_SYNTHETIC_IMPORT_CI_PASS'
+      # R235: independent original host-work admission accounting only.
+      # This is not a GPU residency query, async worker or title renderer.
+      - name: R235 bounded host work budget differential
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $false
+          $budgetResults = @(& cargo.exe test --locked --offline --test work_budget -- --nocapture --test-threads=1)
+          if ($LASTEXITCODE -ne 0) { throw 'R235_BUDGET_DIFFERENTIAL_FAILED' }
+          foreach ($marker in @(
+              'R235_BACKPRESSURE_NEGATIVES_PASS bytes=10 slots=2',
+              'R235_FENCE_FIRST_DIFFERENCE_REJECTED',
+              'R235_SCALAR_QUEUE_ORACLE_PASS events=4096',
+              'R235_SERIAL_OWNERSHIP_PASS workers=4 calls=512',
+              'R235_UINT64_AND_CONFIGURATION_NEGATIVES_PASS'
+          )) {
+            if (($budgetResults -join "`n") -notlike ('*' + $marker + '*')) {
+              throw ('R235_REQUIRED_MARKER_MISSING ' + $marker)
+            }
+          }
+          $budgetResults | ForEach-Object { Write-Output $_ }
+          Write-Output 'R235_BOUNDED_WORK_BUDGET_CI_PASS'
       - name: Native executable positive and negative
         shell: pwsh
         run: |
