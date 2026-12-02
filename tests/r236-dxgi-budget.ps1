@@ -28,8 +28,23 @@ try {
         $cmd = 'call "' + $vcvars + '" >nul && cl.exe /nologo /W4 /WX /Od /MD /TC /GS ' +
             '/Fo:r236-probe.obj /Fe:r236-probe.exe "' + $source +
             '" /link /INCREMENTAL:NO dxgi.lib dxguid.lib'
-        & $env:ComSpec /d /c $cmd
-        Need ($LASTEXITCODE -eq 0) 'R236_NATIVE_MSVC_BUILD_FAILED'
+        # Redirect to owned files. A CI parent may capture stdout and hide
+        # all MSVC diagnostics when this script fails before returning.
+        # Stream the original compiler output on failure via stderr.
+        $compileStdout = Join-Path $scratch 'compile.stdout'
+        $compileStderr = Join-Path $scratch 'compile.stderr'
+        $PSNativeCommandUseErrorActionPreference = $false
+        & $env:ComSpec /d /c $cmd 1> $compileStdout 2> $compileStderr
+        $compileExit = $LASTEXITCODE
+        $compileOutput = @(Get-Content -LiteralPath $compileStdout -ErrorAction SilentlyContinue)
+        $compileErrors = @(Get-Content -LiteralPath $compileStderr -ErrorAction SilentlyContinue)
+        if ($compileExit -ne 0) {
+            foreach ($line in @($compileOutput) + @($compileErrors)) {
+                [Console]::Error.WriteLine([string]$line)
+            }
+            throw ('R236_NATIVE_MSVC_BUILD_FAILED exit=' + $compileExit)
+        }
+        $compileOutput | ForEach-Object { Write-Output $_ }
         $exe = Join-Path $scratch 'r236-probe.exe'
         Need (Test-Path -LiteralPath $exe -PathType Leaf) 'R236_NATIVE_EXE_MISSING'
         Write-Output ('R236_NATIVE_EXE_SHA256=' + (Get-FileHash -LiteralPath $exe -Algorithm SHA256).Hash)
