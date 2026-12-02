@@ -3,6 +3,25 @@
 Snapshot: 2026-12-02. Destination: NEPTUNEEDER/NEPTUNE. Default branch: main.
 Calendar deadline: UNKNOWN.
 
+R263 (2026-12-02) first unsupported game import host-name existence investigation:
+reused the bounded R253/R255 import contract to locate first noncandidate
+module 1 / thunk 0 in a public process/threads API-set on the owner's
+120181760-byte GAME (68 descriptors, 563 names, 24 ordinals, 584 unrecognized).
+Test-first native RED exit101 absent CLI, GREEN 3 original synthetic
+contract tests and 18/18 full import-contract regressions; one pinned,
+already-loaded kernel32 GetProcAddress checks name *presence only*.
+Owner read-only result R263_KERNEL32_NAME_PRESENT=1, R263_GUEST_BOUND=0,
+R263_GUEST_EXECUTED=0, R263_BOOT_GATE=BLOCKED; owner GAME/CLI hashes unchanged
+and guest admission exit2. No inferred Xbox ABI, API-set provider binding,
+guest import execution or game frame. Windows native CI source gate
+RED absent step -> GREEN eight fail-closed mutants plus preserved R260/R261
+regressions. Full Windows Rust/fmt/Clippy/build and exact GitHub PR/main CI
+must be checked separately after this documentation snapshot. Preserves
+R259 DXIL/R260 minidump/R261 GPU work and R50; source provenance release
+BLOCKED; gameplay/FPS/title soak NOT TESTED; completion ETA UNKNOWN.
+[R263 exact technical evidence](R263-HOST-EXPORT-NAME-PRESENCE.md).
+
+
 R260 (2026-12-02) original x64 MINIDUMP exception reader and native CLI: owner exact main checkout 81a49a0, RED E0432 unresolved minidump module / GREEN original 9 synthetic cases with eight negative controls, CLI synthetic roundtrip plus bad-magic rejection; original no-dependency Rust parser bounds 2 MiB and extracts AMD64 CONTEXT RIP, exception code/parameter, module base/RVA, PE timestamp and RSDS GUID+age, without reading PDB paths or claiming a call stack. Ten existing owner local dumps each verified with matching SHA256 before/after, 10/10 valid: seven RVA 0x27A95 age4 timestamp 6b0f2c15, two RVA 0x27BC5 age3 timestamp 6b0f2226, one RVA 0x4CF65 age1 timestamp 6b0f228b; all c0000409/data7. Identical hashed basename can conceal distinct PE/PDB revisions; NO source-level root cause established. R258 WER entries and dump inventory are different denominators. Native CI missing R260 step failed RED; required direct Windows test and seven negative PowerShell AST mutants GREEN. No title code, external source, private dumps or game binaries distributed. Game boot/release BLOCKED, gameplay/FPS/soak NOT TESTED, crash stack UNKNOWN, calendar ETA UNKNOWN. [R260 minidump evidence](R260-X64-MINIDUMP-EXCEPTION.md).
 R259 (2026-12-02) original bounded DXIL compute dispatch: Windows SDK DXC compiles a 256-word synthetic HLSL program to SM6.0 DXIL; physical owner RTX 4060 D3D12 device/root signature/UAV descriptor/compute PSO, 4 x 64 thread dispatch, UAV and COPY_SOURCE barriers, one command queue submission, fence value 1 and exact 256-word GPU readback oracle PASS. MSVC /W4 /WX, unsupported CLI and missing DXIL negatives, three fail-closed CI gate mutants PASS. PR #91 exact-head Actions 46896118416 and merged-main Actions 46896577979 both completed SUCCESS for publication-policy/windows-native; main commit d00af6b4edc6cf7c9f1721153270e740cecc2cfad6a569da9ae7c00a57958967. Title shader translation, draw, world rendering, FPS and gameplay NOT TESTED. Rights/provenance release BLOCKED; ETA UNKNOWN. [R259 evidence](R259-DXIL-COMPUTE-DISPATCH.md).
 

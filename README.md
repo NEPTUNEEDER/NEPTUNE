@@ -12,6 +12,21 @@ GPU translation or gameplay.
 
 **development workspace, not a playable release.**
 
+**R263 first-gap native host-name presence (2026-12-02, INTEGRATION):** the first
+unrecognized owner GAME load-time import is still module 1 / thunk 0 of
+a public process/threads API-set. The new bounded, redacted, read-only
+`neptune-pe probe-first-gap-host` reused R253/R255's validated PE parser
+and R249's owned already-loaded kernel32 pin: the matching ASCII export
+name is **present** in the host's kernel32 export table. No guest API-set
+mapping, ABI signature, return semantics or title-service binding was
+proved. TDD RED exit 101 / GREEN 3/3 native synthetic tests; 8/8 Windows
+CI skip/throw/marker mutations rejected. Owner GAME and CLI hashes
+unchanged; GAME still rejects native guest admission with exit 2;
+**R263_GUEST_EXECUTED=0**, title boot BLOCKED, gameplay/FPS/soak NOT TESTED,
+production BLOCKED, completion ETA UNKNOWN.
+[Original R263 source and exact evidence](docs/R263-HOST-EXPORT-NAME-PRESENCE.md).
+
+
 R259 synthetic DXIL compute (2026-12-02, INVESTIGATION): original CC0-1.0 HLSL compiled with Windows SDK DXC, D3D12 compute root signature and PSO created, one 256-thread dispatch submitted to the owner RTX 4060, fence value 1 completed and all 256 readback words matched the scalar CPU oracle. Strict MSVC and negative controls PASS. Exact-source [PR CI 46896118416](https://github.com/NEPTUNEEDER/NEPTUNE/actions/runs/46896118416) and [post-main CI 46896577979](https://github.com/NEPTUNEEDER/NEPTUNE/actions/runs/46896577979) both passed hosted compile/selftest and repository gates. This standalone fixture does not translate title shaders, draw a frame, or demonstrate gameplay/FPS. [R259 evidence](docs/R259-DXIL-COMPUTE-DISPATCH.md).
 
 **R259 native API-set PID/TID execution (2026-12-02, EXPERIMENTAL):** extended the existing R251 exact synthetic Win64 PE32+ two-import caller to one published `api-ms-win-core-processthreads-l1-1-0.dll` DWORD(void) pair, mapped to pinned already-loaded Windows kernel32 exports. Test-first native RED 0/2 -> GREEN 3/3; seven byte mutants, oversized-source refusal, 256 serial + 256 parallel private W^X/IAT/unwind lifetimes, and five CI fail-open mutants verified on owner Windows. The R222 native DLL/TLS and RTX 4060 R240 physical D3D12 fixture passed. The owner GAME was inspected read-only: 68 modules, 563 names, 24 ordinals, 2 PID/TID candidates, 1 other typed prototype, 560 unresolved names and 24 unresolved ordinals; the first gap remains module 1/thunk 0 (unsupported-name). Original input unchanged; `run-win32-apiset-two-verified` and `run-verified` refused GAME, exit 2; title guest executed 0. **Synthetic host ABI PASS; actual title boot BLOCKED; gameplay/FPS/long soak NOT TESTED; release BLOCKED; ETA UNKNOWN.** [R259 technical evidence](docs/R259-NATIVE-APISET-IAT.md).
