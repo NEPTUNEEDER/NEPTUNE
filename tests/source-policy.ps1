@@ -106,6 +106,51 @@ function Assert-NativeCi([string]$Workflow) {
         if (-not $step.Success -or $step.Value -cnotmatch $runPattern -or $step.Value -cnotmatch $commandPattern) {
             throw ('R235_NATIVE_STEP_COMMAND_MISPLACED ' + $gate.Name)
         }
+        # R242: parse the actual PowerShell run block, not YAML text. A required
+        # command being present does not imply it will execute before an exit.
+        $marker = "        run: |`n"
+        $markerAt = $step.Value.IndexOf($marker, [StringComparison]::Ordinal)
+        if ($markerAt -lt 0) { throw ('R242_NATIVE_RUN_BLOCK_MISSING ' + $gate.Name) }
+        $payload = $step.Value.Substring($markerAt + $marker.Length)
+        $body = [System.Collections.Generic.List[string]]::new()
+        foreach ($line in ($payload -split "`n")) {
+            if ($line.StartsWith('          ')) {
+                [void]$body.Add($line.Substring(10))
+            } elseif ([string]::IsNullOrWhiteSpace($line)) {
+                [void]$body.Add('')
+            } else {
+                break # A dedented YAML comment or next property ends the script.
+            }
+        }
+        $tokens = $null
+        $parseErrors = $null
+        $scriptAst = [System.Management.Automation.Language.Parser]::ParseInput(
+            ($body -join "`n"), [ref]$tokens, [ref]$parseErrors)
+        if (@($parseErrors).Count -ne 0) {
+            throw ('R242_NATIVE_RUN_SCRIPT_UNPARSEABLE ' + $gate.Name)
+        }
+        $transfers = @($scriptAst.FindAll({
+            param($node)
+            ($node -is [System.Management.Automation.Language.ExitStatementAst]) -or
+            ($node -is [System.Management.Automation.Language.ReturnStatementAst])
+        }, $true))
+        if ($transfers.Count -ne 0) {
+            throw ('R242_NATIVE_SCRIPT_EARLY_SUCCESS ' + $gate.Name +
+                   ' line=' + $transfers[0].Extent.StartLineNumber)
+        }
+        # R244: unlabeled break/continue outside an enclosing loop can end
+        # an entire pwsh script successfully while skipping mandatory tests.
+        # Reject these control-flow nodes in critical CI steps, including
+        # nested scriptblocks, rather than assuming a lexical command runs.
+        $r244Transfers = @($scriptAst.FindAll({
+            param($node)
+            ($node -is [System.Management.Automation.Language.BreakStatementAst]) -or
+            ($node -is [System.Management.Automation.Language.ContinueStatementAst])
+        }, $true))
+        if ($r244Transfers.Count -ne 0) {
+            throw ('R244_NATIVE_SCRIPT_EARLY_TRANSFER ' + $gate.Name +
+                   ' line=' + $r244Transfers[0].Extent.StartLineNumber)
+        }
     }
 }
 if ($SelfTest) {
@@ -304,6 +349,61 @@ if ($SelfTest) {
     try { Assert-NativeCi $skipped } catch { $caught = $true }
     if (-not $caught) { throw 'R240_SKIPPED_NATIVE_GATE_ACCEPTED' }
     Write-Output 'R240_NATIVE_CI_CONTRACT_NEGATIVES_PASS cases=4'
+    # R242 test-first: static native CI gates must reject PowerShell early success
+    # even when the required command remains as source text in its named step.
+    $r242Transfers = @(
+        @{ Name = 'before-exit'; Statement = '          exit 0'; After = $false }
+        @{ Name = 'nested-if'; Statement = '          if ($true) { exit 0 }'; After = $false }
+        @{ Name = 'semicolon-exit'; Statement = '          $null = 1; exit 0'; After = $false }
+        @{ Name = 'before-return'; Statement = '          return'; After = $false }
+        @{ Name = 'nested-return'; Statement = '          if ($true) { return }'; After = $false }
+        @{ Name = 'after-command'; Statement = '          exit 0'; After = $true }
+        @{ Name = 'masked-if'; Statement = '          if ($LASTEXITCODE -ne 0) { exit 0 }'; After = $true }
+    )
+    $r242Rejected = 0
+    foreach ($case in $r242Transfers) {
+        $replacement = if ($case.After) { $r236Command + [Environment]::NewLine + $case.Statement } else { $case.Statement + [Environment]::NewLine + $r236Command }
+        $mutant = $nativeFixture.Replace($r236Command, $replacement)
+        if ($mutant -ceq $nativeFixture) { throw 'R242_NATIVE_FIXTURE_NOT_MUTATED' }
+        $caught = $false
+        try { Assert-NativeCi $mutant } catch { $caught = $_.Exception.Message -like 'R242_NATIVE_SCRIPT_EARLY_SUCCESS *' }
+        if (-not $caught) { throw ('R242_NATIVE_CONTROL_TRANSFER_ACCEPTED case=' + $case.Name) }
+        $r242Rejected++
+    }
+    # Source strings containing exit/return are not PowerShell control transfers.
+    $r242Safe = $nativeFixture.Replace($r236Command, ('          Write-Output ''literal exit 0 and return''' + [Environment]::NewLine + $r236Command))
+    Assert-NativeCi $r242Safe
+    Write-Output ('R242_NATIVE_AST_CONTROL_TRANSFER_REJECTED cases=' + $r242Rejected + ' literal_control=1')
+    # R244: a bare break/continue can terminate pwsh -Command with exit 0
+    # before a required command executes. Both are AST control transfers.
+    $r244Cases = @(
+        @{ Name = 'before-break'; Statement = '          break'; After = $false }
+        @{ Name = 'before-continue'; Statement = '          continue'; After = $false }
+        @{ Name = 'nested-break'; Statement = '          if ($true) { break }'; After = $false }
+        @{ Name = 'nested-continue'; Statement = '          if ($true) { continue }'; After = $false }
+        @{ Name = 'after-break'; Statement = '          break'; After = $true }
+        @{ Name = 'after-continue'; Statement = '          continue'; After = $true }
+    )
+    $r244Rejected = 0
+    foreach ($case in $r244Cases) {
+        $replacement = if ($case.After) {
+            $r236Command + [Environment]::NewLine + $case.Statement
+        } else {
+            $case.Statement + [Environment]::NewLine + $r236Command
+        }
+        $mutant = $nativeFixture.Replace($r236Command, $replacement)
+        if ($mutant -ceq $nativeFixture) { throw 'R244_NATIVE_FIXTURE_NOT_MUTATED' }
+        $caught = $false
+        try { Assert-NativeCi $mutant } catch {
+            $caught = $_.Exception.Message -like 'R244_NATIVE_SCRIPT_EARLY_TRANSFER *'
+        }
+        if (-not $caught) { throw ('R244_NATIVE_CONTROL_TRANSFER_ACCEPTED case=' + $case.Name) }
+        $r244Rejected++
+    }
+    $r244Safe = $nativeFixture.Replace($r236Command, (
+        '          Write-Output ''literal break continue''' + [Environment]::NewLine + $r236Command))
+    Assert-NativeCi $r244Safe
+    Write-Output ('R244_NATIVE_BREAK_CONTINUE_REJECTED cases=' + $r244Rejected + ' literal_control=1')
     Write-Output 'R235_CI_BINDING_NEGATIVES_PASS cases=15'
     Write-Output 'R230_NATIVE_CI_CONTRACT_NEGATIVES_PASS cases=9'
     Write-Output 'R233_NATIVE_CI_CONTRACT_NEGATIVES_PASS cases=11'
