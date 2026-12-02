@@ -54,11 +54,23 @@ pub fn audit_import_contracts<R: Read + Seek>(
     reader: &mut R,
     file_size: u64,
 ) -> Result<ImportContractAudit, InspectError> {
+    Ok(audit_with_first_gap_name(reader, file_size)?.0)
+}
+
+// Capture the advisory host-name candidate during the same complete scan that
+// classifies the first gap. The name is never returned to a public caller.
+fn audit_with_first_gap_name<R: Read + Seek>(
+    reader: &mut R,
+    file_size: u64,
+) -> Result<(ImportContractAudit, [u8; 256], usize, bool), InspectError> {
     let mut recognized_win32_u32_void = 0;
     let mut recognized_win32_bool_handle_bool = 0;
     let mut unresolved_named = 0;
     let mut unresolved_ordinal = 0;
     let mut first_gap = None;
+    let mut first_gap_name = [0u8; 256];
+    let mut first_gap_name_len = 0;
+    let mut reviewed_source_module = false;
 
     let symbols = scan_import_symbols_with(
         reader,
@@ -94,6 +106,15 @@ pub fn audit_import_contracts<R: Read + Seek>(
             if first_gap.is_none()
                 && let Some(reason) = gap_reason
             {
+                if let ImportIdentity::Name(export) = identity
+                    && (reviewed_id_module || process_threads_api_set)
+                {
+                    let bytes = export.as_bytes();
+                    // R246 bounds names to 255 ASCII bytes before visitation.
+                    first_gap_name[..bytes.len()].copy_from_slice(bytes);
+                    first_gap_name_len = bytes.len();
+                    reviewed_source_module = true;
+                }
                 first_gap = Some(FirstContractGap {
                     module_index,
                     thunk_index,
@@ -110,14 +131,19 @@ pub fn audit_import_contracts<R: Read + Seek>(
             + unresolved_ordinal,
         symbols.named + symbols.ordinal
     );
-    Ok(ImportContractAudit {
-        symbols,
-        recognized_win32_u32_void,
-        recognized_win32_bool_handle_bool,
-        unresolved_named,
-        unresolved_ordinal,
-        first_gap,
-    })
+    Ok((
+        ImportContractAudit {
+            symbols,
+            recognized_win32_u32_void,
+            recognized_win32_bool_handle_bool,
+            unresolved_named,
+            unresolved_ordinal,
+            first_gap,
+        },
+        first_gap_name,
+        first_gap_name_len,
+        reviewed_source_module,
+    ))
 }
 
 /// R263 owner-only advisory. The host may expose an export with this name,
@@ -137,35 +163,10 @@ pub fn probe_first_gap_host_presence<R: Read + Seek>(
     reader: &mut R,
     file_size: u64,
 ) -> Result<FirstGapHostPresence, InspectError> {
-    // No partial result can escape a malformed import table. Reuse the one
-    // validated parser; no second PE parser or guest code loader is created.
-    let contract = audit_import_contracts(reader, file_size)?;
-    let mut name = [0u8; 256];
-    let mut name_len = 0;
-    let mut reviewed_source_module = false;
-    let symbols = scan_import_symbols_with(
-        reader,
-        file_size,
-        |module_index, thunk_index, module, identity| {
-            if let (Some(gap), ImportIdentity::Name(export)) = (contract.first_gap, identity)
-                && gap.module_index == module_index
-                && gap.thunk_index == thunk_index
-                && (reviewed_u32_void_module(module)
-                    || module.eq_ignore_ascii_case("api-ms-win-core-processthreads-l1-1-2.dll"))
-            {
-                reviewed_source_module = true;
-                let bytes = export.as_bytes();
-                // The common R246 parser bounds symbol names to <= 255 ASCII.
-                name[..bytes.len()].copy_from_slice(bytes);
-                name_len = bytes.len();
-            }
-        },
-    )?;
-    if symbols != contract.symbols {
-        return Err(InspectError::Format(crate::PeError::Malformed(
-            "import counts changed during first-gap probe",
-        )));
-    }
+    // A complete validated parser pass supplies both gap and candidate name.
+    // A later malformed thunk still prevents any observation from escaping.
+    let (contract, name, name_len, reviewed_source_module) =
+        audit_with_first_gap_name(reader, file_size)?;
     let kernel32_name_present = if reviewed_source_module {
         crate::host_export::kernel32_export_name_present(&name[..name_len])
             .map_err(InspectError::Io)?
@@ -173,7 +174,7 @@ pub fn probe_first_gap_host_presence<R: Read + Seek>(
         false
     };
     Ok(FirstGapHostPresence {
-        symbols,
+        symbols: contract.symbols,
         first_gap: contract.first_gap,
         reviewed_source_module,
         kernel32_name_present,

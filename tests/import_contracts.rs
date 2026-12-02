@@ -112,6 +112,49 @@ fn r263_probe(source: &[u8]) -> (std::process::Output, TempInput) {
     (out, input)
 }
 
+// A symbol can change between complete scans without changing symbol counts.
+#[cfg(windows)]
+#[test]
+fn r265_first_gap_name_is_read_once() {
+    use std::io::{Cursor, Read, Seek, SeekFrom};
+
+    struct OneSymbolRead {
+        inner: Cursor<Vec<u8>>,
+        symbol_reads: usize,
+    }
+    impl Read for OneSymbolRead {
+        fn read(&mut self, out: &mut [u8]) -> std::io::Result<usize> {
+            if self.inner.position() == 0x302 {
+                self.symbol_reads += 1;
+                if self.symbol_reads > 1 {
+                    return Err(std::io::Error::other("R265_SECOND_SYMBOL_SCAN"));
+                }
+            }
+            self.inner.read(out)
+        }
+    }
+    impl Seek for OneSymbolRead {
+        fn seek(&mut self, position: SeekFrom) -> std::io::Result<u64> {
+            self.inner.seek(position)
+        }
+    }
+
+    let image = r263_fixture_public_unreviewed_export();
+    let mut reader = OneSymbolRead {
+        inner: Cursor::new(image.clone()),
+        symbol_reads: 0,
+    };
+    let observed =
+        neptune_pe::import_contract::probe_first_gap_host_presence(&mut reader, image.len() as u64)
+            .unwrap();
+    assert_eq!(reader.symbol_reads, 1);
+    assert_eq!(observed.first_gap.unwrap().module_index, 0);
+    assert!(observed.reviewed_source_module);
+    assert!(observed.kernel32_name_present);
+    assert_eq!(reader.inner.into_inner(), image);
+    println!("R265_SINGLE_SCAN_FIRST_GAP_PASS");
+}
+
 #[cfg(windows)]
 #[test]
 fn r263_public_kernel32_export_name_exists_but_guest_entry_is_blocked() {
