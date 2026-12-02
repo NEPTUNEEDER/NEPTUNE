@@ -3,6 +3,8 @@
 Snapshot: 2026-12-02. Destination: NEPTUNEEDER/NEPTUNE. Default branch: main.
 Calendar deadline: UNKNOWN.
 
+R265 (2026-12-02) closes a read-only x64 minidump validation gap: incomplete MINIDUMP_SYSTEM_INFO streams with 2 bytes previously passed the architecture probe and created a FaultReport. Native TDD RED exit101 reproduced the false acceptance. The minimum accepted SystemInfoStream extent now matches its 56-byte layout. Four short-size mutants (0, 1, 2, 55) reject; the exact 56-byte control accepts. Targeted minidump 4/4 PASS, including the native CLI exit2 and empty stdout rejection; owner Windows full Cargo suite exit 0. No dump or owner GAME mutated; this is not a crash-stack fix or gameplay compatibility proof. Current title boot BLOCKED, gameplay/FPS/soak NOT TESTED. [R265 evidence](R265-MINIDUMP-SYSTEM-INFO.md).
+
 R263 (2026-12-02) first unsupported game import host-name existence investigation:
 reused the bounded R253/R255 import contract to locate first noncandidate
 module 1 / thunk 0 in a public process/threads API-set on the owner's

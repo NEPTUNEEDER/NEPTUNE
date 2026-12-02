@@ -171,3 +171,50 @@ fn r260_cli_accepts_synthetic_and_fails_closed_on_mutations() {
     );
     println!("R260_MINIDUMP_CLI_BAD_MAGIC_REJECTED_PASS");
 }
+
+#[test]
+fn r265_system_info_rejects_truncated_records_before_fault_receipt() {
+    let good = fixture();
+    assert!(parse_fault(&good).is_ok(), "56-byte SYSTEM_INFO control");
+
+    let mut negatives = 0;
+    for short in [0_u32, 1, 2, 55] {
+        let mut bad = good.clone();
+        // Third stream descriptor is SystemInfoStream (kind=7).
+        put32(&mut bad, 32 + 2 * 12 + 4, short);
+        let error = parse_fault(&bad).expect_err("truncated SYSTEM_INFO must fail closed");
+        assert_eq!(
+            error.0, "system stream short",
+            "stream length {short} must reject before a fault receipt"
+        );
+        negatives += 1;
+    }
+    assert_eq!(negatives, 4);
+    println!("R265_MINIDUMP_SYSTEM_INFO_BOUNDS_PASS negatives=4 positive=1");
+}
+
+#[test]
+fn r265_cli_rejects_short_system_stream_without_success_witness() {
+    let stamp = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .expect("test clock")
+        .as_nanos();
+    let path = std::env::temp_dir().join(format!(
+        "neptune-r265-short-system-{}-{stamp}.dmp",
+        std::process::id()
+    ));
+    let _owned = OwnedSyntheticFile(path.clone());
+    let mut bad = fixture();
+    put32(&mut bad, 32 + 2 * 12 + 4, 2);
+    std::fs::write(&path, &bad).expect("write only original synthetic fixture");
+    let output = std::process::Command::new(env!("CARGO_BIN_EXE_neptune-pe"))
+        .arg("dump-fault")
+        .arg(&path)
+        .output()
+        .expect("run built CLI");
+    assert_eq!(output.status.code(), Some(2));
+    assert!(output.stdout.is_empty(), "no success witness on rejection");
+    assert!(String::from_utf8_lossy(&output.stderr).contains("R260_MINIDUMP_REJECTED"));
+    assert_eq!(std::fs::read(&path).expect("input preserved"), bad);
+    println!("R265_MINIDUMP_CLI_SHORT_SYSTEM_REJECTED_PASS");
+}
