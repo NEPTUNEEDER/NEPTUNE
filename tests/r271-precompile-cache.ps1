@@ -14,6 +14,20 @@ New-Item -ItemType Directory -Path $scratch -ErrorAction Stop | Out-Null
 try {
     $source = Join-Path $scratch 'source.hlsl'
     Copy-Item -LiteralPath $shader -Destination $source -ErrorAction Stop
+    # PowerShell 5.1 emits native stderr as ErrorRecords. Expected DXC
+    # failures must be observed, not promoted to terminating parent errors.
+    function Invoke-ExpectedFailure([string]$inputShader, [string]$cacheRoot) {
+        $previousAction = $ErrorActionPreference
+        try {
+            $ErrorActionPreference = 'Continue'
+            $recorded = @(& pwsh -NoProfile -NonInteractive -File $compiler -ShaderPath $inputShader -CacheRoot $cacheRoot 2>&1 |
+                ForEach-Object { $_.ToString() })
+            $exitCode = $LASTEXITCODE
+        } finally {
+            $ErrorActionPreference = $previousAction
+        }
+        return [pscustomobject]@{ Lines = $recorded; ExitCode = $exitCode }
+    }
     function Compile([string]$inputShader) {
         $lines = @(& pwsh -NoProfile -NonInteractive -File $compiler -ShaderPath $inputShader -CacheRoot $cache 2>&1 | ForEach-Object { $_.ToString() })
         if ($LASTEXITCODE -ne 0) { throw ('R271_PREWARM_COMMAND_FAILED ' + ($lines -join ' | ')) }
@@ -164,8 +178,9 @@ try {
     $invalid = Join-Path $scratch 'bad.hlsl'
     [IO.File]::WriteAllText($invalid, 'this cannot compile as HLSL', [Text.Encoding]::ASCII)
     $beforeCount = @(Get-ChildItem -LiteralPath $cache -Filter '*.dxil' -File).Count
-    $badLines = @(& pwsh -NoProfile -NonInteractive -File $compiler -ShaderPath $invalid -CacheRoot $cache 2>&1 | ForEach-Object { $_.ToString() })
-    $badCode = $LASTEXITCODE
+    $failure = Invoke-ExpectedFailure $invalid $cache
+    $badLines = $failure.Lines
+    $badCode = $failure.ExitCode
     if ($badCode -eq 0 -or
         ($badLines -join [Environment]::NewLine) -notmatch 'R271_DXC_COMPILE_FAILED' -or
         @(Get-ChildItem -LiteralPath $cache -Filter '*.dxil' -File).Count -ne $beforeCount) {
@@ -173,19 +188,22 @@ try {
     }
     $oversized = Join-Path $scratch 'oversized.hlsl'
     [IO.File]::WriteAllBytes($oversized, (New-Object byte[] (1048577)))
-    $badLines = @(& pwsh -NoProfile -NonInteractive -File $compiler -ShaderPath $oversized -CacheRoot $cache 2>&1 | ForEach-Object { $_.ToString() })
-    $badCode = $LASTEXITCODE
+    $failure = Invoke-ExpectedFailure $oversized $cache
+    $badLines = $failure.Lines
+    $badCode = $failure.ExitCode
     if ($badCode -eq 0 -or ($badLines -join [Environment]::NewLine) -notmatch 'R271_SOURCE_SIZE_REJECTED') {
         throw 'R271_OVERSIZED_SHADER_ACCEPTED'
     }
     $missing = Join-Path $scratch 'absent.hlsl'
-    $badLines = @(& pwsh -NoProfile -NonInteractive -File $compiler -ShaderPath $missing -CacheRoot $cache 2>&1 | ForEach-Object { $_.ToString() })
-    $badCode = $LASTEXITCODE
+    $failure = Invoke-ExpectedFailure $missing $cache
+    $badLines = $failure.Lines
+    $badCode = $failure.ExitCode
     if ($badCode -eq 0 -or ($badLines -join [Environment]::NewLine) -notmatch 'R271_SOURCE_NOT_FOUND') {
         throw 'R271_MISSING_SOURCE_ACCEPTED'
     }
-    $badLines = @(& pwsh -NoProfile -NonInteractive -File $compiler -ShaderPath $source -CacheRoot $root 2>&1 | ForEach-Object { $_.ToString() })
-    $badCode = $LASTEXITCODE
+    $failure = Invoke-ExpectedFailure $source $root
+    $badLines = $failure.Lines
+    $badCode = $failure.ExitCode
     if ($badCode -eq 0 -or ($badLines -join [Environment]::NewLine) -notmatch 'R271_CACHE_OUTSIDE_TEMP_REJECTED') {
         throw 'R271_OUTSIDE_TEMP_WRITES_ACCEPTED'
     }
@@ -203,9 +221,9 @@ try {
         [IO.File]::ReadAllText($shader))
     foreach ($blockedSource in @($wrapper, $withMacro)) {
         $countBefore = @(Get-ChildItem -LiteralPath $cache -Filter '*.dxil' -File).Count
-        $lines = @(& pwsh -NoProfile -NonInteractive -File $compiler -ShaderPath $blockedSource -CacheRoot $cache 2>&1 |
-            ForEach-Object { $_.ToString() })
-        $status = $LASTEXITCODE
+        $failure = Invoke-ExpectedFailure $blockedSource $cache
+        $lines = $failure.Lines
+        $status = $failure.ExitCode
         if ($status -eq 0 -or
             (-not (($lines -join [Environment]::NewLine).Contains('R272_UNTRACKED_PREPROCESSOR_REJECTED'))) -or
             @(Get-ChildItem -LiteralPath $cache -Filter '*.dxil' -File).Count -ne $countBefore) {
