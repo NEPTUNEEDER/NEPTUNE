@@ -3,6 +3,18 @@
 Snapshot: 2026-12-03. Destination: NEPTUNEEDER/NEPTUNE. Default branch: main.
 Calendar deadline: UNKNOWN. No gameplay ETA is supported by current evidence.
 
+R283 (2026-12-03) exact-main native and GPU owner replay:
+main ef2c919 already includes R272/R279/R280 cache integrity,
+R275/R277 CI event guards and R280 public CreateThread prototype.
+Native Rust 230 PASS / 0 FAIL / 5 ignored, fmt, Clippy, build,
+source-policy, original cache mutations and RTX 4060 256/256
+real D3D12 synthetic compute PASS. GAME read-only first gap
+module1/thunk1; guest binding/execution 0, run-verified exit2;
+boot BLOCKED, gameplay/FPS/soak NOT TESTED. Old PR #137
+is behind main in four test files and would reduce coverage.
+Do not squash it onto the newer protected main. ETA UNKNOWN.
+[Exact stdout digests and rollback](R283-EXACT-MAIN-OWNER-VERIFICATION.md).
+
 R282 (2026-12-03): incorporate concurrently updated main
 654631d into existing R281 integration 56e89ab. Main adds
 R280 public Win64 CreateThread prototype metadata, no

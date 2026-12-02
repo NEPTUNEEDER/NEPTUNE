@@ -1,6 +1,23 @@
 NEPTUNE TASK LEDGER
 ===================
 
+Revision R283 — current main owner native evidence
+Date: 2026-12-03 Asia/Bangkok
+Exact main: ef2c9198a87bf3738c3389ad3f6a95790e150acff561e26a3985fd8fd6b29cda
+230 Rust PASS / 0 FAIL / 5 ignored on clean native Windows
+Rustfmt / strict Clippy / offline build PASS
+R272/R279/R280 DXIL cache and R275/R277 CI negative guards PASS
+RTX 4060 D3D12 physical oracle 256/256 PASS
+Old PR #137 lacks newer assertions in four main test files
+Owner GAME read-only first gap module1/thunk1, 4/587 host candidates
+Guest bound/executed 0, run-verified exit2, GAME SHA unchanged
+Boot BLOCKED, gameplay/FPS/soak NOT TESTED
+Raw owner evidence %TEMP%\NEPTUNE-R283-EXACT-MAIN-VALIDATION
+Evidence docs/R283-EXACT-MAIN-OWNER-VERIFICATION.md
+Completion ETA UNKNOWN
+
+----------------------------------------
+
 Revision R282 — reconcile current default main
 Date: 2026-12-03 Asia/Bangkok
 Our previous branch 56e89ab
