@@ -1,0 +1,105 @@
+NEPTUNE TASK LEDGER
+===================
+
+Revision ID: R259-DXIL-COMPUTE-DISPATCH
+Classification: INVESTIGATION
+Status: PASS for bounded owner RTX 4060 synthetic DXIL compute dispatch and exact readback only.
+Base Git Commit: 36a26479529cd50c7aa0c8b67611ea5d83748a33cc7651a9fb285d91b131c849
+Verified Source Commit: b4a2f5c3a993900c05a5915bee71dfb0797e6bbd259e27119c93cf9f910f231f
+Verified Source Tree: a3efb06809c5ac7428fc5d7845076334d98ade7d645327cf9bbdb7b27140a87b
+Git Object Format: SHA-256
+
+Source Changes:
+- Original CC0-1.0 HLSL scalar oracle, compiled with Windows SDK DXC to SM6.0 DXIL.
+- Original CC0-1.0 C++17 D3D12 device, UAV/root signature, compute PSO,
+  four groups of 64 threads, one queue submission, bounded fence and full
+  256-word readback comparison. Submitted owners are never released on an
+  uncertain fence; process exits instead.
+- Owned PowerShell MSVC/DXC harness with unsupported-argument and missing-DXIL
+  negatives; source-policy three fail-closed CI mutants and hosted selftest.
+
+Files Modified:
+- tests/r259-dxil-compute.hlsl
+- tests/r259-dxil-compute.cpp
+- tests/r259-dxil-compute.ps1
+- tests/source-policy.ps1
+- .github/workflows/ci.yml
+- README.md
+- docs/ENGINEERING-TIMELINE.md
+- docs/R259-DXIL-COMPUTE-DISPATCH.md
+- TASK-LEDGER.TXT
+
+Source SHA-256:
+- C++: 67427586CD6E3280ABE0BC5D09272BA1C1673FCDDB95BD8F78BF9E9C6A88C4E1
+- HLSL: CF6A9D8C12A7A5FA46D08004227FA9CE2F021CDBD04C5F5B2D696A352CB42422
+- PowerShell: 1E78CCAFD5A84C2F5F1DB99CB52D14C87A8C5D9E8F898B72D294D290F2058D38
+
+Build Configuration:
+- Windows NT 10.0.26300.0; MSVC x64 C++17 /W4 /WX /EHsc.
+- Windows SDK 10.0.26100.0 x64 dxc.exe -T cs_6_0 -E main.
+- d3d12.lib dxgi.lib dxguid.lib; one 1024-byte UAV and one readback buffer.
+- DXIL input bound to 1 MiB, adapter scan bound to 64, fence wait bound to 10000 ms.
+
+Artifact SHA-256:
+- Final generated DXIL: 7A1F135C20FBFC157AD4B992825D10454F9D1AB0D1F0ECBC92B817454EABEDB5
+- Final owner physical-run scratch EXE:
+  E4E0351510C6961740E18A53732D388D9CCD618FB30631ADAEA85D779C2D2A8F
+- The owned scratch EXE and DXIL were deleted after verification.
+- Protected R50/NEPTUNE.exe after verification:
+  FC3C8F9BE91BC81140C60ED1023698FB21843947997DBD1E0471B86E3B119F0A
+- Protected GAME/GTA6.Xbox.v1.0.2.1/game_scarlett_master.exe after verification:
+  E95020B2FA4A721DB3DF59FDECF75621730AC559D8835252F6C3B658D5A08993
+
+Test Commands and Results:
+- pwsh -NoProfile -NonInteractive -File .\tests\r259-dxil-compute.ps1 -RepoRoot . -ProbeHardware: PASS exit 0.
+  R259_DXIL_COMPUTE_PSO_CREATED_PASS; R259_GPU_FENCE_COMPLETED_PASS value=1;
+  R259_GPU_DISPATCH_ORACLE_PASS words=256 bytes=1024; scratch cleaned.
+- pwsh -NoProfile -NonInteractive -File .\tests\source-policy.ps1 -SelfTest: PASS exit 0, R259 native CI contract negatives=3.
+- pwsh -NoProfile -NonInteractive -File .\tests\source-policy.ps1 -RepoRoot .: PASS exit 0, 122 tracked text files.
+- git diff --check: PASS exit 0 before documentation commit.
+- Hosted PR and post-main exact-source CI: NOT TESTED at this snapshot.
+
+Failed Tests and Expected RED:
+- Harness before C++ implementation: expected FAIL exit 1 R259_NATIVE_SOURCE_MISSING.
+- Policy before workflow addition: expected FAIL exit 1 R211_NATIVE_CI_INCOMPLETE for R259.
+- Initial harness implementation used unsupported New-Item -LiteralPath:
+  FAIL exit 1, corrected to -Path; rerun PASS.
+- No physical runtime failure remains in the verified candidate.
+
+Ignored Tests:
+- Rust test suite, title execution, long soak and cross-hardware R259 runs:
+  NOT TESTED in this scoped fixture checkpoint. Existing Rust code unchanged.
+
+Hardware and Driver:
+- NVIDIA GeForce RTX 4060, PCI 10DE:2882, NVIDIA 621.01, 8188 MiB reported total.
+- Host: Windows NT 10.0.26300.0, Rust 1.100.0 (Rust unused by this fixture).
+
+Benchmark Raw Data:
+- NOT APPLICABLE. This is a correctness fixture, not FPS, GPU-time or throughput measurement.
+
+Runtime Logs and Execution Receipts:
+- D:\Projects\NEPTUNE\investigation\R259-DXIL-COMPUTE-EVIDENCE-20261202\physical-final.txt
+  SHA-256 15D110924CBFA5513A3A6A3ED2E0A181521315561FC854DD0101563EEE4E9A01
+- D:\Projects\NEPTUNE\investigation\R259-DXIL-COMPUTE-EVIDENCE-20261202\source-policy-selftest.txt
+- D:\Projects\NEPTUNE\investigation\R259-DXIL-COMPUTE-EVIDENCE-20261202\source-policy-repo.txt
+- D:\Projects\NEPTUNE\investigation\R259-DXIL-COMPUTE-EVIDENCE-20261202\environment.json
+
+Known Limitations:
+- Standalone synthetic compute shader; no Xbox shader ISA lifting, actual title
+  graphics command mapping, game PSO, texture, draw, presentation or FPS.
+- No GPU timestamp query, VRAM pressure test, cross-hardware run or long soak.
+- Protected GAME was read-only hashed, not executed or modified.
+- Existing inherited repository GPL-3.0 components cannot be labeled CC0.
+  CC0-only publication/release remains BLOCKED on rights/provenance.
+
+Rollback Information:
+- Investigation base commit 36a26479529cd50c7aa0c8b67611ea5d83748a33cc7651a9fb285d91b131c849.
+- Preserve branch investigation/r259-dxil-compute-20261202 and reviewed revert
+  scoped R259 commits if integration is later reversed. Do not reset or delete
+  GAME, R50, logs, refs, reference repositories or raw receipts.
+
+Execution Receipts:
+- e8d492e original fixture source commit.
+- 889b08d source-bound native CI commit.
+- b4a2f5c original-source CC0 identification commit.
+- Documentation/ledger commit follows this immutable source verification.
