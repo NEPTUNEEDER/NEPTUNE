@@ -200,14 +200,24 @@ fn native_cli_reports_aggregate_only_and_rejects_corrupt_iat() {
 
 #[test]
 fn r253_first_hop_coverage_is_redacted_and_never_admits_guest_execution() {
-    use std::{fs, process::Command, time::{SystemTime, UNIX_EPOCH}};
-    let nonce = SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_nanos();
+    use std::{
+        fs,
+        process::Command,
+        time::{SystemTime, UNIX_EPOCH},
+    };
+    let nonce = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .unwrap()
+        .as_nanos();
     let path = std::env::temp_dir().join(format!(
-        "neptune-r253-first-hop-{}-{nonce}.exe", std::process::id()
+        "neptune-r253-first-hop-{}-{nonce}.exe",
+        std::process::id()
     ));
     struct Cleanup(std::path::PathBuf);
     impl Drop for Cleanup {
-        fn drop(&mut self) { let _ = fs::remove_file(&self.0); }
+        fn drop(&mut self) {
+            let _ = fs::remove_file(&self.0);
+        }
     }
     let _cleanup = Cleanup(path.clone());
     let mut original = fixture();
@@ -217,11 +227,16 @@ fn r253_first_hop_coverage_is_redacted_and_never_admits_guest_execution() {
 
     let cli = env!("CARGO_BIN_EXE_neptune-pe");
     let run = |path: &std::path::Path| {
-        Command::new(cli).arg("first-hop").arg(path).output().unwrap()
+        Command::new(cli)
+            .arg("first-hop")
+            .arg(path)
+            .output()
+            .unwrap()
     };
     let result = run(&path);
     assert_eq!(
-        result.status.code(), Some(0),
+        result.status.code(),
+        Some(0),
         "R253_FIRST_HOP_CLI_MISSING stderr={}",
         String::from_utf8_lossy(&result.stderr)
     );
@@ -235,10 +250,16 @@ fn r253_first_hop_coverage_is_redacted_and_never_admits_guest_execution() {
         "R253_TITLE_EXECUTED=0",
         "R253_BOOT_GATE=BLOCKED",
     ] {
-        assert!(report.lines().any(|line| line == witness), "missing {witness}: {report}");
+        assert!(
+            report.lines().any(|line| line == witness),
+            "missing {witness}: {report}"
+        );
     }
     for forbidden in ["KERNEL32", "USER32", "GetCurrentProcessId", "ExitProcess"] {
-        assert!(!report.contains(forbidden), "R253_PRIVATE_NAME_EXPOSED {forbidden}");
+        assert!(
+            !report.contains(forbidden),
+            "R253_PRIVATE_NAME_EXPOSED {forbidden}"
+        );
     }
     assert_eq!(fs::read(&path).unwrap(), original, "R253_SOURCE_MUTATED");
 
