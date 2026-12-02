@@ -33,7 +33,9 @@ Command:
 pwsh -NoProfile -NonInteractive -File .\tests\r236-dxgi-budget.ps1 -RepoRoot .
 ```
 
-Original source SHA-256 pinned by wrapper:
+Current source SHA-256 pinned by wrapper:
+`0994f03e98c7eff1e3e78ec5da1d33b3e1f99615753a7717c57816ce2b5e1f5f`.
+Earlier pre-C4127 source SHA-256:
 `8c64bc442354c235d313044294a8f495cb1398b9bbafe997c7746fccd91bb870`.
 
 Owner Windows run PID 15188, exit 0:
@@ -103,6 +105,54 @@ cargo test --locked --offline -- --test-threads=1
 cargo build --locked --offline
 pwsh -NoProfile -NonInteractive -File .\tests\r222-native-loader.ps1 -RepoRoot .
 ```
+
+## Hosted Windows MSVC first-difference (R236)
+
+GitHub Actions run
+https://github.com/NEPTUNEEDER/NEPTUNE/actions/runs/46838330918
+first reported `publication-policy=SUCCESS` and `windows-native=FAIL`
+at `R236 native DXGI SDK ABI compile-only`.
+The original CI parent captured the child PowerShell stdout, and the
+script threw `R236_NATIVE_MSVC_BUILD_FAILED` before returning buffered
+compiler output. This made the first hosted failure uninspectable.
+
+Commit `0b1b373` changed the wrapper to redirect MSVC stdout/stderr into
+uniquely owned scratch files and reproduce the exact tool diagnostics on
+stderr before failing. An owner Windows controlled negative set the
+temporary inherited `CL=/FI__R236_TEST_ONLY_MISSING_HEADER__.h` for
+one child process only. The compile failed with actual
+`fatal error C1083`, native build exit 2 and outer PowerShell exit 1;
+the scratch was removed. With CL restored, /W4 /WX owner compile-only
+recovered PASS. No user environment change persisted.
+
+Hosted run
+https://github.com/NEPTUNEEDER/NEPTUNE/actions/runs/46839011108
+then exposed the real **first difference**:
+
+```text
+tests/r236-dxgi-budget.c(26):
+error C2220: the following warning is treated as an error
+warning C4127: conditional expression is constant
+```
+
+R236's initial `if (sizeof(...) != 32 || offsetof(...) ...)` used only
+compile-time constant expressions. The owner's native MSVC accepted the
+test, while hosted Windows MSVC emitted C4127 under /W4 /WX.
+No DXGI calls or game binaries were involved in this failure.
+
+Commit `624126a` removed the C4127 source condition by loading the
+same `sizeof`, four `offsetof` values, and enum values into
+ordinary local arrays before validating the unchanged ABI invariants.
+It did **not** turn off /W4 or /WX, add a warning suppression, change
+the DXGI API usage, or lower native test requirements. The C source
+hash and the wrapper's exact SHA-256 pin were updated together.
+
+Owner Windows post-change verification: MSVC compile-only PASS,
+bad argument negative PASS, physical DXGI read-only query PASS,
+source-policy SelfTest with six R236 mutants PASS and RepoRoot check
+PASS. The hosted compiler-version regression is considered fixed
+only after a **fresh exact-head GitHub Actions run** completes.
+A local Windows PASS is not substitute evidence for that runner.
 
 ## R236 upstream CI-gate reconciliation
 
