@@ -1,7 +1,17 @@
 # NEPTUNE — Evidence-gated engineering timeline
 
-Snapshot: 2026-12-02. Destination: NEPTUNEEDER/NEPTUNE. Default branch: main.
+Snapshot: 2026-12-03. Destination: NEPTUNEEDER/NEPTUNE. Default branch: main.
 Calendar deadline: UNKNOWN. No gameplay ETA is supported by current evidence.
+
+R280 (2026-12-03) original cache size-header integrity differential.
+RED exit1 on a forged matching-digest DXBC container-size field.
+GREEN Windows synthetic cache PASS; source-policy SelfTest/RepoRoot
+PASS with new exact native CI witness and 13 R271 mutants. This
+covers only structural cache admission, not DXIL semantic validation.
+GitHub pull_request run 46935313320 passed both jobs on older 9a37c5c;
+the later PR HEAD requires its own CI run. GAME boot BLOCKED;
+gameplay/FPS/title long soak NOT TESTED. ETA UNKNOWN.
+[Source and rollback](R280-DXBC-CONTAINER-SIZE-CACHE.md).
 
 R279 (2026-12-03) restores original cache negative control from R274 to
 PR #137's newer CI-protected integration source without copying legacy

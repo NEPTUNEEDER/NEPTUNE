@@ -75,9 +75,18 @@ function Test-DxilCache([string]$Path, [string]$DigestPath) {
     if ($record -cnotmatch '^[0-9A-Fa-f]{64}$') { return $false }
     $stream = [IO.File]::OpenRead($Path)
     try {
-        $magic = [byte[]]::new(4)
-        if ($stream.Read($magic, 0, 4) -ne 4 -or
-            [Text.Encoding]::ASCII.GetString($magic) -cne 'DXBC') { return $false }
+        # DXBC container size is a 32-bit little-endian field at byte 24.
+        # An attacker can forge the adjacent .sha256 manifest and retain DXBC
+        # magic while corrupting this field. Reject before cache admission.
+        $header = [byte[]]::new(32)
+        if ($stream.Read($header, 0, $header.Length) -ne $header.Length -or
+            [Text.Encoding]::ASCII.GetString($header, 0, 4) -cne 'DXBC') { return $false }
+        $declaredSize = [BitConverter]::ToUInt32($header, 24)
+        $partCount = [BitConverter]::ToUInt32($header, 28)
+        if ($declaredSize -ne [uint32]$item.Length -or $partCount -eq 0 -or
+            $partCount -gt 128 -or (32 + [uint64]$partCount * 4) -gt [uint64]$item.Length) {
+            return $false
+        }
     } finally { $stream.Dispose() }
     return ((Get-FileHash -LiteralPath $Path -Algorithm SHA256).Hash -ceq $record.ToUpperInvariant())
 }

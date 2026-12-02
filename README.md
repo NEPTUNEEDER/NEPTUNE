@@ -12,6 +12,16 @@ GPU translation or gameplay.
 
 **development workspace, not a playable release.**
 
+**R280 DXBC container-size cache admission (2026-12-03, EXPERIMENTAL):**
+An original synthetic cache test forged the DXBC size header while keeping
+magic and a matching SHA-256 manifest. Before the fix it passed admission
+(RED exit 1, R280_DXBC_CONTAINER_SIZE_FORGED_ACCEPTED). The cache now
+checks declared byte size and bounded part table before reuse.
+Owner Windows cache GREEN, source-policy SelfTest and RepoRoot PASS,
+R271 native CI mutants 13 cases. Hosted exact-HEAD PR CI remains
+NOT TESTED until the new commit runs. No title shader, game execution,
+gameplay or FPS evidence. [R280 reproduction](docs/R280-DXBC-CONTAINER-SIZE-CACHE.md).
+
 **R279 forged-DXIL-cache CI gate (2026-12-03, INTEGRATION):**
 An invalid DXBC signature with a deliberately matching SHA-256 manifest
 must trigger a rebuild. The owner Windows synthetic test PASS on branch
