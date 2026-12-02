@@ -3,6 +3,19 @@
 Snapshot: 2026-12-03. Destination: NEPTUNEEDER/NEPTUNE. Default branch: main.
 Calendar deadline: UNKNOWN. No gameplay ETA is supported by current evidence.
 
+R285 (2026-12-03): duplicate and overlapping DXBC cache parts
+are no longer admitted using a matching forged digest. RED exit1,
+GREEN two negative cases exit0. Local CI source-policy RED before
+required marker was added, then SelfTest/RepoRoot PASS with 14
+native CI mutants. Hosted R285 exact-HEAD CI NOT TESTED at this
+checkpoint. Title boot BLOCKED; gameplay/FPS/soak NOT TESTED.
+[R285 evidence](R285-DXBC-OVERLAP.md).
+Owner physical R285 replay: native RTX 4060 D3D12 copy/fence/readback
+4 x 4096B PASS; DXIL 256-word GPU oracle and fence PASS. Authorized
+GAME CLI rejection exit2 with SHA unchanged. Raw private TEMP log
+SHA-256 recorded; actual title execution still BLOCKED.
+[Owner receipt](R285-OWNER-HARDWARE.md).
+
 R284 (2026-12-03) DXBC part header and payload bounds in original
 source-keyed shader cache. RED owner Windows synthetic malformed
 part-offset fixture exited1. GREEN 2/2 forged part-offset and
