@@ -176,3 +176,44 @@ fn r293_chronological_readout_wraparound_scalar_differential() {
     assert_eq!(ring.snapshot().unwrap().samples, FRAME_CAPACITY);
     println!("R293_FPSBOX_WRAP_SCALAR_PASS events={total} windows=7");
 }
+
+#[test]
+fn r295_exact_first_rollover_and_second_cycle_boundary() {
+    let mut ring = FrameRing::new();
+    let mut full = [0u32; FRAME_CAPACITY + 1];
+
+    // At the exact first full ring the oldest sample is still sample 1.
+    for i in 1..=FRAME_CAPACITY as u32 {
+        ring.record(i).unwrap();
+    }
+    full[FRAME_CAPACITY] = 0xdead_beef;
+    assert_eq!(ring.copy_recent_into(&mut full), FRAME_CAPACITY);
+    for (i, &value) in full[..FRAME_CAPACITY].iter().enumerate() {
+        assert_eq!(value, i as u32 + 1, "R295_FIRST_FULL_DIFFERENCE={i}");
+    }
+    assert_eq!(full[FRAME_CAPACITY], 0xdead_beef);
+
+    // The 4097th sample must evict exactly sample 1, not sample 2.
+    ring.record(FRAME_CAPACITY as u32 + 1).unwrap();
+    assert_eq!(ring.copy_recent_into(&mut full), FRAME_CAPACITY);
+    assert_eq!(full[0], 2);
+    assert_eq!(full[FRAME_CAPACITY - 1], 4097);
+    let mut newest = [0u32; 3];
+    assert_eq!(ring.copy_recent_into(&mut newest), 3);
+    assert_eq!(newest, [4095, 4096, 4097]);
+
+    // Crossing precisely the second cycle must not resurrect sample 1.
+    for i in 4098..=8192u32 {
+        ring.record(i).unwrap();
+    }
+    assert_eq!(ring.copy_recent_into(&mut full), FRAME_CAPACITY);
+    for (i, &value) in full[..FRAME_CAPACITY].iter().enumerate() {
+        assert_eq!(value, i as u32 + 4097, "R295_SECOND_FULL_DIFFERENCE={i}");
+    }
+    assert_eq!(full[FRAME_CAPACITY], 0xdead_beef);
+    ring.record(8193).unwrap();
+    assert_eq!(ring.copy_recent_into(&mut newest), 3);
+    assert_eq!(newest, [8191, 8192, 8193]);
+    assert_eq!(ring.snapshot().unwrap().samples, FRAME_CAPACITY);
+    println!("R295_EXACT_RING_BOUNDARIES_PASS at=4096,4097,8192,8193");
+}
