@@ -3,6 +3,18 @@
 Snapshot: 2026-12-02. Destination: NEPTUNEEDER/NEPTUNE. Default branch: main.
 Calendar deadline: UNKNOWN. No gameplay ETA is supported by current evidence.
 
+R271 (2026-12-02) exact-main hosted CI replay: after R269 squash
+merge afbc0dbe, no automated push workflow run was observed for that
+SHA. Exact PR-head CI and fresh owner Windows main tests passed, but
+they do not substitute for hosted checks on merged main. The existing
+CI workflow now adds workflow_dispatch while preserving unchanged
+push/pull_request triggers, both required jobs, source SHA identity
+and read-only token permissions. Source-policy rejects an omitted
+manual trigger (1 negative); RED repo exit1 then GREEN local selftest,
+source-policy, rustfmt, Clippy, full Rust tests and build. Manual
+dispatch must be verified after this change reaches default main.
+[R271 replay evidence](R271-EXACT-MAIN-CI-REPLAY.md).
+
 R269 (2026-12-02) exact-main native CI source integrity:
 Original main 7b7e384b, SHA-256 Git object format. R268 wildcard
 accepted invalid cases=100 as cases=10 on owner PowerShell.

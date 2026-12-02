@@ -36,6 +36,10 @@ function Assert-PlainText([byte[]]$Bytes, [string]$Path) {
 function Assert-NativeCi([string]$Workflow) {
     # Normalize CRLF before the line-anchored gate checks on Windows.
     $Workflow = $Workflow.Replace("`r`n", "`n")
+    # R271: keep one operator-triggered exact-main replay entry point.
+    if ([regex]::Matches($Workflow, '(?m)^  workflow_dispatch:$').Count -ne 1) {
+        throw 'R271_EXACT_MAIN_DISPATCH_REQUIRED'
+    }
     # R235: every mandatory command must belong to one enabled native job.
     if ([regex]::Matches($Workflow, '(?m)^  windows-native:$').Count -ne 1) {
         throw 'R235_NATIVE_JOB_DUPLICATED_OR_MISSING'
@@ -789,6 +793,7 @@ if ($SelfTest) {
     if (-not $caught) { throw 'R211_BINARY_MUTANT_ACCEPTED' }
     # R216: remove each material native gate and require fail-closed behavior.
     $nativeFixture = @(
+        '  workflow_dispatch:'
         '  windows-native:'
         '    needs: publication-policy'
         '    runs-on: windows-2022'
@@ -1055,6 +1060,14 @@ if ($SelfTest) {
         '          }'
     ) -join [Environment]::NewLine
     Assert-NativeCi $nativeFixture
+    # R271: an omitted manual trigger must fail before native gate acceptance.
+    $withoutDispatch = $nativeFixture.Replace('  workflow_dispatch:', '')
+    $caught = $false
+    try { Assert-NativeCi $withoutDispatch } catch {
+        $caught = $_.Exception.Message -ceq 'R271_EXACT_MAIN_DISPATCH_REQUIRED'
+    }
+    if (-not $caught) { throw 'R271_MANUAL_DISPATCH_FAIL_OPEN' }
+    Write-Output 'R271_MANUAL_DISPATCH_NEGATIVE_PASS cases=1'
     # R252 test-first: losing a mandatory R250 marker or its assertion must fail.
     $r252Mutations = @(
         '              ''R250_TWO_IMPORT_WIN64_ABI_PASS cases=6'','
