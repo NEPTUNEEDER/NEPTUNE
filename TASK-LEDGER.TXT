@@ -1,6 +1,29 @@
 NEPTUNE TASK LEDGER
 ===================
 
+Revision ID: R269-FIXED-PE-OWNED-THREAD-IAT
+Classification: EXPERIMENTAL CPU/ABI integration
+Baseline: 7b7e384b3bfddaebe5b760dd152b3c154ca04ed66a1804660c3bec8973d411bf
+Code commit: 67ec122; CI commit: 3b0f591
+Source: src/native_entry.rs, tests/owned_thread_import.rs
+CI: .github/workflows/ci.yml, tests/source-policy.ps1
+Native fixture: 0x600 bytes original PE32+, known code bytes and IAT
+Win64: 4 register args + 2 stack args, fixed provider, no raw guest pointers
+Owner Win32 CreateThread: 4/4 pass, 15/15 rejection, 32/32 lifetime
+Rust full suite: 218 passed / 0 failed / 5 ignored
+Build/fmt/Clippy: PASS; native source-policy: PASS
+R269 CI selftest: 8 gate mutations rejected; hosted CI pending
+Owner GAME: host API-set export present; guest ABI/bound/executed = 0
+run-verified exit 2; owner GAME hash unchanged
+Title boot/release: BLOCKED; gameplay/FPS/title long soak: NOT TESTED
+ETA: UNKNOWN; no GPU title or performance proof
+Reference: GPLv3 code inspected but not imported; diagnostics unsigned
+Evidence: docs/R269-OWNED-THREAD-IAT.md
+Rollback: targeted revert of R269 only; preserve R50/ref/dev/GAME/main
+Next: first public API-set parameter contract on bounded synthetic image
+
+----------------------------------------
+
 Revision ID: R267-EXACT-MAIN-HARDWARE-AND-TITLE-ADMISSION
 Classification: INTEGRATION evidence
 Base: 2033b24f6449b39a4c34a958ec1fafe0151739e24e7db52e000de6af2c7e3532
