@@ -3,6 +3,25 @@
 Snapshot: 2026-12-02. Destination: NEPTUNEEDER/NEPTUNE. Default branch: main.
 Calendar deadline: UNKNOWN. No gameplay ETA is supported by current evidence.
 
+R273 (2026-12-02) source-bound manual CI dispatch identity.
+R271 workflow_dispatch was merged as main fb2bf70dcf83 and manually
+triggered GitHub Actions run 46927167271 on that exact main SHA.
+publication-policy PASS; windows-native FAIL at tests/ci-identity.ps1
+R231_UNSUPPORTED_CI_EVENT immediately after R214 source identity PASS.
+The existing CI had no admission branch for a manual workflow event.
+Owner Windows test-first RED exit101 on test-only commit 105184f.
+Original production fix 9d71ffb accepts hosted workflow_dispatch only
+on valid refs/heads/<branch> with exact full/ref-name agreement and
+git check-ref-format validation. Preserves R214 SHA/rust/dirty checks,
+PR synthetic merge parents, original push event, and unknown-event
+fail-closed semantics. GREEN 4/4 focused tests, valid refs=2,
+bad refs=5, non-host=1, push regression=1. Full owner Windows
+Rustfmt/Clippy/offline tests/build and both source-policy modes PASS.
+Hosted CI on the new R273 source remains NOT TESTED until published.
+No game boot, rendering, FPS or title soak; all still BLOCKED or
+NOT TESTED; calendar ETA UNKNOWN.
+[R273 evidence and command reproductions](R273-MANUAL-DISPATCH-IDENTITY.md).
+
 R271 (2026-12-02) exact-main hosted CI replay: after R269 squash
 merge afbc0dbe, no automated push workflow run was observed for that
 SHA. Exact PR-head CI and fresh owner Windows main tests passed, but
@@ -11,8 +30,9 @@ CI workflow now adds workflow_dispatch while preserving unchanged
 push/pull_request triggers, both required jobs, source SHA identity
 and read-only token permissions. Source-policy rejects an omitted
 manual trigger (1 negative); RED repo exit1 then GREEN local selftest,
-source-policy, rustfmt, Clippy, full Rust tests and build. Manual
-dispatch must be verified after this change reaches default main.
+source-policy, rustfmt, Clippy, full Rust tests and build.
+The first exact-main manual dispatch did run but failed at the previously
+unsupported R231 CI identity event; see R273 above.
 [R271 replay evidence](R271-EXACT-MAIN-CI-REPLAY.md).
 
 R269 (2026-12-02) exact-main native CI source integrity:
