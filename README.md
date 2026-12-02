@@ -25,6 +25,17 @@ Post-merge main CI run 46954361441 publication-policy and
 windows-native: SUCCESS. [R288 evidence](docs/R288-OWNER-PHYSICAL-GPU-SOAK.md).
 Title entry BLOCKED; gameplay/FPS/title soak NOT TESTED.
 
+**R289 native CLI digest admission (2026-12-03, EXPERIMENTAL):**
+Original Windows `tools/title-preflight.ps1` previously reported the
+native executable's SHA-256 only after its successful run. It now accepts
+`-ExpectedCliSha256` and rejects mismatches before the CLI runs; a second
+hash check rejects changes before the success receipt.
+Test-first RED exit101, GREEN 7/7 title-preflight cases; owner Windows
+full Rust suite, strict Clippy, format and source-policy passed.
+No arbitrary GAME execution or guest service binding is added.
+[Reproduction and limitations](docs/R289-NATIVE-CLI-DIGEST-GATE.md).
+Hosted exact-head R289 CI remains NOT TESTED until the PR run.
+
 **R288 isolated binary provenance and GAME admission (2026-12-03, INVESTIGATION):**
 A previously reused R287 target EXE did not match the recorded SHA-256.
 A new build from clean exact source `0dc015fd` in a separate Cargo target

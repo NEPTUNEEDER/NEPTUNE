@@ -13,6 +13,15 @@ This is NOT frame time, GPU-residency stability or gameplay soak.
 Game file SHA256 unchanged; no title code executed.
 [R288 receipt](R288-OWNER-PHYSICAL-GPU-SOAK.md).
 
+R289 (2026-12-03): original owner native CLI digest precondition.
+The title preflight previously checked game input hash but only printed
+the executable hash after success. R289 accepts ExpectedCliSha256,
+rejects mismatch before CLI use and detects hash drift before success.
+RED exit101 for absent digest gate; GREEN 7/7 title preflight tests.
+Owner full Rust suite, Clippy, fmt and source-policy PASS; hosted
+exact-head PR CI pending. Title execution BLOCKED.
+[Evidence](R289-NATIVE-CLI-DIGEST-GATE.md).
+
 R288 (2026-12-03): owner Windows isolated rebuild and GAME admission.
 Old R287 output artifact SHA disagreed with recorded prior SHA; provenance
 guard stopped before title inspection. Clean R287 source was rebuilt into

@@ -133,3 +133,85 @@ fn preflight_rejects_foreign_worktree_execution() {
     );
     println!("R275_TITLE_PREFLIGHT_FOREIGN_CWD_REJECTED");
 }
+
+#[test]
+fn preflight_rejects_mismatched_native_cli_sha256() {
+    // The executable identity must be checked before any title inspection.
+    let root = source_root();
+    let cli = env!("CARGO_BIN_EXE_neptune-pe");
+    let output = Command::new("pwsh")
+        .arg("-NoProfile")
+        .arg("-NonInteractive")
+        .arg("-File")
+        .arg(root.join("tools/title-preflight.ps1"))
+        .arg("-RepoRoot")
+        .arg(&root)
+        .arg("-TargetFile")
+        .arg(cli)
+        .arg("-CliPath")
+        .arg(cli)
+        .arg("-ExpectedCliSha256")
+        .arg("0000000000000000000000000000000000000000000000000000000000000000")
+        .output()
+        .expect("PowerShell 7 must launch on the Windows test host");
+    assert!(
+        !output.status.success(),
+        "mismatched CLI digest must fail closed"
+    );
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(
+        stderr.contains("R289_EXPECTED_CLI_SHA256_MISMATCH"),
+        "expected specific digest gate, observed: {stderr}"
+    );
+    assert!(
+        !String::from_utf8_lossy(&output.stdout).contains("R243_PREFLIGHT_PASS"),
+        "a rejected executable must not receive a success witness"
+    );
+}
+
+#[test]
+fn preflight_accepts_exact_native_cli_sha256() {
+    // Positive oracle uses the owner's built binary rather than a fixed build hash.
+    let root = source_root();
+    let cli = env!("CARGO_BIN_EXE_neptune-pe");
+    let quoted_cli = cli.replace(char::from(39), "''");
+    let hash = Command::new("pwsh")
+        .args(["-NoProfile", "-NonInteractive", "-Command"])
+        .arg(format!(
+            "(Get-FileHash -LiteralPath '{quoted_cli}' -Algorithm SHA256).Hash"
+        ))
+        .output()
+        .expect("PowerShell must compute the native CLI hash");
+    assert_eq!(hash.status.code(), Some(0));
+    let expected = String::from_utf8(hash.stdout).expect("ASCII SHA-256");
+    let expected = expected.trim();
+    assert_eq!(expected.len(), 64);
+    let result = Command::new("pwsh")
+        .arg("-NoProfile")
+        .arg("-NonInteractive")
+        .arg("-File")
+        .arg(root.join("tools/title-preflight.ps1"))
+        .arg("-RepoRoot")
+        .arg(&root)
+        .arg("-TargetFile")
+        .arg(cli)
+        .arg("-CliPath")
+        .arg(cli)
+        .arg("-ExpectedCliSha256")
+        .arg(expected)
+        .output()
+        .expect("PowerShell 7 must launch");
+    assert_eq!(
+        result.status.code(),
+        Some(0),
+        "stderr={}",
+        String::from_utf8_lossy(&result.stderr)
+    );
+    let stdout = String::from_utf8_lossy(&result.stdout);
+    assert!(stdout.lines().any(|x| x == "R243_PREFLIGHT_PASS"));
+    assert!(
+        stdout
+            .lines()
+            .any(|x| x == format!("R243_CLI_SHA256={expected}"))
+    );
+}
