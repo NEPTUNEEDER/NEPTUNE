@@ -12,6 +12,17 @@ GPU translation or gameplay.
 
 **development workspace, not a playable release.**
 
+**R283 current-main owner verification (2026-12-03, INTEGRATION):**
+Exact `main@ef2c919` passed owner-local Windows Rust 230/230 with
+0 failures and 5 ignored, rustfmt, strict Clippy, offline build,
+R272/R279/R280 DXIL cache negatives, source-policy and RTX 4060
+physical D3D12 scalar readback 256/256. Rechecked old PR #137:
+production runtime, shader compiler and CI source already exist on
+main; squashing the stale PR would discard stronger test assertions.
+Owner GAME first uncovered module1/thunk1, guest bound/executed 0,
+run-verified exit2. Boot BLOCKED; gameplay/FPS/title soak NOT TESTED.
+[Raw native witness hashes and rollback](docs/R283-EXACT-MAIN-OWNER-VERIFICATION.md).
+
 **R282 current-main combined native verification (2026-12-03):**
 Two-parent commit `b40e32d` merged current main `654631d`
 with our R281 branch. R280 exact public CreateThread import
