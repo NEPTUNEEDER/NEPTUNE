@@ -90,3 +90,51 @@ These local event simulations do not count as hosted workflow_dispatch.
 Rollback: revert the R272 source-only main integration commit after
 checking current HEAD and run both required native CI jobs. R50,
 GAME, ref, dev and team worktrees remain untouched.
+
+
+## Exact combined branch owner verification and title read-only attempt
+
+On owner Windows x86-64, branch `cc2056b5db290d49ca7190382351035fe078bc485bc91a5bba5550b5dfd5c16b`
+is the first exact combined source after reconciling the team main
+`fb2bf70` with R271 shader cache and R272 manual event binding.
+
+Local native verification:
+- GITHUB_ACTIONS= true, event=workflow_dispatch, ref=refs/heads/main,
+  repo=NEPTUNEEDER/NEPTUNE, Rust 1.100.0, exact HEAD SHA: PASS.
+  Negative ref/fork controls: two rejected in independent processes.
+- Rust full suite 219 passed, 0 failed, 5 ignored, 30 test harnesses.
+- Source-policy SelfTest/RepoRoot, offline Cargo build, strict Clippy,
+  rustfmt: exit 0.
+- R271 DXIL precompile HIT/MISS 2 PASS, cache no-rewrite PASS,
+  invalidation 3 PASS, negative paths 4 rejected.
+- Owner physical RTX 4060 R259 D3D12 compute PSO dispatch, fence
+  completion and readback vs scalar oracle: 256/256 words PASS.
+
+Raw owner-local log directory:
+`%TEMP%\NEPTUNE-R272-COMBINED-20261202`
+- cargo-full-test.stdout.txt SHA-256:
+  ECA5BCB43D05BDFA06397D7721B1B75D0B048521CA8F389F527402A3C7B96962
+- dxil-gpu.stdout.txt SHA-256:
+  0AB82B053B176AF0E2D9E2E818E189A14CF89C4CE0991E28E942B3EA9BC8DC3F
+- manual-main-identity.stdout.txt SHA-256:
+  A1124DE7D5E8F3E11B367AC69689813A0471A9451B0BAA34C24C3EFB0164FFB7
+
+Owner GAME admitted only to read-only metadata probe:
+- EXE SHA-256:
+  32A9BF26DE1012C61888603C24A92002306A66F3F4BAB60CDA797DE6C2814B1F
+- Private GAME file size: 120181760 bytes. The hash before and
+  after both commands is identical; actual hash remains owner-private.
+- `neptune-pe.exe probe-first-gap-apiset <owner-game>` exit 0:
+  host KERNEL32 provider and export were found, but guest ABI verified,
+  guest bound, and guest executed fields are all 0.
+- `neptune-pe.exe run-verified <owner-game>` exit 2:
+  `R247_UNSUPPORTED_TITLE_NO_EXECUTION`. No gameplay.
+- Metadata probe stdout SHA-256:
+  4CF6CAD5AFBFCE7A10CE595DC8D671092BD6363B57CAE51C06B344F757A2CA4F
+- Run-verified stderr SHA-256:
+  03A682477D0FAEA7060C78BE4F03991FCD026BF39DFB3FC8A2276402D8AC062B
+
+Verdict: combined source local native checks PASS. Actual title boot
+BLOCKED at unverified guest ABI boundary. Game frames, title FPS,
+frame generation and title long soak NOT TESTED. No game content or
+derived shader files were committed.
