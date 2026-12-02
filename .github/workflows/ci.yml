@@ -132,6 +132,17 @@ jobs:
           pwsh -NoProfile -NonInteractive -File ./tests/r288-owner-title-admission.ps1
           if ($LASTEXITCODE -ne 0) { throw 'R288_OWNER_ADMISSION_MUTATION_FAILED' }
           Write-Output 'R288_OWNER_ADMISSION_MUTATION_CI_PASS'
+      - name: R298 legacy bind-only transcript differential
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $out = @(& pwsh -NoProfile -NonInteractive -File ./tools/r298-legacy-bind-evidence.ps1 -SelfTest)
+          if ($LASTEXITCODE -ne 0 -or
+              $out -cnotcontains 'R298_SYNTHETIC_BIND_NEGATIVES_PASS cases=6' -or
+              $out -cnotcontains 'R298_SYNTHETIC_BIND_POSITIVE_PASS') {
+            throw 'R298_LEGACY_BIND_TRANSCRIPT_REGRESSION'
+          }
+          Write-Output 'R298_SYNTHETIC_LEGACY_BIND_CI_PASS'
       - name: R228 bounded native import scan
         shell: pwsh
         run: |
