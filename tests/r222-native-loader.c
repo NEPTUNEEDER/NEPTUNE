@@ -53,6 +53,10 @@ BOOL WINAPI DllMain(HINSTANCE instance, DWORD reason, LPVOID reserved) {
     }
     return TRUE;
 }
+/* Export ordinal 77 only through the R247 synthetic .def; no named export. */
+DWORD WINAPI r247_ordinal_mix(DWORD a, DWORD b) {
+    return (a ^ b) + 0x13579bdfu;
+}
 __declspec(dllexport) LONG __cdecl r222_read_tls(void) {
     return r222_tls_value;
 }
@@ -76,6 +80,8 @@ __declspec(dllexport) void __cdecl r222_snapshot(
 }
 #else /* R222_BUILD_DLL */
 
+typedef DWORD (WINAPI *r247_word_fn)(DWORD, DWORD);
+typedef DWORD (WINAPI *r247_pid_fn)(void);
 typedef LONG (__cdecl *read_fn)(void);
 typedef LONG (__cdecl *write_fn)(LONG);
 typedef DWORD (__cdecl *pid_fn)(void);
@@ -150,6 +156,8 @@ int wmain(int argc, wchar_t **argv) {
     write_fn write_tls = NULL;
     pid_fn os_pid = NULL;
     snapshot_fn snapshot = NULL;
+    r247_word_fn ordinal_mix = NULL;
+    r247_pid_fn forwarded_pid = NULL;
     LONG p_tls = 0, p_main = 0, t_tls = 0, t_main = 0, first = 0, second = 0;
     HANDLE thread = NULL;
     DWORD thread_exit = 0;
@@ -190,6 +198,26 @@ int wmain(int argc, wchar_t **argv) {
         status = r222_fail("unknown DLL export falsely resolved"); goto done;
     }
     puts("R222_MISSING_EXPORT_NEGATIVE_PASS");
+    /* R247 native reference oracle: ordinal NONAME and forwarded export.
+     * No guest image is loaded. Unexpected/missing exports must fail closed. */
+    ordinal_mix = (r247_word_fn)(void *)GetProcAddress(dll, MAKEINTRESOURCEA(77));
+    if (!ordinal_mix) { status = r222_fail("R247_ORDINAL_77_MISSING"); goto done; }
+    if (GetProcAddress(dll, "r247_ordinal_mix") != NULL ||
+        GetProcAddress(dll, MAKEINTRESOURCEA(0xffff)) != NULL) {
+        status = r222_fail("R247_NONAME_OR_INVALID_ORDINAL_RESOLVED"); goto done;
+    }
+    if (ordinal_mix(0u, 0u) != 0x13579bdfu ||
+        ordinal_mix(0x12345678u, 0xfedcba98u) !=
+            ((0x12345678u ^ 0xfedcba98u) + 0x13579bdfu) ||
+        ordinal_mix(0xffffffffu, 0u) != 0x13579bdeu) {
+        status = r222_fail("R247_WIN64_ORDINAL_CALL_ABI"); goto done;
+    }
+    puts("R247_WIN64_ORDINAL_ABI_PASS");
+    forwarded_pid = (r247_pid_fn)(void *)GetProcAddress(dll, "r247_forwarded_pid");
+    if (!forwarded_pid || forwarded_pid() != GetCurrentProcessId()) {
+        status = r222_fail("R247_FORWARDED_EXPORT"); goto done;
+    }
+    puts("R247_WIN64_FORWARDER_PASS");
     snapshot(&p_tls, &p_main, &t_tls, &t_main, &first, &second);
     if (p_tls != 1 || p_main != 1 || first != 11 || second != 12) {
         status = r222_fail("TLS/DllMain process attach order"); goto done;
