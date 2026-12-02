@@ -12,6 +12,24 @@ GPU translation or gameplay.
 
 **development workspace, not a playable release.**
 
+**R269 GPU failure witness (2026-12-02, EXPERIMENTAL):**
+The R256 GPU trace verifier used to accept a complete synthetic success
+transcript even if a real R240 native failure marker was inserted.
+Test-first RED exit101 proved false-positive GpuReceipt admission.
+A narrow exact-token check now rejects five observed native fault events
+before or after the complete positive log (10 negative cases); focused
+suite 13 PASS / 1 owner-only ignored, six CI bypass controls rejected.
+This validates log consistency only, not a GPU frame or title execution.
+[Commands, source and first difference](docs/R269-GPU-FAULT-WITNESS.md).
+
+**R268 native six-argument IAT ABI (2026-12-02, EXPERIMENTAL):**
+Existing original byte-exact PE32+ indirect IAT caller forwards six
+u64 Win64 parameters into an owned callback, retains private W^X pages,
+and unregisters unwind metadata before releasing memory.
+The dedicated main CI checks 10 positive ABI cases, 12 oracle mutants
+and 32 ownership lifetimes. No guest/title executable code is admitted.
+[Original synthetic ABI evidence](docs/R268-SIX-ARG-IAT-BRIDGE.md).
+
 **R267 exact-main Windows verification (2026-12-02, INTEGRATION):**
 On original `main` `2033b24f` the owner ran 205 Rust tests (0 failed),
 Rustfmt, strict Clippy, offline build and both source-policy gates: PASS.
