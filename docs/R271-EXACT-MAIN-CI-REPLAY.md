@@ -16,18 +16,13 @@ ecc9c829085d2ef19cf82e1ff13064d435407b5b7e33285f8c7a7f9637415670.
 The GitHub squash merge created afbc0dbe on default main.
 An exact-main owner Windows checkout passed full Rustfmt,
 strict Clippy, locked offline Rust regression/build and both
-source-policy modes. An earlier GitHub event=push query returned zero runs.
-A later direct query confirmed exact-main push run 46923351380 on
-afbc0dbe6fedc3e291590f5d7bdbb6a6f2160655de5f1f332011f677939d215c:
-publication-policy and windows-native both completed SUCCESS.
-The earlier empty-query observation is superseded; its timing cause
-remains UNKNOWN. A later exact-main manual workflow_dispatch run
-46927167271 FAILED in the old ci-identity.ps1 because the event
-was not yet admitted. R274 corrected branch dispatch identity and
-R275 ran exact-head 46928410072 and exact-synthetic-merge
-46930026321 manually, both with native jobs SUCCESS. GitHub does
-not count workflow_dispatch jobs as required pull-request checks.
-PR #129 therefore remains BLOCKED; its pull_request runs are absent.
+source-policy modes. The initial GitHub query with event=push on afbc0dbe returned zero
+runs. A subsequent direct query found exact-main push CI run
+46923351380: publication-policy and windows-native both SUCCESS on
+afbc0dbe6fedc3e291590f5d7bdbb6a6f2160655de5f1f332011f677939d215c.
+The first zero-result observation was stale; a delayed query alone
+does not prove the absence of a workflow. Main workflow_dispatch
+46927167271 failed later at R231_UNSUPPORTED_CI_EVENT.
 
 ## Small change
 
@@ -86,3 +81,15 @@ Rollback: reviewed revert of the exact R271 integration commit,
 then rerun source-policy SelfTest and repository source policy. No
 branch reset, policy disablement, direct force push or protected
 artifact deletion. This changes no guest title execution path.
+
+## R273 observed replay and bounded event repair
+
+Observed owner GitHub main `fb2bf70dcf830dee12ae16d5a5b487f95ac69c41c1b24b923fa26f81a01c6312`:
+
+- Push run `46927069373`: publication-policy and windows-native success on exact main.
+- Manual `workflow_dispatch` run `46927167271`: publication-policy success, windows-native failure at `Exact native source identity`. Raw CI log: `R214_CI_IDENTITY_PASS`, then `tests/ci-identity.ps1:109` throws `R231_UNSUPPORTED_CI_EVENT`, exit 1. No later native steps were executed.
+- FIRST DIFFERENCE: new GitHub Actions event trigger was allowed by `.github/workflows/ci.yml` but rejected by `tests/ci-identity.ps1` event switch.
+
+R273 candidate repair reuses the existing exact HEAD SHA, Rust version, dirty-state and PR merge-source checks. It explicitly admits a manual event only when `GITHUB_ACTIONS=true`, `GITHUB_REF=refs/heads/main`, `GITHUB_REF_TYPE=branch` and `GITHUB_REPOSITORY=NEPTUNEEDER/NEPTUNE`. Four synthetic negative controls reject wrong branch, tag, repository and non-hosted context. A generic unknown event remains denied. Title binary, GPU ISA translation and game entry are unaffected.
+
+Post-merge evidence requires `R273_MAIN_DISPATCH_SOURCE_BOUND_PASS` on a fresh exact-main `workflow_dispatch` workflow with both hosted jobs successful, not merely owner-local synthetic controls. Until then: manual CI replay BLOCKED, gameplay NOT TESTED, title boot BLOCKED.

@@ -2,10 +2,18 @@
 //! GitHub event variables. No fixture bypasses the tracked-source check.
 #![cfg(all(windows, target_arch = "x86_64"))]
 
-use std::{path::Path, process::Command};
+use std::{path::PathBuf, process::Command};
 
-fn root() -> &'static Path {
-    Path::new(env!("CARGO_MANIFEST_DIR"))
+// Cargo executes integration tests from the checkout. Never embed the
+// compile-time absolute root: a shared Cargo target can contain an executable
+// compiled for another NEPTUNE worktree.
+fn root() -> PathBuf {
+    let cwd = std::env::current_dir().expect("R274_RUNNER_CWD_UNAVAILABLE");
+    assert!(
+        cwd.join("Cargo.toml").is_file() && cwd.join("tests/ci-identity.ps1").is_file(),
+        "R274_RUNNER_SOURCE_ROOT_MISSING"
+    );
+    cwd
 }
 
 fn git_head() -> String {
@@ -56,6 +64,46 @@ fn invoke(event: &str, full_ref: &str, ref_name: &str, hosted: bool) -> (Option<
         String::from_utf8_lossy(&result.stderr)
     );
     (result.status.code(), text)
+}
+
+#[test]
+fn dispatch_root_matches_runtime_checkout() {
+    assert_eq!(
+        root(),
+        std::env::current_dir().expect("runtime directory"),
+        "R274_CROSS_WORKTREE_TEST_BINARY"
+    );
+    println!("R274_RUNTIME_CHECKOUT_ROOT_PASS");
+}
+
+#[test]
+fn dispatch_rejects_noncheckout_runtime_cwd() {
+    // Launch this same test executable from a directory without project
+    // metadata. A compile-time CARGO_MANIFEST_DIR path would falsely pass.
+    let scratch =
+        std::env::temp_dir().join(format!("neptune-r274-offcheckout-{}", std::process::id()));
+    std::fs::create_dir(&scratch).expect("create owned scratch");
+    let output = Command::new(std::env::current_exe().expect("test exe"))
+        .args([
+            "--exact",
+            "dispatch_root_matches_runtime_checkout",
+            "--nocapture",
+        ])
+        .current_dir(&scratch)
+        .output()
+        .expect("run isolated negative child");
+    std::fs::remove_dir(&scratch).expect("remove owned scratch");
+    assert!(!output.status.success(), "R274_FOREIGN_CWD_FALSE_PASS");
+    let transcript = format!(
+        "{}\n{}",
+        String::from_utf8_lossy(&output.stdout),
+        String::from_utf8_lossy(&output.stderr)
+    );
+    assert!(
+        transcript.contains("R274_RUNNER_SOURCE_ROOT_MISSING"),
+        "R274_FOREIGN_CWD_WRONG_FAILURE {transcript}"
+    );
+    println!("R274_NONCHECKOUT_CWD_REJECTED");
 }
 
 #[test]

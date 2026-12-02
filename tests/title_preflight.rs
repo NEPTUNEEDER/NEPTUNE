@@ -1,12 +1,21 @@
 #![cfg(windows)]
 
 use std::{
-    path::Path,
+    path::{Path, PathBuf},
     process::{Command, Output},
 };
 
+fn source_root() -> PathBuf {
+    let cwd = std::env::current_dir().expect("R275_TITLE_PREFLIGHT_CWD_UNAVAILABLE");
+    assert!(
+        cwd.join("Cargo.toml").is_file() && cwd.join("tools/title-preflight.ps1").is_file(),
+        "R275_TITLE_PREFLIGHT_SOURCE_ROOT_MISSING"
+    );
+    cwd
+}
+
 fn run_preflight(input: &Path, expected_hash: Option<&str>) -> Output {
-    let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let root = source_root();
     let mut command = Command::new("pwsh");
     command
         .arg("-NoProfile")
@@ -63,10 +72,7 @@ fn preflight_rejects_a_mismatched_input_identity() {
 
 #[test]
 fn preflight_rejects_non_pe_source_without_a_success_witness() {
-    let out = run_preflight(
-        &Path::new(env!("CARGO_MANIFEST_DIR")).join("README.md"),
-        None,
-    );
+    let out = run_preflight(&source_root().join("README.md"), None);
     assert_ne!(out.status.code(), Some(0));
     assert!(
         String::from_utf8_lossy(&out.stderr).contains("R243_INSPECT_FAILED"),
@@ -78,7 +84,7 @@ fn preflight_rejects_non_pe_source_without_a_success_witness() {
 
 #[test]
 fn preflight_rejects_missing_input_without_a_success_witness() {
-    let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let root = source_root();
     let file = root.join("r243-nonexistent-input.pe");
     assert!(!file.exists());
     let out = run_preflight(&file, None);
@@ -89,4 +95,41 @@ fn preflight_rejects_missing_input_without_a_success_witness() {
         String::from_utf8_lossy(&out.stderr)
     );
     assert!(!String::from_utf8_lossy(&out.stdout).contains("R243_PREFLIGHT_PASS"));
+}
+
+#[test]
+fn preflight_rejects_foreign_worktree_execution() {
+    // This is the same executable, with only cwd changed. The old
+    // compile-time source root made this child falsely report PASS.
+    let nonce = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .expect("clock")
+        .as_nanos();
+    let scratch = std::env::temp_dir().join(format!(
+        "neptune-r275-foreign-checkout-{}-{nonce}",
+        std::process::id()
+    ));
+    std::fs::create_dir(&scratch).expect("make owned scratch");
+    let child = Command::new(std::env::current_exe().expect("test exe"))
+        .args([
+            "--exact",
+            "native_pe_read_only_preflight_has_a_bound_success_witness",
+            "--nocapture",
+        ])
+        .current_dir(&scratch)
+        .output()
+        .expect("launch controlled child");
+    std::fs::remove_dir(&scratch).expect("remove owned empty scratch");
+
+    let transcript = format!(
+        "{}\n{}",
+        String::from_utf8_lossy(&child.stdout),
+        String::from_utf8_lossy(&child.stderr)
+    );
+    assert!(
+        !child.status.success() && transcript.contains("R275_TITLE_PREFLIGHT_SOURCE_ROOT_MISSING"),
+        "R275_FOREIGN_CHECKOUT_FALSE_PASS exit={:?} output={transcript}",
+        child.status.code()
+    );
+    println!("R275_TITLE_PREFLIGHT_FOREIGN_CWD_REJECTED");
 }

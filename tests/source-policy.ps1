@@ -36,6 +36,19 @@ function Assert-PlainText([byte[]]$Bytes, [string]$Path) {
 function Assert-NativeCi([string]$Workflow) {
     # Normalize CRLF before the line-anchored gate checks on Windows.
     $Workflow = $Workflow.Replace("`r`n", "`n")
+    # R277: one root event map only; later duplicate on: must not shadow
+    # the checked push and pull_request triggers at YAML parse time.
+    if ([regex]::Matches($Workflow, '(?m)^on:$').Count -ne 1) {
+        throw 'R277_ON_BLOCK_REQUIRED'
+    }
+    # R275: required PR status contexts cannot be satisfied by manual runs.
+    # Refuse disabled, moved or mistargeted main push/PR event triggers.
+    foreach ($trigger in @('push', 'pull_request')) {
+        $pattern = '(?m)^  ' + $trigger + ':\n    branches: \[main\]$'
+        if ([regex]::Matches($Workflow, $pattern).Count -ne 1) {
+            throw 'R275_DEFAULT_BRANCH_EVENT_REQUIRED'
+        }
+    }
     # R271: keep one operator-triggered exact-main replay entry point.
     if ([regex]::Matches($Workflow, '(?m)^  workflow_dispatch:$').Count -ne 1) {
         throw 'R271_EXACT_MAIN_DISPATCH_REQUIRED'
@@ -230,6 +243,9 @@ function Assert-NativeCi([string]$Workflow) {
                 'R271_DXIL_PRECOMPILE_NO_REWRITE_PASS',
                 'R271_DXIL_PRECOMPILE_INVALIDATION_PASS cases=3',
                 'R271_DXIL_PRECOMPILE_NEGATIVES_PASS cases=4',
+                'R272_SOURCE_PREPROCESSOR_NEGATIVES_PASS cases=2',
+                'R279_DXIL_FORGED_DIGEST_MAGIC_NEGATIVE_PASS cases=1',
+                'R280_DXBC_CONTAINER_SIZE_NEGATIVE_PASS cases=1',
                 'R271_OWNED_TEST_SCRATCH_CLEANED')) {
                 if (-not $condition.Contains($token)) {
                     throw ('R271_NATIVE_CI_GUARD_MISSING ' + $token)
@@ -793,6 +809,11 @@ if ($SelfTest) {
     if (-not $caught) { throw 'R211_BINARY_MUTANT_ACCEPTED' }
     # R216: remove each material native gate and require fail-closed behavior.
     $nativeFixture = @(
+        'on:'
+        '  push:'
+        '    branches: [main]'
+        '  pull_request:'
+        '    branches: [main]'
         '  workflow_dispatch:'
         '  windows-native:'
         '    needs: publication-policy'
@@ -884,7 +905,7 @@ if ($SelfTest) {
         '        run: |'
         '          $ErrorActionPreference = ''Stop'''
         '          $cacheResults = @(& pwsh -NoProfile -NonInteractive -File ./tests/r271-precompile-cache.ps1 -RepoRoot $env:GITHUB_WORKSPACE)'
-        '          if ($LASTEXITCODE -ne 0 -or $cacheResults -cnotcontains ''R271_DXIL_PRECOMPILE_HIT_MISS_PASS cases=2'' -or $cacheResults -cnotcontains ''R271_DXIL_PRECOMPILE_NO_REWRITE_PASS'' -or $cacheResults -cnotcontains ''R271_DXIL_PRECOMPILE_INVALIDATION_PASS cases=3'' -or $cacheResults -cnotcontains ''R271_DXIL_PRECOMPILE_NEGATIVES_PASS cases=4'' -or $cacheResults -cnotcontains ''R271_OWNED_TEST_SCRATCH_CLEANED'') {'
+        '          if ($LASTEXITCODE -ne 0 -or $cacheResults -cnotcontains ''R271_DXIL_PRECOMPILE_HIT_MISS_PASS cases=2'' -or $cacheResults -cnotcontains ''R271_DXIL_PRECOMPILE_NO_REWRITE_PASS'' -or $cacheResults -cnotcontains ''R271_DXIL_PRECOMPILE_INVALIDATION_PASS cases=3'' -or $cacheResults -cnotcontains ''R271_DXIL_PRECOMPILE_NEGATIVES_PASS cases=4'' -or $cacheResults -cnotcontains ''R272_SOURCE_PREPROCESSOR_NEGATIVES_PASS cases=2'' -or $cacheResults -cnotcontains ''R279_DXIL_FORGED_DIGEST_MAGIC_NEGATIVE_PASS cases=1'' -or $cacheResults -cnotcontains ''R280_DXBC_CONTAINER_SIZE_NEGATIVE_PASS cases=1'' -or $cacheResults -cnotcontains ''R271_OWNED_TEST_SCRATCH_CLEANED'') {'
         '            throw ''R271_PRECOMPILE_NATIVE_CI_FAILED'''
         '          }'
         '          $cacheResults | ForEach-Object { Write-Output $_ }'
@@ -1068,6 +1089,39 @@ if ($SelfTest) {
     }
     if (-not $caught) { throw 'R271_MANUAL_DISPATCH_FAIL_OPEN' }
     Write-Output 'R271_MANUAL_DISPATCH_NEGATIVE_PASS cases=1'
+    # R275: manual workflow success is not a PR merge-context status.
+    # Both default-branch push and pull_request triggers are mandatory.
+    $separator = [Environment]::NewLine
+    $requiredEvents = @(
+        ('  push:' + $separator + '    branches: [main]')
+        ('  pull_request:' + $separator + '    branches: [main]')
+    )
+    foreach ($event in $requiredEvents) {
+        if (-not $nativeFixture.Contains($event)) { throw 'R275_CI_EVENT_FIXTURE_DRIFT' }
+        foreach ($mutation in @('', $event.Replace('[main]', '[dev]'))) {
+            $mutant = $nativeFixture.Replace($event, $mutation)
+            if ($mutant -ceq $nativeFixture) { throw 'R275_EVENT_MUTANT_NOT_APPLIED' }
+            $caught = $false
+            try { Assert-NativeCi $mutant } catch {
+                $caught = $_.Exception.Message -ceq 'R275_DEFAULT_BRANCH_EVENT_REQUIRED'
+            }
+            if (-not $caught) { throw 'R275_EVENT_TRIGGER_FAIL_OPEN' }
+        }
+    }
+    Write-Output 'R275_DEFAULT_BRANCH_EVENT_NEGATIVES_PASS cases=4'
+    # R277: duplicated or missing root event map must never get a PASS.
+    foreach ($mutant in @(
+        $nativeFixture.Replace('on:', ''),
+        ($nativeFixture + [Environment]::NewLine + 'on:' + [Environment]::NewLine + '  workflow_dispatch:')
+    )) {
+        if ($mutant -ceq $nativeFixture) { throw 'R277_ROOT_EVENT_MUTANT_NOT_APPLIED' }
+        $caught = $false
+        try { Assert-NativeCi $mutant } catch {
+            $caught = $_.Exception.Message -ceq 'R277_ON_BLOCK_REQUIRED'
+        }
+        if (-not $caught) { throw 'R277_EVENT_ROOT_FAIL_OPEN' }
+    }
+    Write-Output 'R277_EVENT_ROOT_NEGATIVES_PASS cases=2'
     # R252 test-first: losing a mandatory R250 marker or its assertion must fail.
     $r252Mutations = @(
         '              ''R250_TWO_IMPORT_WIN64_ABI_PASS cases=6'','
@@ -1231,6 +1285,9 @@ if ($SelfTest) {
         'R271_DXIL_PRECOMPILE_NO_REWRITE_PASS'
         'R271_DXIL_PRECOMPILE_INVALIDATION_PASS cases=3'
         'R271_DXIL_PRECOMPILE_NEGATIVES_PASS cases=4'
+        'R272_SOURCE_PREPROCESSOR_NEGATIVES_PASS cases=2'
+        'R279_DXIL_FORGED_DIGEST_MAGIC_NEGATIVE_PASS cases=1'
+        'R280_DXBC_CONTAINER_SIZE_NEGATIVE_PASS cases=1'
         'R271_OWNED_TEST_SCRATCH_CLEANED'
         '            throw ''R271_PRECOMPILE_NATIVE_CI_FAILED'''
         '          Write-Output ''R271_PRECOMPILE_NATIVE_CI_PASS'''
@@ -1246,7 +1303,7 @@ if ($SelfTest) {
     $caught = $false
     try { Assert-NativeCi $disabled271 } catch { $caught = $true }
     if (-not $caught) { throw 'R271_NATIVE_CI_DISABLED_ACCEPTED' }
-    Write-Output 'R271_NATIVE_CI_NEGATIVES_PASS cases=10'
+    Write-Output 'R271_NATIVE_CI_NEGATIVES_PASS cases=13'
     # R250 RED: removing, relocating or disabling the SDK/Rust oracle
     # must make publication policy reject the workflow.
     $r250Step = '      - name: R250 native Win64 virtual unwind and SDK layout oracle'

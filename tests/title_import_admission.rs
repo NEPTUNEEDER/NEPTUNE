@@ -2,13 +2,22 @@
 
 use std::{
     fs,
-    path::Path,
+    path::{Path, PathBuf},
     process::{Command, Output},
     time::{SystemTime, UNIX_EPOCH},
 };
 
+fn source_root() -> PathBuf {
+    let cwd = std::env::current_dir().expect("R275_TITLE_IMPORT_CWD_UNAVAILABLE");
+    assert!(
+        cwd.join("Cargo.toml").is_file() && cwd.join("tools/title-import-admission.ps1").is_file(),
+        "R275_TITLE_IMPORT_SOURCE_ROOT_MISSING"
+    );
+    cwd
+}
+
 fn run(input: &Path, cli: &Path, expected_hash: Option<&str>) -> Output {
-    let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let root = source_root();
     let mut cmd = Command::new("pwsh");
     cmd.arg("-NoProfile")
         .arg("-NonInteractive")
@@ -28,7 +37,7 @@ fn run(input: &Path, cli: &Path, expected_hash: Option<&str>) -> Output {
 
 #[test]
 fn first_hop_read_only_classification_never_claims_boot() {
-    let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let root = source_root();
     let cli = Path::new(env!("CARGO_BIN_EXE_neptune-pe"));
     let out = run(cli, cli, None);
     assert_eq!(
@@ -79,7 +88,7 @@ fn expected_hash_mismatch_rejects_before_admission() {
 
 #[test]
 fn missing_input_never_has_an_admission_witness() {
-    let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let root = source_root();
     let cli = Path::new(env!("CARGO_BIN_EXE_neptune-pe"));
     let input = root.join("r245-no-such-input.exe");
     assert!(!input.exists());
@@ -262,4 +271,31 @@ fn synthetic_imports_classify_four_distinct_first_hop_cases() {
             "R251_FALSE_ADMISSION_WITNESS {name}"
         );
     }
+}
+
+#[test]
+fn title_import_rejects_foreign_checkout_execution() {
+    let scratch = std::env::temp_dir().join(format!("neptune-r275-import-{}", std::process::id()));
+    fs::create_dir(&scratch).expect("create owned scratch");
+    let child = Command::new(std::env::current_exe().expect("test executable"))
+        .args([
+            "--exact",
+            "first_hop_read_only_classification_never_claims_boot",
+            "--nocapture",
+        ])
+        .current_dir(&scratch)
+        .output()
+        .expect("launch controlled child");
+    fs::remove_dir(&scratch).expect("remove owned scratch");
+    let transcript = format!(
+        "{}\n{}",
+        String::from_utf8_lossy(&child.stdout),
+        String::from_utf8_lossy(&child.stderr)
+    );
+    assert!(
+        !child.status.success() && transcript.contains("R275_TITLE_IMPORT_SOURCE_ROOT_MISSING"),
+        "R275_TITLE_IMPORT_FALSE_CHECKOUT_PASS exit={:?} output={transcript}",
+        child.status.code()
+    );
+    println!("R275_TITLE_IMPORT_FOREIGN_CWD_REJECTED");
 }
