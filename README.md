@@ -13,6 +13,16 @@ GPU translation or gameplay.
 **development workspace, not a playable release.**
 
 
+**R293 Win64 epilog evidence correction (2026-12-03, INTEGRATION):**
+The R251/R259 two-import and R290 process-handle callers previously
+reported successful native epilog unwind after probing offset +16, which
+is their body rather than their true epilog (+36 or +31). The fixed
+caller now explicitly checks its real add-rsp/ret bytes and exercises
+RtlVirtualUnwind there before marking epilog proof. Source-bound
+mutants at each epilog must fail closed. [Evidence and replay](docs/R293-WIN64-EPILOG-UNWIND.md).
+The change does not admit title execution, GTA VI graphics, F1 HUD or gameplay.
+PR-head hosted CI is required before treating R293 as verified.
+
 **R293 FPSBox chronological frame history (2026-12-03, EXPERIMENTAL):**
 `FrameRing::copy_recent_into` copies the newest bounded frame intervals in
 oldest-to-newest order into a caller-owned buffer, including 4096-slot

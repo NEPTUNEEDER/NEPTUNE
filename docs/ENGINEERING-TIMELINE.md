@@ -4,6 +4,18 @@ Snapshot: 2026-12-03. Destination: NEPTUNEEDER/NEPTUNE. Default branch: main.
 Calendar deadline: UNKNOWN. No gameplay ETA is supported by current evidence.
 
 
+R293 (2026-12-03): Win64 exception unwind evidence correction.
+Original 21-byte synthetic import caller epilog +16; R251/R259
+two-call epilog +36; R290 process-handle epilog +31; distinct dual
+55-byte caller epilog +50. Previously the non-Dual branch checked
++16 for every variant and reported epilog=true despite +16 being
+body for two-call variants. Add exact machine-tail gate and actual
+RtlVirtualUnwind on the correct tail before reporting epilog proof.
+Original synthetic tests include four epilog corruption negatives.
+Native hosted exact-head CI is required. Title execution BLOCKED;
+gameplay/render/frame timing/soak NOT TESTED. ETA UNKNOWN.
+[Analysis and reproduction](R293-WIN64-EPILOG-UNWIND.md).
+
 R293 (2026-12-03): chronological FPSBox graph-data readout.
 Original `copy_recent_into` copies the most recent min(count, capacity)
 u32 microsecond intervals, oldest-to-newest, by at most two slices.

@@ -617,6 +617,9 @@ pub struct SyntheticImportObservation {
     pub virtual_unwind_prolog: bool,
     pub virtual_unwind_body: bool,
     pub virtual_unwind_epilog: bool,
+    /// Exact offset within the owned RX caller where native RtlVirtualUnwind
+    /// successfully simulated the real add-rsp/ret epilog.
+    pub virtual_unwind_epilog_pc: u8,
 }
 
 /// Execute an exact original synthetic PE32+ caller through a single host ABI
@@ -952,20 +955,45 @@ fn run_fixed_synthetic_import_pe(
         return Err(io::Error::other("R249_UNWIND_LOOKUP_MISMATCH"));
     }
 
+    // R293: a two-call bridge has executable body at +16; it does NOT have
+    // an epilog there. Previously virtual_unwind_epilog was true after only
+    // checking +16 for R251/R259/R290. Use the real end-of-function byte
+    // positions and let Windows unwind them before reporting an epilog PASS.
+    let epilog_pc: u8 = match kind {
+        SyntheticImportKind::Dual => 50,
+        SyntheticImportKind::Win32PidThreadId(_, _)
+        | SyntheticImportKind::Win32ApiSetPidThreadId(_, _) => 36,
+        SyntheticImportKind::Win32ApiSetProcessHandle(_, _) => 31,
+        _ => 16,
+    };
+    const EPILOG40: &[u8] = &[0x48, 0x83, 0xc4, 0x28, 0xc3];
+    const EPILOG56: &[u8] = &[0x48, 0x83, 0xc4, 0x38, 0xc3];
+    let expected_epilog = if kind == SyntheticImportKind::Dual {
+        EPILOG56
+    } else {
+        EPILOG40
+    };
+    if call_code.get(usize::from(epilog_pc)..) != Some(expected_epilog) {
+        return Err(io::Error::other("R293_UNREGISTERED_EPILOG_LAYOUT"));
+    }
+
     // R250: exercise the actual registered R249 metadata, not a duplicate
     // table. All contexts use owned fake stacks; none can dispatch an exception.
     let semantic_check = (|| {
         if kind == SyntheticImportKind::Dual {
             // The distinct 55-byte dual caller allocates 56 bytes at +0..+4.
-            // Compare pre-prolog completion, body, and ADD/RET at +50.
             r250_verify_virtual_unwind(code, table, 3, false, 56)?;
             r250_verify_virtual_unwind(code, table, 23, true, 56)?;
-            r250_verify_virtual_unwind(code, table, 50, true, 56)?;
+            r250_verify_virtual_unwind(code, table, u64::from(epilog_pc), true, 56)?;
         } else {
-            // The original 21-byte caller allocates 40 bytes at +10..+14.
+            // All other fixed callers allocate 40 bytes at +10..+14.
             r250_verify_virtual_unwind(code, table, 10, false, 40)?;
             r250_verify_virtual_unwind(code, table, 14, true, 40)?;
-            r250_verify_virtual_unwind(code, table, 16, true, 40)?;
+            if epilog_pc != 16 {
+                // Preserve the preexisting mid-body +16 regression for two-call bridges.
+                r250_verify_virtual_unwind(code, table, 16, true, 40)?;
+            }
+            r250_verify_virtual_unwind(code, table, u64::from(epilog_pc), true, 40)?;
         }
         Ok::<(), io::Error>(())
     })();
@@ -1021,6 +1049,7 @@ fn run_fixed_synthetic_import_pe(
         virtual_unwind_prolog: true,
         virtual_unwind_body: true,
         virtual_unwind_epilog: true,
+        virtual_unwind_epilog_pc: epilog_pc,
     })
 }
 
