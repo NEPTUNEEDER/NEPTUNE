@@ -38,6 +38,26 @@ Output is private local evidence; do not upload the owner input or raw logs.
 - Negative missing title: exit 1, `R288_TITLE_MISSING`
 - Owner source worktree: clean after isolated native probes
 
+## Fresh R288 committed-source verification
+
+At R288 commit 68729e3f5778346868af58245392d8bafa7584f8ab29508b2b50fcf5a635d41a:
+
+- Source policy SelfTest and RepoRoot: exit 0 each
+- rustfmt: exit 0
+- Locked offline Rust suite: 239 passed / 0 failed / 5 ignored across 31 test groups
+- Strict offline Clippy: exit 0
+- Locked offline native build: exit 0
+- Newly built local runner SHA-256: F1160FBF4512E4AB58AB62DCEB9AF2D0E85F066BE6317B208DF14533BF8185AE
+- Fresh owner admission using that exact runner: exit 0, five probes, title execution 0
+- Negative reused evidence directory: exit 1, R288_EVIDENCE_PATH_EXISTS
+- Owner game SHA-256 before/after remained identical
+- R288 branch remains clean after build and probes
+
+Raw Rust log SHA-256: 7A7D5F5173A2CC1DE16618972CECC687A78080C550E089BCAE4DFF8A7415A900.
+All regression logs are owner-local at
+`%TEMP%\NEPTUNE-R288-REGRESSION-20261203\`.
+Exact hosted PR checks for the final R288 branch remain NOT TESTED until scheduled.
+
 The local owner logs are under
 `%TEMP%\NEPTUNE-S37-NATIVE-20261203\` and
 `%TEMP%\NEPTUNE-R288-S37-POSITIVE-A\`.
