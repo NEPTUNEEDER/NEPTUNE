@@ -90,7 +90,11 @@ fn win64_indirect_import_calls_owned_rust_host_service() {
     for (a, b) in cases {
         let got = run_verified_synthetic_import_pe(&pe, a, b)
             .expect("R234 known original PE only on physical Windows");
-        assert_eq!(got.value, a.wrapping_sub(b), "R234_HOST_ABI_FIRST_DIFFERENCE");
+        assert_eq!(
+            got.value,
+            a.wrapping_sub(b),
+            "R234_HOST_ABI_FIRST_DIFFERENCE"
+        );
         assert_eq!(got.code_before, PAGE_READWRITE);
         assert_eq!(got.code_after, PAGE_EXECUTE_READ);
         assert_eq!(got.data_after, PAGE_READWRITE);
@@ -164,7 +168,11 @@ fn repeated_bound_pages_are_released() {
         let b = i.rotate_left(7);
         let got = run_verified_synthetic_import_pe(&pe, a, b)
             .expect("R234 owned pages release each iteration");
-        assert_eq!(got.value, a.wrapping_sub(b), "R234_REPEAT_FIRST_DIFFERENCE={i}");
+        assert_eq!(
+            got.value,
+            a.wrapping_sub(b),
+            "R234_REPEAT_FIRST_DIFFERENCE={i}"
+        );
         assert!(got.released);
         assert_eq!(got.code_after, PAGE_EXECUTE_READ);
         assert_eq!(got.data_after, PAGE_READWRITE);
