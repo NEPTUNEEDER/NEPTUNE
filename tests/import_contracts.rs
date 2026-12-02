@@ -112,6 +112,52 @@ fn r263_probe(source: &[u8]) -> (std::process::Output, TempInput) {
     (out, input)
 }
 
+// R264: a symbol can change between complete scans without changing counts.
+// The host-name observation must come from the same validated scan as its gap.
+#[cfg(windows)]
+#[test]
+fn r264_first_gap_name_is_read_once() {
+    use std::io::{Cursor, Read, Seek, SeekFrom};
+
+    struct OneSymbolRead {
+        inner: Cursor<Vec<u8>>,
+        symbol_reads: usize,
+    }
+    impl Read for OneSymbolRead {
+        fn read(&mut self, out: &mut [u8]) -> std::io::Result<usize> {
+            if self.inner.position() == 0x302 {
+                self.symbol_reads += 1;
+                if self.symbol_reads > 1 {
+                    return Err(std::io::Error::other("R264_SECOND_SYMBOL_SCAN"));
+                }
+            }
+            self.inner.read(out)
+        }
+    }
+    impl Seek for OneSymbolRead {
+        fn seek(&mut self, position: SeekFrom) -> std::io::Result<u64> {
+            self.inner.seek(position)
+        }
+    }
+
+    let image = r263_fixture_public_unreviewed_export();
+    let mut reader = OneSymbolRead {
+        inner: Cursor::new(image.clone()),
+        symbol_reads: 0,
+    };
+    let observed = neptune_pe::import_contract::probe_first_gap_host_presence(
+        &mut reader,
+        image.len() as u64,
+    )
+    .unwrap();
+    assert_eq!(reader.symbol_reads, 1);
+    assert_eq!(observed.first_gap.unwrap().module_index, 0);
+    assert!(observed.reviewed_source_module);
+    assert!(observed.kernel32_name_present);
+    assert_eq!(reader.inner.into_inner(), image);
+    println!("R264_SINGLE_SCAN_FIRST_GAP_PASS");
+}
+
 #[cfg(windows)]
 #[test]
 fn r263_public_kernel32_export_name_exists_but_guest_entry_is_blocked() {
@@ -185,6 +231,104 @@ fn r263_late_corrupt_iat_never_emits_partial_host_presence() {
     assert!(!String::from_utf8_lossy(&out.stdout).contains("R263_"));
     assert_eq!(fs::read(&input.0).unwrap(), image);
     println!("R263_LATE_CORRUPT_IAT_NO_RECEIPT_PASS");
+}
+
+// R264 public Win32 API-set contract. This is independent synthetic
+// PE metadata, NOT a GAME image or an inferred Xbox ABI signature.
+#[cfg(windows)]
+fn r264_fixture_public_process_threads_apiset() -> Vec<u8> {
+    let mut image = r263_fixture_public_unreviewed_export();
+    const MODULE: &[u8] = b"api-ms-win-core-processthreads-l1-1-2.dll\0";
+    put32(&mut image, 0x20c, 0x1140);
+    image[0x340..0x340 + MODULE.len()].copy_from_slice(MODULE);
+    image
+}
+
+#[cfg(windows)]
+fn r264_probe(source: &[u8]) -> (std::process::Output, TempInput) {
+    let input = TempInput::new(source);
+    let out = Command::new(env!("CARGO_BIN_EXE_neptune-pe"))
+        .arg("probe-first-gap-apiset")
+        .arg(&input.0)
+        .output()
+        .unwrap();
+    (out, input)
+}
+
+#[cfg(windows)]
+#[test]
+fn r264_public_apiset_loader_maps_host_and_only_observes_export_name() {
+    let bytes = r264_fixture_public_process_threads_apiset();
+    let (out, input) = r264_probe(&bytes);
+    assert_eq!(
+        out.status.code(),
+        Some(0),
+        "R264_NATIVE_APISET_CLI_MISSING stderr={}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    let stdout = String::from_utf8_lossy(&out.stdout);
+    for witness in [
+        "R264_FIRST_MODULE_INDEX=0",
+        "R264_FIRST_THUNK_INDEX=0",
+        "R264_REVIEWED_APISET=1",
+        "R264_HOST_PROVIDER_MAPPED=1",
+        "R264_HOST_EXPORT_PRESENT=1",
+        "R264_GUEST_ABI_VERIFIED=0",
+        "R264_GUEST_BOUND=0",
+        "R264_GUEST_EXECUTED=0",
+        "R264_BOOT_GATE=BLOCKED",
+    ] {
+        assert!(
+            stdout.lines().any(|line| line == witness),
+            "missing {witness}: {stdout}"
+        );
+    }
+    assert!(!stdout.contains("GetCurrentProcess"));
+    assert!(!stdout.contains("api-ms-win-core-processthreads"));
+    assert_eq!(fs::read(&input.0).unwrap(), bytes);
+    println!("R264_APISET_LOADER_NAME_ONLY_PASS");
+}
+
+#[cfg(windows)]
+#[test]
+fn r264_invalid_export_module_and_ordinal_cannot_be_reported_as_binding() {
+    let original = r264_fixture_public_process_threads_apiset();
+    let mut wrong_case = original.clone();
+    wrong_case[0x302] = b'g';
+    let mut wrong_module = original.clone();
+    wrong_module[0x340] = b'x';
+    let mut ordinal = original.clone();
+    put64(&mut ordinal, 0x2a0, (1u64 << 63) | 7);
+    put64(&mut ordinal, 0x2c0, (1u64 << 63) | 7);
+    for (mutant, reviewed, host_name) in [
+        (wrong_case, 1, 0),
+        (wrong_module, 0, 0),
+        (ordinal, 0, 0),
+    ] {
+        let (out, input) = r264_probe(&mutant);
+        assert_eq!(out.status.code(), Some(0), "stderr={}", String::from_utf8_lossy(&out.stderr));
+        let text = String::from_utf8_lossy(&out.stdout);
+        assert!(text.contains(&format!("R264_REVIEWED_APISET={reviewed}")), "{text}");
+        assert!(text.contains(&format!("R264_HOST_EXPORT_PRESENT={host_name}")), "{text}");
+        assert!(text.contains("R264_GUEST_ABI_VERIFIED=0"), "{text}");
+        assert!(text.contains("R264_GUEST_BOUND=0"), "{text}");
+        assert!(text.contains("R264_GUEST_EXECUTED=0"), "{text}");
+        assert!(text.contains("R264_BOOT_GATE=BLOCKED"), "{text}");
+        assert_eq!(fs::read(&input.0).unwrap(), mutant);
+    }
+    println!("R264_APISET_CASE_MODULE_ORDINAL_NEGATIVES_PASS cases=3");
+}
+
+#[cfg(windows)]
+#[test]
+fn r264_late_corrupt_import_never_emits_partial_schema_observation() {
+    let mut malformed = r264_fixture_public_process_threads_apiset();
+    put64(&mut malformed, 0x2e0, (1u64 << 63) | 9);
+    let (out, input) = r264_probe(&malformed);
+    assert_eq!(out.status.code(), Some(2));
+    assert!(!String::from_utf8_lossy(&out.stdout).contains("R264_"));
+    assert_eq!(fs::read(&input.0).unwrap(), malformed);
+    println!("R264_CORRUPT_IAT_NO_PARTIAL_OBSERVATION_PASS");
 }
 
 #[test]
