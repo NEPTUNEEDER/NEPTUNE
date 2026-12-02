@@ -2,6 +2,9 @@
 
 Snapshot: 2026-12-02. Destination: NEPTUNEEDER/NEPTUNE. Default branch: main.
 Calendar deadline: UNKNOWN.
+
+R254 (2026-12-02): owner RTX 4060 same-process DXGI preallocation budget check is now placed BEFORE all three synthetic R240 committed GPU buffers. MSVC test-first RED for missing bounded admission then GREEN 13 scalar budget/alignment/overflow negative controls, 4/4 physical GPU copy/fence/exact readback, and one ordered preallocation witness per iteration. Driver aligned each 4096-byte payload to 65536 allocation bytes; 196608-byte planned batch charge is conservatively checked against both DXGI memory groups with 8 MiB explicit margins. This is not a residency manager, title renderer, FPS benchmark or game launch. [R254 evidence](R254-DXGI-PREALLOCATION-ADMISSION.md). Gameplay/FPS/soak NOT TESTED; production BLOCKED; finish date UNKNOWN.
+
 Milestone dependency for gameplay: verified title service/ABI mapping -> admitted title entry -> graphics command and shader semantics -> first frame present -> representative gameplay -> FPS and long-session soak. None of these can be assigned a calendar deadline from current synthetic fixtures.
 
 R252 (2026-12-02) source-bound Windows CI correctness: R234 import-bridge CI now requires eight exact R250 native integration witnesses. Test-first negative mutations including no-throw fail-open, four cases, are rejected. SHA-256 integration source reconciled against 84928fde with R250 native Win64 CONTEXT and unwind gate preserved. Owner Windows fmt/Clippy/full Rust/build/source policy PASS; R222 native DLL/TLS PASS; R250 Win64 SDK CONTEXT mutation reject PASS; owner physical RTX 4060 R240 D3D12 16384-byte copy/fence/readback PASS. Owner GAME read-only R245 admission returned title-executed=0 and boot=BLOCKED. PR/post-merge CI pending exact SHA verification. Gameplay/FPS/soak NOT TESTED, production BLOCKED. [R252 evidence](R252-NATIVE-CI-IMPORT-EVIDENCE.md).
