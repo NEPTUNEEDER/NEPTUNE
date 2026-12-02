@@ -51,6 +51,22 @@ try {
     $fixedManifest = Compile $source
     if ($fixedManifest.Output -cnotcontains 'R271_DXIL_PRECOMPILE_REPAIRED_PASS' -or
         $fixedManifest.Hash -cne $first.Hash) { throw 'R271_CORRUPT_MANIFEST_NOT_REBUILT' }
+
+    # A matching artifact digest does not prove the artifact is executable
+    # DXIL. Recompute the claimed digest over a deliberately bad DXBC magic.
+    # This is an original synthetic cache fixture, never title shader bytes.
+    $forgedBytes = [IO.File]::ReadAllBytes($fixedManifest.Path)
+    [Array]::Copy([Text.Encoding]::ASCII.GetBytes('FAKE'), $forgedBytes, 4)
+    [IO.File]::WriteAllBytes($fixedManifest.Path, $forgedBytes)
+    $forgedDigest = (Get-FileHash -LiteralPath $fixedManifest.Path -Algorithm SHA256).Hash
+    [IO.File]::WriteAllText($manifest, $forgedDigest + [Environment]::NewLine, [Text.Encoding]::ASCII)
+    $magicRebuild = Compile $source
+    if ($magicRebuild.Output -cnotcontains 'R271_DXIL_PRECOMPILE_REPAIRED_PASS' -or
+        $magicRebuild.Hash -cne $first.Hash) {
+        throw 'R279_FORGED_DXIL_MAGIC_ACCEPTED'
+    }
+    Write-Output 'R279_DXIL_FORGED_DIGEST_MAGIC_NEGATIVE_PASS cases=1'
+
     # Source mutation must create a fresh key, not reuse unrelated compiled bytes.
     Add-Content -LiteralPath $source -Value '// R271 independent comment mutation'
     $changed = Compile $source
