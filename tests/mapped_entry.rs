@@ -120,3 +120,73 @@ fn rejects_nonzero_unreviewed_tail_and_truncated_file() {
     rejects(&pe, "truncated-raw-file");
     println!("R233_BOUNDED_FILE_NEGATIVES_PASS");
 }
+
+#[test]
+fn r247_cli_runs_only_exact_reviewed_synthetic_pe() {
+    use std::{fs, path::PathBuf, process::Command, time::SystemTime};
+
+    struct Cleanup(PathBuf);
+    impl Drop for Cleanup {
+        fn drop(&mut self) {
+            let _ = fs::remove_file(&self.0);
+        }
+    }
+
+    let suffix = SystemTime::now()
+        .duration_since(SystemTime::UNIX_EPOCH)
+        .expect("system clock")
+        .as_nanos();
+    let path = std::env::temp_dir().join(format!(
+        "neptune-r247-synthetic-{}-{suffix}.pe",
+        std::process::id()
+    ));
+    let _cleanup = Cleanup(path.clone());
+    let original = synthetic_executable();
+    fs::write(&path, &original).expect("test fixture created");
+
+    let cli = env!("CARGO_BIN_EXE_neptune-pe");
+    let positive = Command::new(cli)
+        .arg("run-verified")
+        .arg(&path)
+        .output()
+        .expect("R247 native child");
+    assert_eq!(
+        positive.status.code(),
+        Some(0),
+        "R247_SYNTHETIC_CHILD_FAILED stderr={}",
+        String::from_utf8_lossy(&positive.stderr)
+    );
+    let report = String::from_utf8_lossy(&positive.stdout);
+    assert!(
+        report.contains("R247_REVIEWED_SYNTHETIC_NATIVE_PASS value=15"),
+        "R247_SYNTHETIC_RESULT_MISSING {report}"
+    );
+    assert!(report.contains("before=4 after=32 released=true"));
+    assert_eq!(fs::read(&path).unwrap(), original, "R247_INPUT_MUTATED");
+
+    let host_exe = Command::new(cli)
+        .arg("run-verified")
+        .arg(cli)
+        .output()
+        .expect("R247 large non-fixture child");
+    assert_eq!(host_exe.status.code(), Some(2));
+    assert!(
+        String::from_utf8_lossy(&host_exe.stderr).contains("R247_UNSUPPORTED_TITLE_NO_EXECUTION"),
+        "R247_LARGE_PE_EXECUTION_NOT_BLOCKED"
+    );
+
+    let mut mutant = original;
+    mutant[0x202] = 0x03;
+    fs::write(&path, &mutant).expect("rewrite test-only fixture");
+    let rejected = Command::new(cli)
+        .arg("run-verified")
+        .arg(&path)
+        .output()
+        .expect("R247 mutated child");
+    assert_eq!(rejected.status.code(), Some(2));
+    assert!(
+        String::from_utf8_lossy(&rejected.stderr).contains("R247_UNREVIEWED_ENTRY_NO_EXECUTION"),
+        "R247_MUTATED_CODE_ACCEPTED"
+    );
+    println!("R247_CLI_NATIVE_SYNTHETIC_RED_GREEN_PASS negative=2 positive=1");
+}

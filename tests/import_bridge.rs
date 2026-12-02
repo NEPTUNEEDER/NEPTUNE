@@ -199,3 +199,136 @@ fn simultaneous_independent_import_slots_do_not_alias() {
     });
     println!("R234_INDEPENDENT_IMPORT_PAGES_PASS workers=4 calls=128");
 }
+
+#[test]
+fn r248_cli_import_boundary_runs_only_reviewed_win64_service() {
+    use std::{
+        fs::{self, OpenOptions},
+        process::Command,
+        time::SystemTime,
+    };
+    struct Cleanup(std::path::PathBuf);
+    impl Drop for Cleanup {
+        fn drop(&mut self) {
+            let _ = fs::remove_file(&self.0);
+        }
+    }
+
+    let nonce = SystemTime::now()
+        .duration_since(SystemTime::UNIX_EPOCH)
+        .unwrap()
+        .as_nanos();
+    let path = std::env::temp_dir().join(format!(
+        "neptune-r248-import-{}-{nonce}.pe",
+        std::process::id()
+    ));
+    let _cleanup = Cleanup(path.clone());
+    let original = original_pe();
+    let mut file = OpenOptions::new()
+        .create_new(true)
+        .write(true)
+        .open(&path)
+        .unwrap();
+    use std::io::Write;
+    file.write_all(&original).unwrap();
+    drop(file);
+
+    let cli = env!("CARGO_BIN_EXE_neptune-pe");
+    let cases: [(u32, u32); 6] = [
+        (0, 0),
+        (1, 2),
+        (u32::MAX, 0),
+        (0, u32::MAX),
+        (0x1234_5678, 0x1020_3040),
+        (0x8000_0000, 0x7fff_ffff),
+    ];
+    for (a, b) in cases {
+        let output = Command::new(cli)
+            .arg("run-import-verified")
+            .arg(&path)
+            .arg(a.to_string())
+            .arg(b.to_string())
+            .output()
+            .unwrap();
+        assert_eq!(
+            output.status.code(),
+            Some(0),
+            "R248_IMPORTED_WIN64_SERVICE_CHILD_FAIL stderr={}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+        let stdout = String::from_utf8_lossy(&output.stdout);
+        assert!(
+            stdout.contains(&format!(
+                "R248_REVIEWED_IMPORT_NATIVE_PASS value={}",
+                a.wrapping_sub(b)
+            )),
+            "R248_HOST_ORACLE_FIRST_DIFFERENCE {stdout}"
+        );
+        assert!(
+            stdout
+                .contains("code_before=4 code_after=32 data_after=4 bound_iat=true released=true"),
+            "R248_OWNERSHIP_FIRST_DIFFERENCE {stdout}"
+        );
+    }
+    assert_eq!(fs::read(&path).unwrap(), original, "R248_SOURCE_MUTATED");
+
+    let unknown = Command::new(cli)
+        .arg("run-import-verified")
+        .arg(cli)
+        .arg("1")
+        .arg("2")
+        .output()
+        .unwrap();
+    assert_eq!(unknown.status.code(), Some(2));
+    assert!(
+        String::from_utf8_lossy(&unknown.stderr)
+            .contains("R248_UNSUPPORTED_SOURCE_LENGTH_NO_EXECUTION")
+    );
+
+    let bad_args = Command::new(cli)
+        .arg("run-import-verified")
+        .arg(&path)
+        .arg("4294967296")
+        .arg("2")
+        .output()
+        .unwrap();
+    assert_eq!(bad_args.status.code(), Some(2));
+    assert!(String::from_utf8_lossy(&bad_args.stderr).contains("R248_INVALID_U32_ARGUMENT"));
+
+    let mut mutant = original.clone();
+    mutant[0x490] = b'X';
+    fs::write(&path, &mutant).unwrap();
+    let rejected = Command::new(cli)
+        .arg("run-import-verified")
+        .arg(&path)
+        .arg("1")
+        .arg("2")
+        .output()
+        .unwrap();
+    assert_eq!(rejected.status.code(), Some(2));
+    assert!(
+        String::from_utf8_lossy(&rejected.stderr).contains("R248_UNREVIEWED_IMPORT_NO_EXECUTION")
+    );
+
+    let mut opcode = original.clone();
+    opcode[0x200 + 14] ^= 1;
+    fs::write(&path, &opcode).unwrap();
+    let rejected = Command::new(cli)
+        .arg("run-import-verified")
+        .arg(&path)
+        .arg("1")
+        .arg("2")
+        .output()
+        .unwrap();
+    assert_eq!(rejected.status.code(), Some(2));
+    assert!(
+        String::from_utf8_lossy(&rejected.stderr).contains("R248_UNREVIEWED_IMPORT_NO_EXECUTION")
+    );
+
+    assert_eq!(
+        fs::read(&path).unwrap(),
+        opcode,
+        "R248_MUTANT_SOURCE_MUTATED"
+    );
+    println!("R248_CLI_WIN64_IMPORT_ABI_PASS cases=6 negatives=4");
+}
