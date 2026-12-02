@@ -3,6 +3,21 @@
 Snapshot: 2026-12-03. Destination: NEPTUNEEDER/NEPTUNE. Default branch: main.
 Calendar deadline: UNKNOWN. No gameplay ETA is supported by current evidence.
 
+R280 (2026-12-03) one new public Win64 import prototype:
+R280 code commit 40a940b07344bff546de9e44ce8969cbc026e3b74528b8644607a1a5313ff8ad,
+parent R279 469da2aa, adds read-only metadata for CreateThread with
+exact public six-arg signature and reviewed kernel32/API-set v110.
+Test-first owner RED exit101, GREEN 2/2 exit0 and 4 negative
+name/module/version/ordinal cases. Full locked offline Rust tests,
+strict Clippy, rustfmt, source-policy and build PASS on source.
+Owner GAME read-only exact file SHA unchanged; 4 candidate prototypes,
+583 unresolved, first gap module1/thunk1. Guest bindings/executed0,
+run-verified exit2 and boot BLOCKED. No gameplay or title soak.
+Owner private proof log SHA256:
+431E5470D78C1B2D5D587421FCA03F1B5571506D7F944CD6EA1768AEDA7FDF8E.
+Neither title code nor proprietary shader material was copied.
+[Public Win32 source/test/rollback](R280-PUBLIC-CREATETHREAD-PROTOTYPE.md).
+
 R278 (2026-12-03) PR #133 CI admission and GAME read-only replay:
 Exact parent source 9d35445 integrates R271 DXIL precompile with main
 85d8d45 R273 dispatch identity. Dedicated PR #133 targets main; readback

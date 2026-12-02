@@ -12,6 +12,19 @@ GPU translation or gameplay.
 
 **development workspace, not a playable release.**
 
+**R280 Win64 CreateThread import prototype (2026-12-03, EXPERIMENTAL):**
+Read-only import audit now recognizes the exact six-argument public
+Win32 CreateThread prototype for kernel32 and the reviewed process-
+threads API-set version. Owner test-first RED exit101 (0/2),
+GREEN exit0 (2/2, 4 negative mutants); full committed Rust suite,
+strict Clippy, fmt, source policy and offline build PASS. Owner GAME
+read-only audit advanced first unreviewed import from module1/thunk0
+to module1/thunk1; unresolved count 584 to 583. Guest ABI verified,
+guest bound and executed remain 0. run-verified exit2. Gameplay/FPS/
+title soak NOT TESTED. No game bytes, third-party SDK or title code
+were copied into the repository. CI required PR checks still BLOCKED.
+[R280 test-first proof and rollback](docs/R280-PUBLIC-CREATETHREAD-PROTOTYPE.md).
+
 **R278 PR-check admission (2026-12-03, INVESTIGATION):**
 R277 source 9d35445 was pushed to dedicated PR #133 on main
 85d8d45f. On initial readback, GitHub returned zero eligible
