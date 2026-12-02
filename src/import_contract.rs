@@ -131,6 +131,69 @@ fn audit_import_contracts_with<R: Read + Seek>(
     })
 }
 
+// Only these TWO exact public Win32 API-set versions are admitted for the
+// owner host-loader observation. Not a wildcard or Xbox ABI declaration.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum FixedProcessThreadsApiSet {
+    V110,
+    V112,
+}
+
+#[cfg(all(target_os = "windows", target_arch = "x86_64"))]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct FirstGapApiSetObservation {
+    pub first_gap: Option<FirstContractGap>,
+    pub reviewed_apiset: bool,
+    pub host_provider_mapped: bool,
+    pub provider_is_kernel32: bool,
+    pub host_export_present: bool,
+}
+
+/// R264 uses the team's existing R264 single-pass first-gap callback.
+/// Guest DLL paths are never supplied to LoadLibrary. One validated scan
+/// returns the exact first-gap name and fixed public API-set version.
+#[cfg(all(target_os = "windows", target_arch = "x86_64"))]
+pub fn probe_first_gap_apiset<R: Read + Seek>(
+    reader: &mut R,
+    file_size: u64,
+) -> Result<FirstGapApiSetObservation, InspectError> {
+    let mut name = [0u8; 256];
+    let mut name_len = 0usize;
+    let mut fixed_version = None;
+    let audit = audit_import_contracts_with(reader, file_size, |module, identity| {
+        if let ImportIdentity::Name(export) = identity {
+            let candidate =
+                if module.eq_ignore_ascii_case("api-ms-win-core-processthreads-l1-1-0.dll") {
+                    Some(FixedProcessThreadsApiSet::V110)
+                } else if module.eq_ignore_ascii_case("api-ms-win-core-processthreads-l1-1-2.dll") {
+                    Some(FixedProcessThreadsApiSet::V112)
+                } else {
+                    None
+                };
+            if candidate.is_some() {
+                let bytes = export.as_bytes();
+                // Shared R246 reader already bounds each name to 255 ASCII.
+                name[..bytes.len()].copy_from_slice(bytes);
+                name_len = bytes.len();
+                fixed_version = candidate;
+            }
+        }
+    })?;
+    let host = if let Some(version) = fixed_version {
+        crate::host_export::probe_fixed_public_apiset_name(&name[..name_len], version)
+            .map_err(InspectError::Io)?
+    } else {
+        Default::default()
+    };
+    Ok(FirstGapApiSetObservation {
+        first_gap: audit.first_gap,
+        reviewed_apiset: fixed_version.is_some(),
+        host_provider_mapped: host.provider_mapped,
+        provider_is_kernel32: host.provider_is_kernel32,
+        host_export_present: host.host_export_present,
+    })
+}
+
 /// R263 owner-only advisory. The host may expose an export with this name,
 /// but the guest API-set may select another provider, and even an address hit
 /// does NOT establish the prototype, effects, ownership or title boot.
