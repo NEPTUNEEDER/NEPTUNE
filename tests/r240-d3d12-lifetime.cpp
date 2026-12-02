@@ -34,6 +34,81 @@ static bool fence_ready(UINT64 completed, UINT64 target) noexcept {
     return completed != UINT64_MAX && completed >= target;
 }
 
+enum class FenceOutcome : unsigned {
+    ready, timeout, premature, removed, wait_failed, other
+};
+
+static FenceOutcome fence_outcome(DWORD wait, UINT64 completed,
+                                  UINT64 target) noexcept {
+    if (completed == UINT64_MAX) { return FenceOutcome::removed; }
+    if (wait == WAIT_TIMEOUT) { return FenceOutcome::timeout; }
+    if (wait == WAIT_FAILED) { return FenceOutcome::wait_failed; }
+    if (wait != WAIT_OBJECT_0) { return FenceOutcome::other; }
+    if (completed < target) { return FenceOutcome::premature; }
+    return FenceOutcome::ready;
+}
+
+// This is shared by the real post-submit path and child-process injections.
+// Never unwind the submitted COM owner scope if completion is uncertain.
+static void require_fence_or_exit(DWORD wait, UINT64 completed, UINT64 target,
+                                  const char* stage) noexcept {
+    const FenceOutcome observed = fence_outcome(wait, completed, target);
+    if (observed == FenceOutcome::ready) { return; }
+    const char* reason = "unknown";
+    switch (observed) {
+    case FenceOutcome::timeout: reason = "timeout"; break;
+    case FenceOutcome::premature: reason = "premature"; break;
+    case FenceOutcome::removed: reason = "removed"; break;
+    case FenceOutcome::wait_failed: reason = "wait-failed"; break;
+    case FenceOutcome::other: reason = "unexpected"; break;
+    case FenceOutcome::ready: break;
+    }
+    std::fprintf(stderr,
+                 "R244_FENCE_FAIL_CLOSED case=%s outcome=%s wait=%lu "
+                 "completed=%llu target=%llu\n",
+                 stage, reason, static_cast<unsigned long>(wait),
+                 static_cast<unsigned long long>(completed),
+                 static_cast<unsigned long long>(target));
+    std::fflush(stderr);
+    ::ExitProcess(54); // OS teardown only; no normal in-flight COM destruction.
+}
+
+struct R244OwnerProbe {
+    ~R244OwnerProbe() noexcept {
+        std::fputs("R244_OWNER_DESTRUCTOR_RAN\n", stderr);
+        std::fflush(stderr);
+    }
+};
+
+static int injected_fence_probe(const char* mode) noexcept {
+    // Native Windows process proof of fail-closed control flow. Never submit
+    // D3D12 work here; this cannot induce a real GPU hang or device removal.
+    R244OwnerProbe owner{};
+    DWORD wait = WAIT_OBJECT_0;
+    UINT64 completed = 0;
+    const char* name = nullptr;
+    if (std::strcmp(mode, "--inject-fence-timeout") == 0) {
+        wait = WAIT_TIMEOUT;
+        name = "timeout";
+    } else if (std::strcmp(mode, "--inject-fence-premature") == 0) {
+        name = "premature";
+    } else if (std::strcmp(mode, "--inject-fence-removed") == 0) {
+        completed = UINT64_MAX;
+        name = "removed";
+    } else if (std::strcmp(mode, "--inject-fence-wait-failed") == 0) {
+        wait = WAIT_FAILED;
+        name = "wait-failed";
+    } else if (std::strcmp(mode, "--inject-fence-ready") == 0) {
+        completed = 1;
+        name = "ready";
+    } else {
+        return 2;
+    }
+    require_fence_or_exit(wait, completed, 1, name);
+    std::puts("R244_INJECTED_READY_SAFE_RELEASE_PASS");
+    return 0; // The R244OwnerProbe destructor must run on this path only.
+}
+
 static int synthetic_selftest() noexcept {
     std::array<unsigned char, kBytes> sample{};
     for (unsigned iteration = 1; iteration <= kIterations; ++iteration) {
@@ -176,7 +251,9 @@ static bool run_one(ID3D12Device* device, ID3D12CommandQueue* queue,
         std::fputs("R240_UNCERTAIN_INFLIGHT_WORK_TERMINATE\n", stderr);
         ::ExitProcess(51); // OS owns teardown; do not destruct in-flight buffers.
     }
-    if (!fence_ready(fence->GetCompletedValue(), target_fence)) {
+    DWORD wait_result = WAIT_OBJECT_0;
+    UINT64 completed = fence->GetCompletedValue();
+    if (!fence_ready(completed, target_fence)) {
         HANDLE event = ::CreateEventW(nullptr, FALSE, FALSE, nullptr);
         if (!event) {
             std::fputs("R240_CREATE_EVENT_FAIL\n", stderr);
@@ -187,22 +264,13 @@ static bool run_one(ID3D12Device* device, ID3D12CommandQueue* queue,
             ::CloseHandle(event);
             ::ExitProcess(53);
         }
-        const DWORD result = ::WaitForSingleObject(event, kWaitMilliseconds);
+        wait_result = ::WaitForSingleObject(event, kWaitMilliseconds);
         ::CloseHandle(event);
-        if (result != WAIT_OBJECT_0) {
-            std::fprintf(stderr, "R240_GPU_FENCE_WAIT_FAIL result=%lu timeout_ms=%lu\n",
-                         static_cast<unsigned long>(result),
-                         static_cast<unsigned long>(kWaitMilliseconds));
-            ::ExitProcess(54); // Keep pending resources alive until OS teardown.
-        }
+        completed = fence->GetCompletedValue();
     }
-    const UINT64 completed = fence->GetCompletedValue();
-    if (!fence_ready(completed, target_fence)) {
-        std::fprintf(stderr, "R240_FENCE_FIRST_DIFFERENCE target=%llu got=%llu\n",
-                     static_cast<unsigned long long>(target_fence),
-                     static_cast<unsigned long long>(completed));
-        return false;
-    }
+    // A signaled event is not proof of completion. Device removal signals
+    // fences with UINT64_MAX; timeout or premature wake must not unwind.
+    require_fence_or_exit(wait_result, completed, target_fence, "physical");
     std::printf("R240_GPU_FENCE_COMPLETED iteration=%u submitted=%llu completed=%llu\n",
                 iteration, static_cast<unsigned long long>(target_fence),
                 static_cast<unsigned long long>(completed));
@@ -312,6 +380,9 @@ int main(int argc, char** argv) {
     }
     if (std::strcmp(argv[1], "--probe-nvidia-4060") == 0) {
         return physical_probe();
+    }
+    if (std::strncmp(argv[1], "--inject-fence-", 15) == 0) {
+        return injected_fence_probe(argv[1]);
     }
     std::fputs("R240_UNSUPPORTED_MODE\n", stderr);
     return 2;

@@ -149,6 +149,12 @@ function Assert-NativeCi([string]$Workflow) {
             throw ('R244_NATIVE_REQUIRED_COMMAND_NOT_TOPLEVEL ' + $gate.Name)
         }
     }
+    # R244 must be checked in the same enabled R240 native compile/run step.
+    $fenceStep = [regex]::Match($nativeJob.Value, '(?ms)^      - name: R240 native D3D12 copy fence selftest\n.*?(?=^      - name:|\z)')
+    $fenceMarker = '              ''R244_FAIL_CLOSED_DIFFERENTIAL_PASS negatives=4 positive=1'','
+    if (-not $fenceStep.Success -or -not @($fenceStep.Value.Split([char]10) | Where-Object { $_ -ceq $fenceMarker }).Count) {
+        throw 'R244_FAIL_CLOSED_MARKER_NOT_BOUND_TO_NATIVE_GATE'
+    }
 }
 if ($SelfTest) {
     $cases = @(
@@ -234,6 +240,10 @@ if ($SelfTest) {
         '        run: |'
         '          $ErrorActionPreference = ''Stop'''
         '          $d3d12Results = @(& pwsh -NoProfile -NonInteractive -File ./tests/r240-d3d12-lifetime.ps1 -RepoRoot $env:GITHUB_WORKSPACE)'
+        '          $r244ExpectedMarkers = @('
+        '              ''R244_FAIL_CLOSED_DIFFERENTIAL_PASS negatives=4 positive=1'','
+        '              ''R240_NATIVE_D3D12_CI_SELFTEST_PASS'''
+        '          )'
     ) -join [Environment]::NewLine
     Assert-NativeCi $nativeFixture
     foreach ($drop in @('    needs: publication-policy', '      - name: Native Rust regression tests', '      - name: Cross-format Git blob SHA-1 and SHA-256', '      - name: R228 bounded native import scan', '      - name: Native executable positive and negative', '      - name: R222 native Windows import TLS differential', '          $observed = @(& $script -RepoRoot $env:GITHUB_WORKSPACE)', '      - name: R230 native x64 machine code differential', '          $entryResults = @(& cargo.exe test --locked --offline --test native_entry -- --nocapture --test-threads=1)', '      - name: R233 fixed synthetic PE entry differential', '          $mappedResults = @(& cargo.exe test --locked --offline --test mapped_entry -- --nocapture --test-threads=1)', '      - name: R234 fixed Win64 synthetic IAT callback differential', '          $bridgeResults = @(& cargo.exe test --locked --offline --test import_bridge -- --nocapture --test-threads=1)', '      - name: R235 bounded host work budget differential', '          $budgetResults = @(& cargo.exe test --locked --offline --test work_budget -- --nocapture --test-threads=1)')) {
@@ -390,6 +400,19 @@ if ($SelfTest) {
     # Control: the original fixture must retain a real top-level invocation.
     Assert-NativeCi $nativeFixture
     Write-Output ('R244_NATIVE_TOPLEVEL_COMMAND_REJECTED cases=' + $r244Rejected + ' positive=1')
+    # Both controls must be rejected by Assert-NativeCi, not merely mentioned.
+    $r244Marker = "              'R244_FAIL_CLOSED_DIFFERENTIAL_PASS negatives=4 positive=1',"
+    $without = $nativeFixture.Replace($r244Marker, '')
+    if ($without -ceq $nativeFixture) { throw 'R244_FIXTURE_MARKER_MISSING' }
+    $caught = $false
+    try { Assert-NativeCi $without } catch { $caught = $true }
+    if (-not $caught) { throw 'R244_REMOVED_MARKER_ACCEPTED' }
+    $moved = $without.Replace('      - name: Rust format',
+                              ($r244Marker + [Environment]::NewLine + '      - name: Rust format'))
+    $caught = $false
+    try { Assert-NativeCi $moved } catch { $caught = $true }
+    if (-not $caught) { throw 'R244_CROSS_STEP_MARKER_ACCEPTED' }
+    Write-Output 'R244_NATIVE_CI_MARKER_NEGATIVES_PASS cases=2'
     Write-Output 'R235_CI_BINDING_NEGATIVES_PASS cases=15'
     Write-Output 'R230_NATIVE_CI_CONTRACT_NEGATIVES_PASS cases=9'
     Write-Output 'R233_NATIVE_CI_CONTRACT_NEGATIVES_PASS cases=11'
