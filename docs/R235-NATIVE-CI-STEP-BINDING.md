@@ -124,6 +124,25 @@ as required by the previously corrected R232 checkout policy.
 Original source-policy edit commit:
 47808eac45bccd027f023dcdf2d28a79181be77f9754a5d00a58ed55826b4427
 
+## Concurrent bounded-work integration (owner Windows)
+
+Main advanced to 494c0442a40811fb8479b9d7a390a63dbe6b7265a45a6776c7a31765f7849a15
+while PR #38's exact-base Windows CI 46835667553 passed both jobs. The new
+original work_budget Rust gate added a required Windows step. Merging main
+non-force into the R235 investigation branch exposed a README text conflict,
+resolved by preserving both independent R235 reports and the updated R231
+source-identity witness. Main's work_budget source, tests and CI workflow
+remain intact.
+
+The combined native CI policy still accepted relocating the work_budget
+command into an earlier step. An added test-first fifth cross-step mutation
+printed R235_WRONG_STEP_COMMAND_ACCEPTED work_budget, exit 1. The policy
+now binds the new R235 command and PowerShell run block to its named step.
+SelfTest after correction: R235_CROSS_STEP_COMMAND_MUTANTS_REJECTED cases=5
+and R235_CI_BINDING_NEGATIVES_PASS cases=15, exit 0. This is synthetic
+static-policy correctness, NOT DXGI physical residency or game boot.
+Exact reconciled PR and post-merge main CI have separate verification gates.
+
 ## Limits and integration obligations
 
 This is a conservative bounded text/indentation contract, not a general YAML

@@ -65,7 +65,9 @@ function Assert-NativeCi([string]$Workflow) {
         '(?m)^      - name: R233 fixed synthetic PE entry differential$',
         '(?m)^          \$mappedResults = @\(& cargo\.exe test --locked --offline --test mapped_entry -- --nocapture --test-threads=1\)$',
         '(?m)^      - name: R234 fixed Win64 synthetic IAT callback differential$',
-        '(?m)^          \$bridgeResults = @\(& cargo\.exe test --locked --offline --test import_bridge -- --nocapture --test-threads=1\)$'
+        '(?m)^          \$bridgeResults = @\(& cargo\.exe test --locked --offline --test import_bridge -- --nocapture --test-threads=1\)$',
+        '(?m)^      - name: R235 bounded host work budget differential$',
+        '(?m)^          \$budgetResults = @\(& cargo\.exe test --locked --offline --test work_budget -- --nocapture --test-threads=1\)$'
     )
     foreach ($pattern in $required) {
         if ($nativeJob.Value -cnotmatch $pattern) { throw ('R211_NATIVE_CI_INCOMPLETE ' + $pattern) }
@@ -86,6 +88,7 @@ function Assert-NativeCi([string]$Workflow) {
         @{ Name = 'R230 native x64 machine code differential'; Run = '          $entryResults = @(& cargo.exe test --locked --offline --test native_entry -- --nocapture --test-threads=1)' }
         @{ Name = 'R233 fixed synthetic PE entry differential'; Run = '          $mappedResults = @(& cargo.exe test --locked --offline --test mapped_entry -- --nocapture --test-threads=1)' }
         @{ Name = 'R234 fixed Win64 synthetic IAT callback differential'; Run = '          $bridgeResults = @(& cargo.exe test --locked --offline --test import_bridge -- --nocapture --test-threads=1)' }
+        @{ Name = 'R235 bounded host work budget differential'; Run = '          $budgetResults = @(& cargo.exe test --locked --offline --test work_budget -- --nocapture --test-threads=1)' }
     )) {
         $stepPattern = '(?ms)^      - name: ' + [regex]::Escape($gate.Name) + '\n.*?(?=^      - name:|\z)'
         $step = [regex]::Match($nativeJob.Value, $stepPattern)
@@ -160,9 +163,14 @@ if ($SelfTest) {
         '        run: |'
         '          $ErrorActionPreference = ''Stop'''
         '          $bridgeResults = @(& cargo.exe test --locked --offline --test import_bridge -- --nocapture --test-threads=1)'
+        '      - name: R235 bounded host work budget differential'
+        '        shell: pwsh'
+        '        run: |'
+        '          $ErrorActionPreference = ''Stop'''
+        '          $budgetResults = @(& cargo.exe test --locked --offline --test work_budget -- --nocapture --test-threads=1)'
     ) -join [Environment]::NewLine
     Assert-NativeCi $nativeFixture
-    foreach ($drop in @('    needs: publication-policy', '      - name: Native Rust regression tests', '      - name: Cross-format Git blob SHA-1 and SHA-256', '      - name: R228 bounded native import scan', '      - name: Native executable positive and negative', '      - name: R222 native Windows import TLS differential', '          $observed = @(& $script -RepoRoot $env:GITHUB_WORKSPACE)', '      - name: R230 native x64 machine code differential', '          $entryResults = @(& cargo.exe test --locked --offline --test native_entry -- --nocapture --test-threads=1)', '      - name: R233 fixed synthetic PE entry differential', '          $mappedResults = @(& cargo.exe test --locked --offline --test mapped_entry -- --nocapture --test-threads=1)', '      - name: R234 fixed Win64 synthetic IAT callback differential', '          $bridgeResults = @(& cargo.exe test --locked --offline --test import_bridge -- --nocapture --test-threads=1)')) {
+    foreach ($drop in @('    needs: publication-policy', '      - name: Native Rust regression tests', '      - name: Cross-format Git blob SHA-1 and SHA-256', '      - name: R228 bounded native import scan', '      - name: Native executable positive and negative', '      - name: R222 native Windows import TLS differential', '          $observed = @(& $script -RepoRoot $env:GITHUB_WORKSPACE)', '      - name: R230 native x64 machine code differential', '          $entryResults = @(& cargo.exe test --locked --offline --test native_entry -- --nocapture --test-threads=1)', '      - name: R233 fixed synthetic PE entry differential', '          $mappedResults = @(& cargo.exe test --locked --offline --test mapped_entry -- --nocapture --test-threads=1)', '      - name: R234 fixed Win64 synthetic IAT callback differential', '          $bridgeResults = @(& cargo.exe test --locked --offline --test import_bridge -- --nocapture --test-threads=1)', '      - name: R235 bounded host work budget differential', '          $budgetResults = @(& cargo.exe test --locked --offline --test work_budget -- --nocapture --test-threads=1)')) {
         $mutant = $nativeFixture.Replace($drop, '')
         $caught = $false
         try { Assert-NativeCi $mutant } catch { $caught = $_.Exception.Message -like 'R211_NATIVE_CI_INCOMPLETE *' }
@@ -207,6 +215,7 @@ if ($SelfTest) {
         '          $entryResults = @(& cargo.exe test --locked --offline --test native_entry -- --nocapture --test-threads=1)'
         '          $mappedResults = @(& cargo.exe test --locked --offline --test mapped_entry -- --nocapture --test-threads=1)'
         '          $bridgeResults = @(& cargo.exe test --locked --offline --test import_bridge -- --nocapture --test-threads=1)'
+        '          $budgetResults = @(& cargo.exe test --locked --offline --test work_budget -- --nocapture --test-threads=1)'
     )
     foreach ($command in $commands) {
         if (-not $nativeFixture.Contains($command)) { throw ('R235_STEP_COMMAND_FIXTURE_MISSING ' + $command) }
@@ -216,11 +225,12 @@ if ($SelfTest) {
         try { Assert-NativeCi $mutant } catch { $caught = $true }
         if (-not $caught) { throw ('R235_WRONG_STEP_COMMAND_ACCEPTED ' + $command) }
     }
-    Write-Output 'R235_CROSS_STEP_COMMAND_MUTANTS_REJECTED cases=4'
-    Write-Output 'R235_CI_BINDING_NEGATIVES_PASS cases=14'
+    Write-Output 'R235_CROSS_STEP_COMMAND_MUTANTS_REJECTED cases=5'
+    Write-Output 'R235_CI_BINDING_NEGATIVES_PASS cases=15'
     Write-Output 'R230_NATIVE_CI_CONTRACT_NEGATIVES_PASS cases=9'
     Write-Output 'R233_NATIVE_CI_CONTRACT_NEGATIVES_PASS cases=11'
     Write-Output 'R234_NATIVE_CI_CONTRACT_NEGATIVES_PASS cases=13'
+    Write-Output 'R235_NATIVE_CI_CONTRACT_NEGATIVES_PASS cases=15'
     Write-Output 'R211_POLICY_SELFTEST_PASS'
     Write-Output 'R211_RESTRICTED_PATH_NEGATIVES_PASS'
     Write-Output 'R211_BINARY_MUTANT_REJECTED'
