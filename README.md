@@ -10,6 +10,20 @@ runtime. Historical NEPTUNE/VIctory work is retained for architectural
 reference; historical guest execution does not prove current-main boot,
 GPU translation or gameplay.
 
+**R301 owner physical title-window black-frame witness (2026-12-03, INVESTIGATION):**
+A distinct owner interactive Windows session launched the existing original
+9-crate Victory-derived `victory.exe` with `--execute`, after SHA/AST/disk
+preflight. The owner machine confirmed native PID 16160 and its foreground
+window. Twenty read-only OS samples spanning 206.129 seconds confirmed
+process survival and increasing CPU time, without terminating the process.
+Two local-only 1818x993 Win32 GDI captures 118.662 seconds apart showed a
+yellow FPSBox HUD over black output: outside the 480x180 HUD mask,
+**0 of 1,718,874 RGB pixels changed**. HUD 30 FPS is not verified renderer
+FPS. Process survival PASS; **non-HUD visual progress FAIL** in this
+observation; guest RIP, GPU first failure and playable gameplay UNKNOWN/
+NOT TESTED. No images, title bytes or shader assets were pushed.
+[Owner SHA256-bound receipt, first difference and rollback](docs/R301-OWNER-PHYSICAL-BLACK-FRAME.md).
+
 **R299 owner Windows bind-byte integrity (2026-12-03, INTEGRATION):**
 The existing R298 read-only classifier now SHA-256 hashes the **exact
 byte array parsed** and matches both the prior disk digest and the owner's

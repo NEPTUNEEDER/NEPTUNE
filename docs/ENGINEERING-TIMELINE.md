@@ -32,6 +32,23 @@ production completion UNKNOWN.
 
 Calendar deadline: UNKNOWN. No gameplay ETA is supported by current evidence.
 
+R301 (2026-12-03): independent owner live native Victory execution.
+Actual `victory.exe` PID 16160 launched through guarded interactive
+desktop from SHA-pinned original 9-crate legacy build. Native PowerShell
+preflight PASS, owner receipt a6087fbcc74db2e23e6a89d2. Process samples
+20/20 ALIVE spanning 206.129 seconds; owner private CSV SHA256
+A5C8F502F0314ECF0EDC7BCEE8C4B8D8435E7E6EF1B946E0FD9A703E8A3499D2.
+Two owner-only physical window client captures 118.662 seconds apart
+had unchanged BLACK visual area: 0 RGB changes in 1,718,874 sampled
+full-resolution pixels outside a 480x180 HUD mask. The HUD claimed
+30 FPS but no independently verified gameplay FPS exists.
+Actual process survival PASS, visible game-scene progression FAIL,
+guest RIP and causal D3D12/PSO/shader defect UNKNOWN. Live stdout/stderr
+gateway refused reads; no permissions bypassed. No proprietary imagery
+uploaded. Main remains a small experimental neptune-pe; legacy source
+not wholesale imported. Production ETA UNKNOWN.
+[Full exact-boundary evidence](R301-OWNER-PHYSICAL-BLACK-FRAME.md).
+
 R300 (2026-12-03): owner-safe Windows process observation.
 Test-first RED missing observer. PS5.1 native integration GREEN:
 five 1-second samples from the actual PowerShell test process and
