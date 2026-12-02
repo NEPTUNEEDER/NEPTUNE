@@ -12,6 +12,21 @@ GPU translation or gameplay.
 
 **development workspace, not a playable release.**
 
+**R282 main reconciliation (2026-12-03):**
+Default main changed to `654631d` while R281 integration PR #131
+was in progress. The new main contains an original R280 public Win64
+six-argument CreateThread import prototype classification, not guest
+IAT binding or thread execution. Merging current main with our DXIL
+cache branch retained strict R272 preprocessor, R279 magic and R280
+container-size negative controls, and the earlier checkout-bound
+native test corrections. Owner focused new-main CreateThread
+synthetic tests **2/2 PASS, negatives 4/4 PASS**, full cache
+safety negatives and source-policy SelfTest/RepoRoot PASS.
+Exact clean merged-source full native/GPU and hosted PR CI still
+require fresh tests after commit. **GAME boot BLOCKED;
+gameplay/FPS/title soak NOT TESTED.**
+[Actual differential and rollback](docs/R282-MAIN-RECONCILIATION.md).
+
 **R281 DXBC cache integrity verified (2026-12-03):**
 Integrated team PR #137 source 014c5bdb into our previous R280
 5e4e1ad as two-parent commit `716ce4b` without rewriting native

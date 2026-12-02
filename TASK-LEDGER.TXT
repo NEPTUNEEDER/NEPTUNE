@@ -1,6 +1,23 @@
 NEPTUNE TASK LEDGER
 ===================
 
+Revision R282 — reconcile current default main
+Date: 2026-12-03 Asia/Bangkok
+Our previous branch 56e89ab
+New default main 654631d, authored/merged by deadbytesolution
+Main adds original R271 DXIL and public CreateThread metadata.
+Eight merge conflicts (existing superset code and historical docs);
+new import-contract code/test auto merged.
+Owner staged-merge CreateThread focused 2 PASS, negatives 4 PASS.
+Owner staged-merge R272/R279/R280 shader cache negatives PASS.
+Source-policy selftest and RepoRoot PASS.
+Fresh clean merged Rust/physical GPU and hosted PR NOT TESTED yet.
+GAME boot BLOCKED; gameplay/FPS/title soak NOT TESTED.
+Evidence docs/R282-MAIN-RECONCILIATION.md
+ETA UNKNOWN.
+
+----------------------------------------
+
 Revision R281 — exact team DXBC container size gate
 Date: 2026-12-03 Asia/Bangkok
 Our previous source 5e4e1ad; new team source 014c5bdb

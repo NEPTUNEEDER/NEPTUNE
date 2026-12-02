@@ -3,6 +3,18 @@
 Snapshot: 2026-12-03. Destination: NEPTUNEEDER/NEPTUNE. Default branch: main.
 Calendar deadline: UNKNOWN. No gameplay ETA is supported by current evidence.
 
+R282 (2026-12-03): incorporate concurrently updated main
+654631d into existing R281 integration 56e89ab. Main adds
+R280 public Win64 CreateThread prototype metadata, no
+execution, while the existing feature branch retains R272/R279/R280
+DXIL cache safety negatives. Owner new-main synthetic import tests
+2/2 and four negative variants PASS. Owner original cache safety
+negatives and source policy PASS on staged merge.
+Exact clean merged Rust, RTX4060 GPU and hosted PR checks
+must be repeated on resulting commit. Title boot BLOCKED;
+gameplay/FPS/title soak NOT TESTED. ETA UNKNOWN.
+[Source merge, test receipts and rollback](R282-MAIN-RECONCILIATION.md).
+
 R281 (2026-12-03): merge latest team PR #137 014c5bdb DXBC
 container-size/part-table rejection into R280 existing 5e4e1ad
 branch. Original synthetic matching-digest forged-size cache test
