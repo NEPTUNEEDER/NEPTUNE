@@ -22,9 +22,15 @@ workflow_dispatch success on other SHAs cannot satisfy the PR gate.
 Owner-local physical RTX 4060 DXIL compute passed 256/256 scalar
 readback and fence=1 at R277, raw private log SHA-256
 7F7B891D368EDC538815F38503BBB233FAABD2934EF6B19B457E2858AAAC575A.
-Owner GAME probe found guest ABI/bound/executed=0 and run-verified
-returned R247_UNSUPPORTED_TITLE_NO_EXECUTION exit=2; title input
-SHA-256 remained unchanged. Boot BLOCKED, FPS/soak NOT TESTED.
+Owner GAME read-only contract audit: 68 modules, 563 named and 24
+ordinal imports, 3 reviewed host prototypes, 584 unresolved contracts.
+First gap module=1 thunk=0 reason=unsupported-name. Although the
+fixed API-set maps to kernel32 and exposes the name, guest ABI,
+binding and execution remain 0. run-verified exit=2 with
+R247_UNSUPPORTED_TITLE_NO_EXECUTION; input SHA-256 unchanged.
+Full R278 owner Rust tests/Clippy/build exit=0; private test log SHA-256
+7E577A31E2984E13C6DEB24F0165BADEDD1F06597738D5BC243F1101FB573235.
+Title boot BLOCKED, gameplay/FPS/soak NOT TESTED.
 Seven rebuildable investigation Cargo target caches were cleaned,
 D: free space increased by 1069678592 bytes, source preserved.
 [PR #133 source and CI status](https://github.com/NEPTUNEEDER/NEPTUNE/pull/133).

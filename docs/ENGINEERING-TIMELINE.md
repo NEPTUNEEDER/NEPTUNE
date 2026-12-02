@@ -15,11 +15,20 @@ Owner R277 RTX 4060 vendor 10de device 2882 DXIL compute fixture:
 cache HIT, PSO created, fence value=1 completed, 256/256 word GPU readback
 equal to scalar oracle; exit 0. Private owner TEMP log SHA256
 7F7B891D368EDC538815F38503BBB233FAABD2934EF6B19B457E2858AAAC575A.
-Owner GAME first module1/thunk0: host export present, guest ABI verified 0,
-guest bound 0, guest executed 0, boot gate BLOCKED. run-verified exit2
-R247_UNSUPPORTED_TITLE_NO_EXECUTION, original source SHA unchanged
+Owner R278 native binary SHA256
+32A9BF26DE1012C61888603C24A92002306A66F3F4BAB60CDA797DE6C2814B1F.
+Read-only GAME import audit: 68 modules, 563 named, 24 ordinal,
+587 total imports; 2 recognized u32(void) plus 1 recognized
+BOOL(HANDLE,BOOL), 560 unresolved names and 24 unresolved ordinals.
+The first gap is module1/thunk0 reason=unsupported-name. Fixed API-set
+host provider mapped to kernel32 and name exists, but verified guest
+ABI=0, bound=0, executed=0. run-verified exit2 returned
+R247_UNSUPPORTED_TITLE_NO_EXECUTION. Original GAME SHA256 unchanged:
 E95020B2FA4A721DB3DF59FDECF75621730AC559D8835252F6C3B658D5A08993.
-Real title boot and game soak BLOCKED/NOT TESTED. No gameplay/FPS proof.
+Fresh R278 full Rust tests, strict Clippy and build exit 0.
+Private owner test log SHA256
+7E577A31E2984E13C6DEB24F0165BADEDD1F06597738D5BC243F1101FB573235.
+Real title boot BLOCKED, gameplay/FPS/title soak NOT TESTED.
 Seven ignored, untracked old investigation Cargo target trees removed
 after process, age, tracked-file and reparse checks. D: measured free
 4186472448 -> 5256151040 bytes, +1069678592 bytes. No GAME/ref/dev/R50
