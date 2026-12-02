@@ -105,6 +105,10 @@ function Assert-NativeCi([string]$Workflow) {
         '(?m)^      - name: Native Rust regression tests$'
         '(?m)^      - name: Cross-format Git blob SHA-1 and SHA-256$'
         '(?m)^      - name: Native executable build$'
+        '(?m)^      - name: R285 source-bound native metadata CLI admission$'
+        '(?m)^          \$coverage = @\(& \$exe coverage \$exe\)$'
+        '(?m)^          \$triage = @\(& \$exe triage \$exe\)$'
+        '(?m)^          Write-Output ''R285_NATIVE_CLI_SOURCE_BOUNDARY_PASS positives=2 negatives=1''$'
         '(?m)^      - name: R228 bounded native import scan$'
         '(?m)^      - name: Native executable positive and negative$',
         '(?m)^      - name: R222 native Windows import TLS differential$',
@@ -830,6 +834,12 @@ if ($SelfTest) {
         '      - name: Cross-format Git blob SHA-1 and SHA-256'
         '      - name: Native executable build'
         '        run: cargo build --locked'
+        '      - name: R285 source-bound native metadata CLI admission'
+        '        shell: pwsh'
+        '        run: |'
+        '          $coverage = @(& $exe coverage $exe)'
+        '          $triage = @(& $exe triage $exe)'
+        '          Write-Output ''R285_NATIVE_CLI_SOURCE_BOUNDARY_PASS positives=2 negatives=1'''
         '      - name: R228 bounded native import scan'
         '      - name: Native executable positive and negative'
         '      - name: R222 native Windows import TLS differential'
@@ -1160,6 +1170,22 @@ if ($SelfTest) {
         try { Assert-NativeCi $mutant } catch { $caught = $_.Exception.Message -like 'R211_NATIVE_CI_INCOMPLETE *' }
         if (-not $caught) { throw ('R216_MISSING_NATIVE_GATE_ACCEPTED ' + $drop) }
     }
+    # R287: a source-matched native CLI is not optional. Deleting each
+    # required line from the actual workflow must fail closed.
+    $r287Required = @(
+        '      - name: R285 source-bound native metadata CLI admission'
+        '          $coverage = @(& $exe coverage $exe)'
+        '          $triage = @(& $exe triage $exe)'
+        "          Write-Output 'R285_NATIVE_CLI_SOURCE_BOUNDARY_PASS positives=2 negatives=1'"
+    )
+    foreach ($requiredLine in $r287Required) {
+        if (-not $nativeFixture.Contains($requiredLine)) { throw 'R287_CLI_FIXTURE_MISSING' }
+        $mutant = $nativeFixture.Replace($requiredLine, '')
+        $caught = $false
+        try { Assert-NativeCi $mutant } catch { $caught = $true }
+        if (-not $caught) { throw ('R287_NATIVE_CLI_GATE_FAIL_OPEN ' + $requiredLine) }
+    }
+    Write-Output 'R287_NATIVE_CLI_GATE_NEGATIVES_PASS cases=4'
     # R235 - mutate the original full synthetic native job; expect rejection.
     $cargoCommands = @(
         '        run: cargo fmt --all -- --check'

@@ -12,6 +12,15 @@ GPU translation or gameplay.
 
 **development workspace, not a playable release.**
 
+**R287 source-bound native CLI admission (2026-12-03, EXPERIMENTAL):**
+Current main already integrates read-only module coverage, family triage
+and strict DXBC cache checks. The new native CI admission verifies
+the built executable exposes and executes coverage/triage, rejects
+malformed non-PE inputs, and preserves boot BLOCKED.
+Earlier shared target binary differed from source; isolated build
+verified the actual CLI. [Evidence](docs/R285-IMPORT-DXBC-RECONCILIATION.md).
+GAME execution, rendering and title soak remain NOT TESTED.
+
 **R286 Win64 IAT ownership (2026-12-03, EXPERIMENTAL):**
 A synthetic two-DLL PE reused writable IAT cells and was incorrectly
 accepted. R286 rejects overlapping IAT ranges including NULL terminators
