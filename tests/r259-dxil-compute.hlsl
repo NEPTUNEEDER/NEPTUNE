@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: CC0-1.0
 RWStructuredBuffer<uint> result : register(u0);
 
 [numthreads(64, 1, 1)]

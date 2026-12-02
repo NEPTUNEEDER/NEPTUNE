@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: CC0-1.0
 // Original synthetic DXIL compute -> D3D12 PSO -> dispatch -> GPU readback.
 // Public Windows SDK, bounded resources, no game data or rendering claim.
 #define WIN32_LEAN_AND_MEAN
