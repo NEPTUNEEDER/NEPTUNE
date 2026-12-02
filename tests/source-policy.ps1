@@ -416,6 +416,44 @@ function Assert-NativeCi([string]$Workflow) {
                 ($_.Extent.Text.Trim() -ceq "Write-Output 'R259_APISET_NATIVE_CI_PASS cases=3'")
             })
             if ($r259Success.Count -ne 1) { throw 'R259_SUCCESS_WITNESS_NOT_TOPLEVEL' }
+
+            # R260: no new loader or guest ABI, but verify the three missing
+            # admission cases and the original atomic native pointer gate.
+            if (-not $r259Sets[0].Extent.Text.Contains(
+                "'R260_APISET_EDGE_NEGATIVES_PASS negatives=3 positive=1'")) {
+                throw 'R260_EDGE_WITNESS_NOT_REQUIRED'
+            }
+            $r260Call = @($scriptAst.EndBlock.Statements | Where-Object {
+                ($_ -is [System.Management.Automation.Language.AssignmentStatementAst]) -and
+                ($_.Extent.Text.Trim() -ceq
+                    '$r260Atomic = @(& cargo.exe test --locked --offline --lib r260_ -- --nocapture --test-threads=1)')
+            })
+            if ($r260Call.Count -ne 1) {
+                throw 'R260_ATOMIC_NATIVE_COMMAND_NOT_TOPLEVEL'
+            }
+            $r260Guards = @($scriptAst.EndBlock.Statements | Where-Object {
+                ($_ -is [System.Management.Automation.Language.IfStatementAst]) -and
+                ($_.Extent.Text.Contains('R260_ATOMIC_NATIVE_TEST_FAILED'))
+            })
+            if ($r260Guards.Count -ne 1 -or
+                $r260Guards[0].Clauses.Count -ne 1 -or
+                $null -ne $r260Guards[0].ElseClause -or
+                -not ($r260Guards[0].Clauses[0].Item1.Extent.Text.Contains('$LASTEXITCODE') -and
+                      $r260Guards[0].Clauses[0].Item1.Extent.Text.Contains('$r260Atomic') -and
+                      $r260Guards[0].Clauses[0].Item1.Extent.Text.Contains('-notlike') -and
+                      $r260Guards[0].Clauses[0].Item1.Extent.Text.Contains(
+                          'R260_APISET_ATOMIC_PROVIDER_PASS negatives=3 positive=1')) -or
+                $r260Guards[0].Clauses[0].Item2.Statements.Count -ne 1 -or
+                $r260Guards[0].Clauses[0].Item2.Statements[0] -isnot
+                    [System.Management.Automation.Language.ThrowStatementAst]) {
+                throw 'R260_ATOMIC_NATIVE_GATE_NOT_FAIL_CLOSED'
+            }
+            $r260Success = @($scriptAst.EndBlock.Statements | Where-Object {
+                ($_.Extent.Text.Trim() -ceq "Write-Output 'R260_APISET_CI_PASS cases=2'")
+            })
+            if ($r260Success.Count -ne 1) {
+                throw 'R260_NATIVE_SUCCESS_WITNESS_NOT_TOPLEVEL'
+            }
         }
     }
     # R244 must be checked in the same enabled R240 native compile/run step.
@@ -512,7 +550,8 @@ if ($SelfTest) {
         '          $r259ExpectedMarkers = @('
         '              ''R259_APISET_NATIVE_TWO_IMPORT_PASS'','
         '              ''R259_APISET_NEGATIVE_PASS mutants=7 oversized=1'','
-        '              ''R259_APISET_LIFETIMES_PASS serial=256 parallel=256'''
+        '              ''R259_APISET_LIFETIMES_PASS serial=256 parallel=256'','
+        '              ''R260_APISET_EDGE_NEGATIVES_PASS negatives=3 positive=1'''
         '          )'
         '          foreach ($marker in $r259ExpectedMarkers) {'
         '            if (($bridgeResults -join [Environment]::NewLine) -notlike (''*'' + $marker + ''*'')) {'
@@ -520,6 +559,11 @@ if ($SelfTest) {
         '            }'
         '          }'
         '          Write-Output ''R259_APISET_NATIVE_CI_PASS cases=3'''
+        '          $r260Atomic = @(& cargo.exe test --locked --offline --lib r260_ -- --nocapture --test-threads=1)'
+        '          if ($LASTEXITCODE -ne 0 -or (($r260Atomic -join [Environment]::NewLine) -notlike ''*R260_APISET_ATOMIC_PROVIDER_PASS negatives=3 positive=1*'')) {'
+        '            throw ''R260_ATOMIC_NATIVE_TEST_FAILED'''
+        '          }'
+        '          Write-Output ''R260_APISET_CI_PASS cases=2'''
         '      - name: R235 bounded host work budget differential'
         '        shell: pwsh'
         '        run: |'
@@ -922,6 +966,24 @@ if ($SelfTest) {
         if (-not $caught) { throw ('R259_NATIVE_CI_FAIL_OPEN ' + $removed) }
     }
     Write-Output 'R259_NATIVE_CI_NEGATIVES_PASS cases=5'
+    # R260: even when R259 is green, omission of one R260 witness or
+    # checked native execution must reject the current Windows workflow.
+    $r260Removed = @(
+        '              ''R260_APISET_EDGE_NEGATIVES_PASS negatives=3 positive=1'''
+        '          $r260Atomic = @(& cargo.exe test --locked --offline --lib r260_ -- --nocapture --test-threads=1)'
+        '            throw ''R260_ATOMIC_NATIVE_TEST_FAILED'''
+        "          Write-Output 'R260_APISET_CI_PASS cases=2'"
+    )
+    foreach ($removed in $r260Removed) {
+        if (-not $nativeFixture.Contains($removed)) {
+            throw 'R260_CI_MUTANT_FIXTURE_DRIFT'
+        }
+        $mutant = $nativeFixture.Replace($removed, '')
+        $caught = $false
+        try { Assert-NativeCi $mutant } catch { $caught = $true }
+        if (-not $caught) { throw ('R260_NATIVE_CI_FAIL_OPEN ' + $removed) }
+    }
+    Write-Output 'R260_NATIVE_CI_NEGATIVES_PASS cases=4'
     # R242 test-first: static native CI gates must reject PowerShell early success
     # even when the required command remains as source text in its named step.
     $r242Transfers = @(
