@@ -732,6 +732,10 @@ if ($SelfTest) {
     try { Assert-NativeCi $skipped } catch { $caught = $true }
     if (-not $caught) { throw 'R257_DISABLED_NATIVE_OBSERVER_STEP_ACCEPTED' }
     Write-Output 'R257_NATIVE_CI_NEGATIVES_PASS cases=5'
+    # R258 test-first: current workflow incorrectly admits a missing WER witness.
+    $r258Rejected = $false
+    try { Assert-NativeCi $nativeFixture } catch { $r258Rejected = $true }
+    if (-not $r258Rejected) { throw 'R258_WER_NATIVE_CI_FAIL_OPEN' }
     # R242 test-first: static native CI gates must reject PowerShell early success
     # even when the required command remains as source text in its named step.
     $r242Transfers = @(
