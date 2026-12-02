@@ -54,9 +54,19 @@ fn physical_windows_x64_stack_alignment_matches_abi_entry_rule() {
 fn repeated_private_executable_page_lifetime_ends_successfully() {
     const ITERATIONS: u32 = 4096;
     for i in 0..ITERATIONS {
-        let args = [i, i.rotate_left(5), i ^ 0xa5a5_5a5a, i.wrapping_mul(17), i >> 1];
+        let args = [
+            i,
+            i.rotate_left(5),
+            i ^ 0xa5a5_5a5a,
+            i.wrapping_mul(17),
+            i >> 1,
+        ];
         let got = run_five_arg_probe(args).expect("R230 repeated private allocation must succeed");
-        assert_eq!(got.value, oracle(args), "R230_REPEAT_FIRST_DIFFERENCE iteration={i}");
+        assert_eq!(
+            got.value,
+            oracle(args),
+            "R230_REPEAT_FIRST_DIFFERENCE iteration={i}"
+        );
         assert_eq!(got.protection_before, PAGE_READWRITE);
         assert_eq!(got.protection_after, PAGE_EXECUTE_READ);
         assert!(got.released, "R230_MEM_RELEASE_FAILED iteration={i}");
