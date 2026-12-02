@@ -9,7 +9,8 @@ accepted invalid cases=100 as cases=10 on owner PowerShell.
 TDD source-policy RED exit1, GREEN exact test-name/line check.
 Two wrong-count/wildcard negative mutants rejected. Owner Windows
 Rustfmt/Clippy/offline full Rust tests/build and both source policy
-gates exited 0. Hosted CI pending until exact source SHA runs.
+gates exited 0. The initial combined-source PR passed both hosted
+CI jobs. Any rebased head and merged main need their own exact-SHA checks.
 Owner GAME read-only evidence: 68 modules, 563 named + 24 ordinal,
 584 unresolved; first gap module1/thunk0. run-verified exit2,
 guest code executed0, source SHA-256 unchanged. Title boot BLOCKED,

@@ -17,8 +17,9 @@ The R268 CI wildcard accepted an invalid cases=100 witness as cases=10.
 The owner Windows source-policy RED exited 1; exact case-sensitive
 Cargo harness line checks now reject the wrong-count and wildcard
 mutants (2/2). Local Rustfmt, strict Clippy, offline Rust regression,
-build and both source-policy gates exited 0. Hosted CI awaits exact
-source SHA verification. Read-only owner GAME inspection found 584
+build and both source-policy gates exited 0. The original combined PR
+passed hosted publication-policy and windows-native CI; a rebased head
+and final main still require their own exact-SHA CI observations. Read-only owner GAME inspection found 584
 unresolved import contracts; run-verified returned exit 2 and the
 original input SHA-256 was unchanged. **Title boot BLOCKED; game FPS,
 gameplay and title soak NOT TESTED; ETA UNKNOWN.**
