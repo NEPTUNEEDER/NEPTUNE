@@ -30,6 +30,13 @@ function Assert-PrMergeIdentity {
     if ($Parents.Count -ne 2) { throw 'R231_PR_MERGE_PARENT_COUNT' }
     if ($Parents[1] -cne $SourceHead) { throw 'R231_PR_SOURCE_SECOND_PARENT_MISMATCH' }
 }
+# R272: explicitly bind operator-triggered replay to this repository's main.
+# It must not admit arbitrary branches or a similarly named fork.
+function Assert-MainDispatchIdentity {
+    param([string]$ActualRef, [string]$ActualRepo)
+    if ($ActualRef -cne 'refs/heads/main') { throw 'R272_DISPATCH_NON_MAIN_REF' }
+    if ($ActualRepo -cne 'NEPTUNEEDER/NEPTUNE') { throw 'R272_DISPATCH_FOREIGN_REPO' }
+}
 function Assert-CanonicalIndexEol {
     param([string[]]$Lines)
     if ($Lines.Count -eq 0) { throw 'R236_EMPTY_INDEX_EOL_INVENTORY' }
@@ -63,6 +70,18 @@ Require-Rejection {
     Assert-PrMergeIdentity 'bad-oid' @($baseHead, $prHead) $ExpectedCommit.Length
 } 'R231_PR_SOURCE_OID_INVALID'
 Write-Output 'R231_PR_MERGE_NEGATIVES_PASS cases=3'
+# Three independent mutations, including a ref prefix lookalike.
+Assert-MainDispatchIdentity 'refs/heads/main' 'NEPTUNEEDER/NEPTUNE'
+Require-Rejection {
+    Assert-MainDispatchIdentity 'refs/heads/feature' 'NEPTUNEEDER/NEPTUNE'
+} 'R272_DISPATCH_NON_MAIN_REF'
+Require-Rejection {
+    Assert-MainDispatchIdentity 'refs/heads/main' 'NEPTUNEEDER/NEPTUNE-fork'
+} 'R272_DISPATCH_FOREIGN_REPO'
+Require-Rejection {
+    Assert-MainDispatchIdentity 'refs/heads/main-replay' 'NEPTUNEEDER/NEPTUNE'
+} 'R272_DISPATCH_NON_MAIN_REF'
+Write-Output 'R272_DISPATCH_IDENTITY_NEGATIVES_PASS cases=3'
 Assert-CanonicalIndexEol @('i/lf    w/lf    attr/text=auto eol=lf  README.md')
 Require-Rejection {
     Assert-CanonicalIndexEol @('i/crlf  w/crlf  attr/text=auto eol=lf  README.md')
@@ -105,6 +124,11 @@ if ($env:GITHUB_EVENT_NAME -ceq 'pull_request') {
     Write-Output "R231_PR_MERGE_SOURCE_BINDING_PASS merge=$sha source=$sourceHead parents=2"
 } elseif ($env:GITHUB_EVENT_NAME -ceq 'push') {
     Write-Output "R231_PUSH_CHECKOUT_IDENTITY_PASS source=$sha"
+} elseif ($env:GITHUB_EVENT_NAME -ceq 'workflow_dispatch') {
+    # Assert-Identity has already tied this checkout to GITHUB_SHA.
+    # The action must also originate from the exact canonical main ref.
+    Assert-MainDispatchIdentity $env:GITHUB_REF $env:GITHUB_REPOSITORY
+    Write-Output "R272_MAIN_DISPATCH_SOURCE_BINDING_PASS source=$sha ref=$env:GITHUB_REF repo=$env:GITHUB_REPOSITORY"
 } elseif ($env:GITHUB_ACTIONS -ceq 'true') {
     throw 'R231_UNSUPPORTED_CI_EVENT'
 } else {
