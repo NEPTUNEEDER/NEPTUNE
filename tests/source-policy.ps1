@@ -49,6 +49,8 @@ function Assert-NativeCi([string]$Workflow) {
     $required = @(
         '(?m)^      - name: R257 read-only external runtime observer selftest$'
         '(?m)^          \$probe = @\(& pwsh -NoProfile -NonInteractive -File \./tests/r257-victory-live\.ps1 -RepoRoot \$env:GITHUB_WORKSPACE\)$'
+        '(?m)^      - name: R258 bounded WER fail-fast signature differential$'
+        '(?m)^          \$wer = @\(& pwsh -NoProfile -NonInteractive -File \./tests/r258-wer-crash\.ps1 -RepoRoot \$env:GITHUB_WORKSPACE\)$'
         '(?m)^      - name: R255 source-bound import contract audit differential$'
         '(?m)^          \$audit = @\(& cargo\.exe test --locked --offline --test import_contracts -- --nocapture --test-threads=1\)$'
         '(?m)^      - name: R255 first-uncovered import-coordinate differential$'
@@ -115,6 +117,7 @@ function Assert-NativeCi([string]$Workflow) {
         @{ Name = 'R255 first-uncovered import-coordinate differential'; Run = '          $uncovered = @(& cargo.exe test --locked --offline --test import_symbols r255_first_non_candidate_location_is_redacted_and_never_admits_guest_code -- --exact --nocapture --test-threads=1)' }
         @{ Name = 'R255 source-bound import contract audit differential'; Run = '          $audit = @(& cargo.exe test --locked --offline --test import_contracts -- --nocapture --test-threads=1)' }
         @{ Name = 'R257 read-only external runtime observer selftest'; Run = '          $probe = @(& pwsh -NoProfile -NonInteractive -File ./tests/r257-victory-live.ps1 -RepoRoot $env:GITHUB_WORKSPACE)' }
+        @{ Name = 'R258 bounded WER fail-fast signature differential'; Run = '          $wer = @(& pwsh -NoProfile -NonInteractive -File ./tests/r258-wer-crash.ps1 -RepoRoot $env:GITHUB_WORKSPACE)' }
     )) {
         $stepPattern = '(?ms)^      - name: ' + [regex]::Escape($gate.Name) + '\n.*?(?=^      - name:|\z)'
         $step = [regex]::Match($nativeJob.Value, $stepPattern)
@@ -231,6 +234,25 @@ function Assert-NativeCi([string]$Workflow) {
             }
             if ($step.Value -cnotmatch "(?m)^          Write-Output 'R255_FIRST_UNCOVERED_NATIVE_CI_PASS'$") {
                 throw 'R255_NATIVE_SUCCESS_MARKER_MISSING'
+            }
+        }
+        # R258: WER parser uses synthetic input only. Require a checked,
+        # top-level child-process exit and the exact bounded report witness.
+        if ($gate.Name -ceq 'R258 bounded WER fail-fast signature differential') {
+            $guards = @($scriptAst.EndBlock.Statements | Where-Object {
+                ($_ -is [System.Management.Automation.Language.IfStatementAst]) -and
+                ($_.Extent.Text.Contains('R258_WER_CI_DIFFERENTIAL_FAILED'))
+            })
+            if ($guards.Count -ne 1 -or
+                $guards[0].Clauses.Count -ne 1 -or
+                $null -ne $guards[0].ElseClause -or
+                -not ($guards[0].Clauses[0].Item1.Extent.Text.Contains('$LASTEXITCODE') -and
+                      $guards[0].Clauses[0].Item1.Extent.Text.Contains('$wer') -and
+                      $guards[0].Clauses[0].Item1.Extent.Text.Contains('-notlike') -and
+                      $guards[0].Clauses[0].Item1.Extent.Text.Contains('R258_NATIVE_WER_CONTRACT_PASS cases=9')) -or
+                $guards[0].Clauses[0].Item2.Statements.Count -ne 1 -or
+                $guards[0].Clauses[0].Item2.Statements[0] -isnot [System.Management.Automation.Language.ThrowStatementAst]) {
+                throw 'R258_WER_NATIVE_CI_NOT_FAIL_CLOSED'
             }
         }
         # R255: audit witnesses must come from one directly executed test,
@@ -531,6 +553,14 @@ if ($SelfTest) {
         '          if ($LASTEXITCODE -ne 0 -or (($probe -join "`n") -notlike ''*R257_NATIVE_OBSERVER_CONTRACT_PASS cases=5*'')) {'
         '            throw ''R257_OBSERVER_CI_SELFTEST_FAILED'''
         '          }'
+        '      - name: R258 bounded WER fail-fast signature differential'
+        '        shell: pwsh'
+        '        run: |'
+        '          $ErrorActionPreference = ''Stop'''
+        '          $wer = @(& pwsh -NoProfile -NonInteractive -File ./tests/r258-wer-crash.ps1 -RepoRoot $env:GITHUB_WORKSPACE)'
+        '          if ($LASTEXITCODE -ne 0 -or (($wer -join "`n") -notlike ''*R258_NATIVE_WER_CONTRACT_PASS cases=9*'')) {'
+        '            throw ''R258_WER_CI_DIFFERENTIAL_FAILED'''
+        '          }'
     ) -join [Environment]::NewLine
     Assert-NativeCi $nativeFixture
     # R252 test-first: losing a mandatory R250 marker or its assertion must fail.
@@ -804,6 +834,25 @@ if ($SelfTest) {
     try { Assert-NativeCi $skipped } catch { $caught = $true }
     if (-not $caught) { throw 'R257_DISABLED_NATIVE_OBSERVER_STEP_ACCEPTED' }
     Write-Output 'R257_NATIVE_CI_NEGATIVES_PASS cases=5'
+    # R258 GREEN: removing or disabling the native WER witness must
+    # fail the same parser/AST gate used on the checked-in workflow.
+    $r258Step = '      - name: R258 bounded WER fail-fast signature differential'
+    $r258Command = '          $wer = @(& pwsh -NoProfile -NonInteractive -File ./tests/r258-wer-crash.ps1 -RepoRoot $env:GITHUB_WORKSPACE)'
+    $r258Marker = 'R258_NATIVE_WER_CONTRACT_PASS cases=9'
+    $r258Throw = '            throw ''R258_WER_CI_DIFFERENTIAL_FAILED'''
+    foreach ($removed in @($r258Step, $r258Command, $r258Marker, $r258Throw)) {
+        if (-not $nativeFixture.Contains($removed)) { throw 'R258_NATIVE_WER_FIXTURE_DRIFT' }
+        $mutant = $nativeFixture.Replace($removed, '')
+        $caught = $false
+        try { Assert-NativeCi $mutant } catch { $caught = $true }
+        if (-not $caught) { throw ('R258_WER_NATIVE_CI_FAIL_OPEN ' + $removed) }
+    }
+    $r258Skipped = $nativeFixture.Replace($r258Step,
+        ($r258Step + [Environment]::NewLine + '        if: false'))
+    $caught = $false
+    try { Assert-NativeCi $r258Skipped } catch { $caught = $true }
+    if (-not $caught) { throw 'R258_WER_DISABLED_CI_ACCEPTED' }
+    Write-Output 'R258_WER_NATIVE_CI_NEGATIVES_PASS cases=5'
     # R242 test-first: static native CI gates must reject PowerShell early success
     # even when the required command remains as source text in its named step.
     $r242Transfers = @(

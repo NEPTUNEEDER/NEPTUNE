@@ -30,6 +30,19 @@ NEPTUNE main execution. No ReVIctory source, BCPack tables, shader/cache
 data or game assets were imported into this repository.
 [R257 evidence](docs/R257-EXTERNAL-VICTORY-TELEMETRY.md).
 
+**R258 original Windows crash forensics (2026-12-02):** bounded read-only
+analysis of 128 existing owner WER directories found 127 valid reports,
+1 rejected report and 17 distinct fault signatures. The most frequent
+loader-binary cluster had 82 reports at module offset 0x19A92 with
+exception 0xC0000409/subcode 7. Neither WER metadata nor the old overlay
+proves the cause of the external abort, game frames, gameplay or native
+NEPTUNE compatibility. R258 synthetic tests and Windows CI enforce
+fail-closed WER signature parsing; no crash dumps, executable bytes, game
+assets, excluded tables or disputed source are copied. The protected
+R50/GAME remain unchanged. Native title boot and release BLOCKED,
+gameplay/FPS/long soak NOT TESTED, completion UNKNOWN.
+[R258 crash metadata evidence](docs/R258-WER-FASTFAIL-TRIAGE.md).
+
 ## machine path
 
 The native CPU and shader translation paths converge at the host graphics API.

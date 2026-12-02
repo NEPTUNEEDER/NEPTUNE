@@ -185,6 +185,16 @@ jobs:
             throw 'R257_OBSERVER_CI_SELFTEST_FAILED'
           }
           $probe | ForEach-Object { Write-Output $_ }
+      # R258: synthetic WER only. No external process or dump access in CI.
+      - name: R258 bounded WER fail-fast signature differential
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $wer = @(& pwsh -NoProfile -NonInteractive -File ./tests/r258-wer-crash.ps1 -RepoRoot $env:GITHUB_WORKSPACE)
+          if ($LASTEXITCODE -ne 0 -or (($wer -join "`n") -notlike '*R258_NATIVE_WER_CONTRACT_PASS cases=9*')) {
+            throw 'R258_WER_CI_DIFFERENTIAL_FAILED'
+          }
+          $wer | ForEach-Object { Write-Output $_ }
       # R222 is mandatory: native Windows loader and NEPTUNE inspect the same
       # newly built synthetic MSVC DLL. A C mutation must be rejected.
       - name: R222 native Windows import TLS differential
