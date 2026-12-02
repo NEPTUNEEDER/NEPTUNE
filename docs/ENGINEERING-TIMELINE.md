@@ -3,6 +3,20 @@
 Snapshot: 2026-12-02. Destination: NEPTUNEEDER/NEPTUNE. Default branch: main.
 Calendar deadline: UNKNOWN. No gameplay ETA is supported by current evidence.
 
+R273 combined owner source b6fc6b4 (2026-12-02):
+reconciled team original test-first branch source 1383f30 with
+our R271 precompile and R272 exact manual CI evidence. Preserved
+both sides of README/timeline and adopted R273 named branch
+workflow_dispatch binding instead of the narrower R272 main-only
+variant. Team hosted run 46928622342: publication-policy and
+windows-native SUCCESS for source 1383f30 only. Combined owner
+Windows: full Rust 223 PASS/0 FAIL/5 ignored, R273 four native
+integration tests, source-policy/fmt/Clippy/build PASS; physical
+RTX 4060 original DXIL 256/256 readback oracle PASS. Combined
+GitHub hosted CI still requires exact-SHA execution.
+GAME boot remains BLOCKED, gameplay/FPS/title soak NOT TESTED.
+[R273 evidence and raw hashes](R273-MANUAL-DISPATCH-IDENTITY.md).
+
 R272 (2026-12-02) exact-main manual CI event identity fix:
 manual Actions run 46927167271 on fb2bf70 passed publication-policy
 but rejected workflow_dispatch with R231_UNSUPPORTED_CI_EVENT inside

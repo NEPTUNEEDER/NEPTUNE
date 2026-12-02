@@ -12,6 +12,18 @@ GPU translation or gameplay.
 
 **development workspace, not a playable release.**
 
+**R273 combined CI identity and DXIL source cache (2026-12-02):**
+Merged the team's proven Windows manual-dispatch identity implementation
+into our existing R271 precompile branch without rewriting the renderer.
+Owner Win64 fresh regression: 223 Rust PASS / 0 FAIL / 5 IGNORED,
+4/4 dispatch integration tests with 5 malformed ref negatives, strict
+Clippy/fmt/build/source-policy PASS, RTX 4060 D3D12 compute 256/256
+GPU readback PASS. Teammate R273 source `1383f30` has a real hosted
+manual-branch run with both CI jobs SUCCESS; the combined source still
+requires its own hosted exact-SHA verification. **Title boot BLOCKED;
+gameplay, native FPS, FPSBox and title soak NOT TESTED. ETA UNKNOWN.**
+[Original code/test lineage and owner evidence](docs/R273-MANUAL-DISPATCH-IDENTITY.md).
+
 **R272 exact-main manual CI identity (2026-12-02, INTEGRATION):**
 A real `workflow_dispatch` run on main `fb2bf70` passed publication
 policy but failed Windows native source identity with

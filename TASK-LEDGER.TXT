@@ -1,6 +1,28 @@
 NEPTUNE TASK LEDGER
 ===================
 
+Revision ID: R273-COMBINED-TEAM-MANUAL-DISPATCH
+Class: INTEGRATION / CI correctness
+Main baseline: fb2bf70dcf830dee12ae16d5a5b487f95ac69c41c1b24b923fa26f81a01c6312
+Team original source: 1383f30 (test-first, hosted manual CI PASS)
+Combined integration: b6fc6b4, preserve R271 DXIL precompile
+Actual source: tests/ci-identity.ps1, tests/r273_dispatch_identity.rs
+Validation: owner Win64 focused 4 PASS; invalid refs 5 rejected
+Full Rust: 223 passed, 0 failed, 5 ignored; 31 harnesses
+Strict Clippy, fmt, build, source-policy modes: PASS
+RTX 4060 original R259 PSO/fence/compute/readback: 256/256 PASS
+Source-policy 10 R271 native mutations and team trigger still required
+Team hosted Actions 46928622342: both jobs SUCCESS on 1383f30
+Combined GitHub Actions exact SHA: NOT TESTED
+Title boot/release: BLOCKED; gameplay/FPS/soak: NOT TESTED
+Old R272 main-only dispatch code superseded by tested R273 named ref
+Owner evidence: docs/R273-MANUAL-DISPATCH-IDENTITY.md
+Protected R50/GAME/ref/dev/team worktrees untouched
+Rollback: revert combined integration commit, never force main
+ETA: UNKNOWN
+
+----------------------------------------
+
 Revision ID: R272-EXACT-MAIN-MANUAL-CI-IDENTITY
 Class: INTEGRATION, CI correctness only
 Baseline: fb2bf70dcf830dee12ae16d5a5b487f95ac69c41c1b24b923fa26f81a01c6312
