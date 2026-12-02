@@ -3,21 +3,26 @@
 Snapshot: 2026-12-03. Destination: NEPTUNEEDER/NEPTUNE. Default branch: main.
 Calendar deadline: UNKNOWN. No gameplay ETA is supported by current evidence.
 
+R288 (2026-12-03): owner Windows isolated rebuild and GAME admission.
+Old R287 output artifact SHA disagreed with recorded prior SHA; provenance
+guard stopped before title inspection. Clean R287 source was rebuilt into
+a distinct target directory, exit0, EXE SHA256 892C313D...6B1DBDC8.
+Read-only GAME triage: 68 modules, 587 total imports, 583 unresolved,
+0 bindings. run-verified exit2, R247_UNSUPPORTED_TITLE_NO_EXECUTION,
+GAME hash unchanged. Gameplay/FPS/long title soak still NOT TESTED.
+[Evidence and exact reproduction](R288-ISOLATED-TITLE-GATE.md).
+
 R287 (2026-12-03): source-bound native metadata CLI gate.
-Existing main already contains R283 coverage, R284 HLE-family
-triage and R285 strict DXBC overlap rejection. The new native
-Windows CI step tests the actual produced executable, not merely
-cargo build success, with malformed-input rejection. Source-policy
-deletion mutants reject removal of its name and witnesses.
-Current source exact-HEAD hosted CI NOT TESTED until PR run;
-title boot BLOCKED, gameplay/FPS/soak NOT TESTED. ETA UNKNOWN.
-[Evidence](R285-IMPORT-DXBC-RECONCILIATION.md).
+PR #145 exact head 0dc015fd passed hosted pull_request CI
+run 46953723537 (publication-policy and windows-native SUCCESS).
+Squash merge 2fd8cc13 confirmed on main by GitHub readback.
+No guest execution implied; title boot remains BLOCKED.
 
 ## Active engineering gates
 
 | Milestone | Evidence needed | Status |
 | --- | --- | --- |
-| R286 import scanner | overlapping-IAT negatives, full local and exact PR CI | Local PASS; final hosted CI pending |
+| R286 import scanner | overlapping-IAT negatives, full local and exact PR CI | PASS (merged PR #143) |
 | Migrate audited Victory backend | source map, GPL attribution, clean nine-crate integration | BLOCKED |
 | First title entry | verified guest service ABI, TLS, unwind and IAT bindings | BLOCKED |
 | D3D12x command and residency translation | actual guest-vs-host differential GPU trace | NOT TESTED |
