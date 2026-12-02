@@ -7,12 +7,16 @@ R282 (2026-12-03): incorporate concurrently updated main
 654631d into existing R281 integration 56e89ab. Main adds
 R280 public Win64 CreateThread prototype metadata, no
 execution, while the existing feature branch retains R272/R279/R280
-DXIL cache safety negatives. Owner new-main synthetic import tests
-2/2 and four negative variants PASS. Owner original cache safety
-negatives and source policy PASS on staged merge.
-Exact clean merged Rust, RTX4060 GPU and hosted PR checks
-must be repeated on resulting commit. Title boot BLOCKED;
-gameplay/FPS/title soak NOT TESTED. ETA UNKNOWN.
+DXIL cache safety negatives. Owner new-main synthetic import tests 2/2 and four
+negative variants PASS. On clean exact two-parent
+commit b40e32d, full Rust 230 PASS/0 FAIL/5 ignored,
+fmt/Clippy/build/source-policy PASS; physical RTX4060
+D3D12 GPU oracle readback 256/256 PASS. Owner private
+GAME first gap module1/thunk1, host export available
+but guest ABI/bound/executed 0, run-verified exit2,
+title SHA unchanged. Hosted PR HEAD checks still need
+fresh verification. Boot BLOCKED, gameplay/FPS/soak
+NOT TESTED. ETA UNKNOWN.
 [Source merge, test receipts and rollback](R282-MAIN-RECONCILIATION.md).
 
 R281 (2026-12-03): merge latest team PR #137 014c5bdb DXBC

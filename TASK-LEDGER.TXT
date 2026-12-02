@@ -8,10 +8,14 @@ New default main 654631d, authored/merged by deadbytesolution
 Main adds original R271 DXIL and public CreateThread metadata.
 Eight merge conflicts (existing superset code and historical docs);
 new import-contract code/test auto merged.
-Owner staged-merge CreateThread focused 2 PASS, negatives 4 PASS.
-Owner staged-merge R272/R279/R280 shader cache negatives PASS.
-Source-policy selftest and RepoRoot PASS.
-Fresh clean merged Rust/physical GPU and hosted PR NOT TESTED yet.
+Owner focused CreateThread 2 PASS, negatives 4 PASS.
+R272/R279/R280 shader cache negatives PASS.
+Exact clean b40e32d source: Rust 230 PASS/0 FAIL/5 ignored.
+Rustfmt/Clippy/build, source-policy and cache PASS.
+RTX4060 original D3D12 synthetic GPU oracle 256/256 PASS.
+Owner GAME first unreviewed module1/thunk1; guest ABI/
+bound/executed 0, run-verified exit2, title SHA unchanged.
+Hosted exact final HEAD PR checks NOT TESTED yet.
 GAME boot BLOCKED; gameplay/FPS/title soak NOT TESTED.
 Evidence docs/R282-MAIN-RECONCILIATION.md
 ETA UNKNOWN.

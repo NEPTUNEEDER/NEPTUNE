@@ -77,18 +77,43 @@ Outcome exit0, stdout SHA256:
 
 ## Limitations and acceptance
 
-All the commands above were run on a staged merge, not an exact
-clean commit. Clean full Rust, Clippy, fmt, build, owner RTX4060
-physical GPU and hosted exact-head PR CI must be tested after
-the two-parent source merge is committed. Do not reuse
-R281 checks to qualify a different commit.
+The exact clean two-parent commit is
+b40e32d667e6ecda9488e1cc3f5bf8a15573eaa3d639b8c944dcbfe06d9da031
+with parents 56e89ab (prior R281) and 654631d (new main).
+Fresh owner Windows offline full Rust 230 passed / 0 failed /
+5 ignored across 31 harnesses; rustfmt, Clippy -D warnings,
+locked offline build, source-policy SelfTest/RepoRoot and
+source-keyed DXIL cache test all exit0.
+Full Rust stdout SHA256:
+7BE25AA40DD61AF7BB4605E0ADEAA4F187E8B13B96A3E3E03461FEF1C934B783
+Physical RTX4060 original synthetic D3D12 PSO/fence
+GPU readback 256/256 scalar oracle PASS, stdout SHA256:
+4398AFBDFC3CEBEE9311769833FA6B53A36CEAC82D0D49CA83EECB91300EE324
+The original R271 new-main R259 DXIL cache consumption marker
+also passed under exact source.
+DXIL cache test stdout SHA256:
+BE84C7E22890136F32048382DD1E0503400687B5758186F14FFDD10505F8FF9B
 
-GAME title was last read-only probed before this merge:
-first-gap host export present, guest ABI/bound/executed 0,
-run-verified exit2 due to synthetic fixture admission gate.
-The new public CreateThread prototype narrows read-only import
-metadata but does not permit execution. Title boot BLOCKED,
-gameplay/FPS/title long soak NOT TESTED. ETA UNKNOWN.
+On that exact clean committed source, owner private GAME
+size 120181760 bytes was read only with before/after
+SHA256 identity unchanged. Native EXE SHA256:
+85E4610960F72138165515BFED41244AB2221D6620B9D75EE9CC14C9ADE19B23
+Owner native 'imports' exit0, stdout SHA256:
+241FD7097ABC26B5E689B90671903B9F0229A159BC70779D0597973628F7D52E
+Read-only first-gap API-set exit0, module1/thunk1,
+host export present, guest ABI/bound/executed 0,
+boot gate BLOCKED, stdout SHA256:
+A86D83AF5F8A7B2F5CDCAB178A057D677891BD3413C98EDC371C15C4B286F2D4
+run-verified exit2, R247_UNSUPPORTED_TITLE_NO_EXECUTION,
+stderr SHA256:
+03A682477D0FAEA7060C78BE4F03991FCD026BF39DFB3FC8A2276402D8AC062B
+Original R280 public CreateThread prototype advances
+read-only import metadata and first gap but does not
+establish executable guest ABI, binding or title boot.
+
+Hosted exact PR-head CI still must be verified separately
+after publishing final source. Title boot BLOCKED,
+gameplay/native FPS/title long soak NOT TESTED. ETA UNKNOWN.
 
 Protected default main branch has NEPTUNE MAIN GUARD
 ruleset 28565245. Required publication-policy and

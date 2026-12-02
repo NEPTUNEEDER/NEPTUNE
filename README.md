@@ -12,19 +12,19 @@ GPU translation or gameplay.
 
 **development workspace, not a playable release.**
 
-**R282 main reconciliation (2026-12-03):**
-Default main changed to `654631d` while R281 integration PR #131
-was in progress. The new main contains an original R280 public Win64
-six-argument CreateThread import prototype classification, not guest
-IAT binding or thread execution. Merging current main with our DXIL
-cache branch retained strict R272 preprocessor, R279 magic and R280
-container-size negative controls, and the earlier checkout-bound
-native test corrections. Owner focused new-main CreateThread
-synthetic tests **2/2 PASS, negatives 4/4 PASS**, full cache
-safety negatives and source-policy SelfTest/RepoRoot PASS.
-Exact clean merged-source full native/GPU and hosted PR CI still
-require fresh tests after commit. **GAME boot BLOCKED;
-gameplay/FPS/title soak NOT TESTED.**
+**R282 current-main combined native verification (2026-12-03):**
+Two-parent commit `b40e32d` merged current main `654631d`
+with our R281 branch. R280 exact public CreateThread import
+metadata from main and our R272/R279/R280 strict shader cache
+safety gates all survive. Owner clean Windows Rust **230 PASS /
+0 FAIL / 5 ignored**, fmt/strict Clippy/offline build and
+source-policy PASS, RTX4060 original synthetic D3D12
+PSO/fence/readback 256/256 PASS. Owner private GAME read-only
+first gap advanced to module1/thunk1, but guest ABI/bound/
+executed still 0; run-verified exit2, title SHA unchanged.
+**Boot BLOCKED; gameplay/FPS/title soak NOT TESTED.**
+Hosted final merge HEAD PR checks still require separately
+observed SUCCESS; ETA UNKNOWN.
 [Actual differential and rollback](docs/R282-MAIN-RECONCILIATION.md).
 
 **R281 DXBC cache integrity verified (2026-12-03):**
