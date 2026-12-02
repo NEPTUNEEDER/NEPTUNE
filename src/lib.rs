@@ -16,6 +16,8 @@ pub mod pe_directories;
 pub mod reader;
 #[cfg(all(target_os = "windows", target_arch = "x86_64"))]
 pub mod sparse_vm;
+#[cfg(all(target_os = "windows", target_arch = "x86_64"))]
+pub mod thread_abi;
 pub mod work_budget;
 
 use std::fmt;
