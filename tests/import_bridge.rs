@@ -417,10 +417,15 @@ fn r250_cli_reconstructs_native_prolog_body_and_epilog() {
     );
     let output = String::from_utf8_lossy(&run.stdout);
     assert!(
-        output.contains("virtual_unwind_prolog=true virtual_unwind_body=true virtual_unwind_epilog=true"),
+        output.contains(
+            "virtual_unwind_prolog=true virtual_unwind_body=true virtual_unwind_epilog=true"
+        ),
         "R250_VIRTUAL_UNWIND_NOT_VERIFIED: {output}"
     );
-    assert!(output.contains("value=12"), "R250_CALLBACK_VALUE_DRIFT: {output}");
+    assert!(
+        output.contains("value=12"),
+        "R250_CALLBACK_VALUE_DRIFT: {output}"
+    );
     assert_eq!(fs::read(&path).unwrap(), original, "R250_SOURCE_MUTATED");
     println!("R250_NATIVE_VIRTUAL_UNWIND_PASS cases=3");
 }
