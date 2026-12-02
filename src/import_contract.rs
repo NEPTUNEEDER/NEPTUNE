@@ -33,8 +33,8 @@ pub struct FirstContractGap {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct ImportContractAudit {
     pub symbols: ImportSymbolCounts,
-    // Only the two explicitly reviewed Win64 DWORD WINAPI(void) prototypes.
-    // No guest service or executable image is approved by this recognition.
+    // Two R253 Win64 DWORD(void) prototypes plus one R256 BOOL(HANDLE,BOOL).
+    // Prototype recognition is NOT guest binding or executable admission.
     pub recognized_win32_u32_void: usize,
     // R256: BOOL WINAPI(HANDLE, BOOL), prototype only; never bind or call.
     pub recognized_win32_bool_handle_bool: usize,
