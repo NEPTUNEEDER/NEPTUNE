@@ -3,6 +3,23 @@
 Snapshot: 2026-12-02. Destination: NEPTUNEEDER/NEPTUNE. Default branch: main.
 Calendar deadline: UNKNOWN. No gameplay ETA is supported by current evidence.
 
+R275 (2026-12-02) exact synthetic PR merge validation:
+PR #129 head 323e8df6 and synthetic merge edaac9b1 (parents
+fb2bf70d then 323e8df6) had separately observed manual GitHub
+Actions runs 46928410072 and 46930026321, respectively. Each
+finished SUCCESS: publication-policy and windows-native. A new
+unprotected `ci/r275-pr129-exact-merge-20261202` branch pointed
+exactly at the synthetic merge commit; no main or PR head mutation.
+GitHub's required-check contract excludes workflow_dispatch runs
+from PR required status evaluation, even when check-runs exist on
+matching SHAs. `gh pr view 129` returned empty statusCheckRollup;
+PR mergeable_state BLOCKED; main remains fb2bf70d. The cause
+of absent native pull_request event workflow runs remains UNKNOWN.
+Next gate: genuine pull_request-triggered required jobs on the
+PR's latest source and test merge. Release/title boot BLOCKED;
+gameplay, title FPS and long title soak NOT TESTED.
+Reference: https://docs.github.com/en/pull-requests/how-tos/merge-and-close-pull-requests/troubleshooting-required-status-checks
+
 R271 (2026-12-02) exact-main hosted CI replay: an early query after
 R269 squash merge afbc0dbe saw no push run. A later direct query
 confirmed GitHub push run 46923351380 SUCCESS on exact afbc0dbe,
@@ -12,8 +29,10 @@ CI workflow now adds workflow_dispatch while preserving unchanged
 push/pull_request triggers, both required jobs, source SHA identity
 and read-only token permissions. Source-policy rejects an omitted
 manual trigger (1 negative); RED repo exit1 then GREEN local selftest,
-source-policy, rustfmt, Clippy, full Rust tests and build. Manual
-dispatch must be verified after this change reaches default main.
+source-policy, rustfmt, Clippy, full Rust tests and build. Main manual
+run 46927167271 FAILED with R231_UNSUPPORTED_CI_EVENT; later R274
+fixed branch dispatch identity and hosted manual runs passed. These
+runs do not satisfy required pull_request checks.
 [R271 replay evidence](R271-EXACT-MAIN-CI-REPLAY.md).
 
 R269 (2026-12-02) exact-main native CI source integrity:

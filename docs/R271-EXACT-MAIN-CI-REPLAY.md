@@ -21,7 +21,13 @@ A later direct query confirmed exact-main push run 46923351380 on
 afbc0dbe6fedc3e291590f5d7bdbb6a6f2160655de5f1f332011f677939d215c:
 publication-policy and windows-native both completed SUCCESS.
 The earlier empty-query observation is superseded; its timing cause
-remains UNKNOWN. Manual workflow_dispatch execution remains NOT TESTED.
+remains UNKNOWN. A later exact-main manual workflow_dispatch run
+46927167271 FAILED in the old ci-identity.ps1 because the event
+was not yet admitted. R274 corrected branch dispatch identity and
+R275 ran exact-head 46928410072 and exact-synthetic-merge
+46930026321 manually, both with native jobs SUCCESS. GitHub does
+not count workflow_dispatch jobs as required pull-request checks.
+PR #129 therefore remains BLOCKED; its pull_request runs are absent.
 
 ## Small change
 

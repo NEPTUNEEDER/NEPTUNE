@@ -12,6 +12,18 @@ GPU translation or gameplay.
 
 **development workspace, not a playable release.**
 
+**R275 PR merge CI evidence (2026-12-02, INVESTIGATION):**
+PR #129 head `323e8df6` and its synthetic merge `edaac9b1`
+were tested in separate GitHub Actions manual runs 46928410072
+and 46930026321; both required job names completed SUCCESS on
+those exact revisions. The merge parents were verified against
+main `fb2bf70d` and PR head `323e8df6`. These are genuine native
+regression results, but `workflow_dispatch` checks are NOT eligible
+as required pull-request checks. GitHub reports no PR check rollup;
+PR #129 remains BLOCKED. Main is unchanged. Title boot BLOCKED,
+gameplay/FPS/title soak NOT TESTED; ETA UNKNOWN.
+[Source identity, event scope and unresolved gate](docs/ENGINEERING-TIMELINE.md).
+
 **R271 synthetic shader precompilation (2026-12-02, EXPERIMENTAL):**
 the original R259 Windows SDK DXC cs_6_0 fixture now compiles DXIL
 once into a bounded source/compiler-hash keyed TEMP cache. Repeated
@@ -31,7 +43,10 @@ Source policy requires this trigger and rejects an omitted-trigger
 mutant. Earlier documentation reported no automatic push run on
 `afbc0dbe`; a later direct GitHub query found completed successful
 push run 46923351380 with both required jobs successful on that SHA.
-The separate manual-dispatch path remains **NOT TESTED**.
+A later exact-main manual run 46927167271 FAILED because
+`tests/ci-identity.ps1` rejected `workflow_dispatch` before R274.
+R274 fixed manual branch identity and passed hosted source checks,
+but that event cannot substitute for a required PR check.
 Game boot remains **BLOCKED**.
 [R271 exact-main replay boundary](docs/R271-EXACT-MAIN-CI-REPLAY.md).
 
