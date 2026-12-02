@@ -1736,3 +1736,74 @@ fn r290_process_handle_serial_and_parallel_lifetimes() {
     });
     println!("R290_PROCESS_HANDLE_LIFETIMES_PASS serial=128 parallel=128");
 }
+
+ 
+// R293 regression: the earlier 21-byte caller checks its epilog at +16,
+// but the R251/R259/R290 two-call variants also reported epilog=true while
+// checking +16 (body) instead of their actual epilog at +36/+31.
+// Verify that the real Windows unwinder was exercised at each exact epilog.
+#[test]
+fn r293_unwind_pc_matches_actual_machine_epilog() {
+    use neptune_pe::native_entry::run_verified_synthetic_import_pe;
+    let named = original_pe();
+    let dual_win32 = r251_two_win32_pe();
+    let api_set = r259_api_set_two_win32_pe();
+    let process_handle = r290_process_handle_pe();
+
+    let named_observed = run_verified_synthetic_import_pe(&named, 7, 3)
+        .expect("R293 original one-import Win64 unwind");
+    let dual_observed = neptune_pe::host_export::run_verified_two_win32_import_pe(&dual_win32)
+        .expect("R293 two Win32 imports unwind");
+    let api_observed = neptune_pe::host_export::run_verified_two_apiset_win32_import_pe(&api_set)
+        .expect("R293 public API-set imports unwind");
+    let handle_observed = neptune_pe::host_export::run_verified_process_handle_roundtrip_pe(&process_handle)
+        .expect("R293 Win64 HANDLE forwarding unwind");
+
+    const EPILOG: &[u8] = &[0x48, 0x83, 0xc4, 0x28, 0xc3]; // add rsp,40; ret
+    for (name, image, expected_offset, observation) in [
+        ("R234", &named, 16u8, named_observed),
+        ("R251", &dual_win32, 36u8, dual_observed.call),
+        ("R259", &api_set, 36u8, api_observed.call),
+        ("R290", &process_handle, 31u8, handle_observed),
+    ] {
+        let start = 0x200 + usize::from(expected_offset);
+        assert_eq!(
+            &image[start..start + EPILOG.len()], EPILOG,
+            "{name}: test oracle must point to actual executable epilog bytes"
+        );
+        assert!(observation.virtual_unwind_prolog, "{name}: prolog");
+        assert!(observation.virtual_unwind_body, "{name}: body");
+        assert!(observation.virtual_unwind_epilog, "{name}: epilog");
+        assert_eq!(
+            observation.virtual_unwind_epilog_pc, expected_offset,
+            "{name}: original RtlVirtualUnwind did not visit the real epilog"
+        );
+    }
+    println!("R293_WIN64_EPILOG_PC_PASS positions=16,36,36,31");
+}
+
+#[test]
+fn r293_epilog_byte_mutants_never_reach_execution() {
+    use std::io::ErrorKind;
+    let mut named = original_pe();
+    let mut dual = r251_two_win32_pe();
+    let mut api = r259_api_set_two_win32_pe();
+    let mut handle = r290_process_handle_pe();
+
+    named[0x200 + 16] ^= 1;
+    dual[0x200 + 36] ^= 1;
+    api[0x200 + 36] ^= 1;
+    handle[0x200 + 31] ^= 1;
+
+    assert!(neptune_pe::native_entry::run_verified_synthetic_import_pe(&named, 1, 2).is_err());
+    let dual_error = neptune_pe::host_export::run_verified_two_win32_import_pe(&dual)
+        .expect_err("R293 two-call Win32 mutated epilog admitted");
+    assert_eq!(dual_error.kind(), ErrorKind::PermissionDenied);
+    let api_error = neptune_pe::host_export::run_verified_two_apiset_win32_import_pe(&api)
+        .expect_err("R293 API-set mutated epilog admitted");
+    assert_eq!(api_error.kind(), ErrorKind::PermissionDenied);
+    let handle_error = neptune_pe::host_export::run_verified_process_handle_roundtrip_pe(&handle)
+        .expect_err("R293 process-handle mutated epilog admitted");
+    assert_eq!(handle_error.kind(), ErrorKind::PermissionDenied);
+    println!("R293_WIN64_EPILOG_MUTANTS_PASS cases=4");
+}
