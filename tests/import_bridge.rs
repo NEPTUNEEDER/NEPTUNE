@@ -743,3 +743,95 @@ fn r250_cli_calls_known_win32_export_and_rejects_other_binaries() {
     );
     println!("R250_WIN32_HOST_IAT_CLI_PASS positives=1 negatives=2");
 }
+
+// R251: original two-import synthetic PE and independently specified x64 call bytes.
+// This fixture contains no game data, shader binaries, or imported executable code.
+const R251_DUAL_CALL: [u8; 41] = [
+    0x4c, 0x8d, 0x1d, 0xf9, 0x0f, 0, 0, // lea r11,[rip+0xff9] = IAT[0]
+    0x49, 0x8b, 0x03, // mov rax,[r11]
+    0x48, 0x83, 0xec, 0x28, // sub rsp,40
+    0xff, 0xd0, // call GetCurrentProcessId
+    0x89, 0x44, 0x24, 0x20, // mov [rsp+32],eax
+    0x4c, 0x8d, 0x1d, 0xed, 0x0f, 0, 0, // lea r11,[rip+0xfed] = IAT[1]
+    0x49, 0x8b, 0x03, // mov rax,[r11]
+    0xff, 0xd0, // call GetCurrentThreadId
+    0x03, 0x44, 0x24, 0x20, // add eax,[rsp+32]
+    0x48, 0x83, 0xc4, 0x28, 0xc3, // add rsp,40; ret
+];
+
+fn r251_two_win32_pe() -> Vec<u8> {
+    let mut b = r250_win32_pe();
+    b[0x200..0x200 + R251_DUAL_CALL.len()].copy_from_slice(&R251_DUAL_CALL);
+    qword(&mut b, 0x408, 0x20f0);
+    qword(&mut b, 0x4b8, 0x20f0);
+    b[0x4f2..0x505].copy_from_slice(b"GetCurrentThreadId\0");
+    b
+}
+
+#[test]
+fn r251_cli_two_real_win32_imports_execute_on_exact_synthetic_pe() {
+    use std::{fs, process::Command, time::SystemTime};
+    let nonce = SystemTime::now()
+        .duration_since(SystemTime::UNIX_EPOCH)
+        .unwrap()
+        .as_nanos();
+    let path = std::env::temp_dir().join(format!(
+        "neptune-r251-two-{}-{nonce}.pe",
+        std::process::id()
+    ));
+    struct Cleanup(std::path::PathBuf);
+    impl Drop for Cleanup {
+        fn drop(&mut self) {
+            let _ = fs::remove_file(&self.0);
+        }
+    }
+    let _clean = Cleanup(path.clone());
+    let source = r251_two_win32_pe();
+    let mut writer = fs::OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .open(&path)
+        .unwrap();
+    use std::io::Write;
+    writer.write_all(&source).unwrap();
+    drop(writer);
+    use std::process::Stdio;
+    let child = Command::new(env!("CARGO_BIN_EXE_neptune-pe"))
+        .arg("run-win32-two-verified")
+        .arg(&path)
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .unwrap();
+    let pid = child.id();
+    let output = child.wait_with_output().unwrap();
+    assert_eq!(
+        output.status.code(),
+        Some(0),
+        "R251_EXPECTED_NATIVE_TWO_IMPORT_EXECUTION actual_exit={:?} stderr={} stdout={}",
+        output.status.code(),
+        String::from_utf8_lossy(&output.stderr),
+        String::from_utf8_lossy(&output.stdout)
+    );
+    let line = String::from_utf8_lossy(&output.stdout);
+    assert!(line.contains("R251_WIN32_TWO_IMPORT_PASS"), "{line}");
+    let field = |key: &str| -> u32 {
+        line.split_whitespace()
+            .filter_map(|f| f.strip_prefix(key))
+            .next()
+            .unwrap()
+            .parse()
+            .unwrap()
+    };
+    assert_eq!(field("pid="), pid, "R251_CHILD_PROCESS_ID_DIVERGENCE");
+    let tid = field("tid=");
+    assert_ne!(tid, 0, "R251_THREAD_ID_IS_ZERO");
+    assert_eq!(
+        field("sum="),
+        pid.wrapping_add(tid),
+        "R251_SECOND_CALL_NOT_EXECUTED"
+    );
+    assert_eq!(field("bound_slots="), 2, "R251_PARTIAL_BINDING_NOT_ATOMIC");
+    assert_eq!(fs::read(&path).unwrap(), source, "R251_GUEST_FILE_MUTATED");
+    println!("R251_TWO_NATIVE_WIN32_IAT_PASS");
+}
