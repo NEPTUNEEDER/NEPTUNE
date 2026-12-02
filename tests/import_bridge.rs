@@ -603,6 +603,256 @@ fn r249_cli_has_live_unwind_metadata_and_removes_it_before_release() {
     println!("R249_NATIVE_UNWIND_REGISTRATION_PASS");
 }
 
+// R250 original two-slot PE. IAT[0]/ILT[0] remain named, while slot 1
+// uses synthetic ordinal #77. This data never contains game code.
+const R250_DUAL_CALL: [u8; 55] = [
+    0x48, 0x83, 0xec, 0x38, // sub rsp,56
+    0x48, 0x89, 0x4c, 0x24, 0x20, // save rcx
+    0x48, 0x89, 0x54, 0x24, 0x28, // save rdx
+    0x48, 0x8b, 0x05, 0xeb, 0x0f, 0x00, 0x00, // [RIP+0xfeb] = IAT[0]
+    0xff, 0xd0, // call named
+    0x89, 0x44, 0x24, 0x30, // save eax
+    0x48, 0x8b, 0x4c, 0x24, 0x20, // restore rcx
+    0x48, 0x8b, 0x54, 0x24, 0x28, // restore rdx
+    0x48, 0x8b, 0x05, 0xdc, 0x0f, 0x00, 0x00, // [RIP+0xfdc] = IAT[1]
+    0xff, 0xd0, // call ordinal
+    0x03, 0x44, 0x24, 0x30, // add eax, saved
+    0x48, 0x83, 0xc4, 0x38, // restore rsp
+    0xc3,
+];
+
+fn r250_original_dual_pe() -> Vec<u8> {
+    let mut pe = original_pe();
+    pe[0x200..0x200 + R250_DUAL_CALL.len()].copy_from_slice(&R250_DUAL_CALL);
+    qword(&mut pe, 0x408, R249_ORDINAL_77); // on-disk IAT[1]
+    qword(&mut pe, 0x4b8, R249_ORDINAL_77); // on-disk ILT[1]
+    pe
+}
+
+#[test]
+fn r250_dual_name_and_ordinal_bind_and_call_on_win64() {
+    use neptune_pe::native_entry::run_verified_synthetic_dual_import_pe;
+    let original = r250_original_dual_pe();
+    let before = original.clone();
+    let mut cursor = std::io::Cursor::new(original.as_slice());
+    let symbols = neptune_pe::import_scan::scan_import_symbols(&mut cursor, original.len() as u64)
+        .expect("R250 source must have two valid imported symbols");
+    assert_eq!((symbols.modules, symbols.named, symbols.ordinal), (1, 1, 1));
+
+    let cases = [
+        (0, 0),
+        (1, 2),
+        (u32::MAX, 0),
+        (0, u32::MAX),
+        (0x1234_5678, 0xfedc_ba98),
+        (0x8000_0000, 0x7fff_ffff),
+    ];
+    for (a, b) in cases {
+        let result = run_verified_synthetic_dual_import_pe(&original, a, b)
+            .expect("R250 original two-service PE must run on Windows");
+        let named = a.wrapping_sub(b);
+        let ordinal = (a ^ b).wrapping_add(0x1357_9bdf_u32);
+        assert_eq!(
+            result.value,
+            named.wrapping_add(ordinal),
+            "R250_TWO_CALLBACK_FIRST_DIFFERENCE a={a:x} b={b:x}"
+        );
+        assert_eq!(result.code_before, PAGE_READWRITE);
+        assert_eq!(result.code_after, PAGE_EXECUTE_READ);
+        assert_eq!(result.data_after, PAGE_READWRITE);
+        assert!(result.bound_iat_nonzero);
+        assert!(result.released);
+        assert!(result.unwind_registered && result.unwind_removed);
+    }
+    assert_eq!(original, before, "R250_SOURCE_MUTATED");
+    println!("R250_TWO_IMPORT_WIN64_ABI_PASS cases={}", cases.len());
+}
+
+#[test]
+fn r250_two_import_admission_is_all_or_none() {
+    use neptune_pe::native_entry::{
+        run_verified_synthetic_dual_import_pe, run_verified_synthetic_import_pe,
+        run_verified_synthetic_ordinal_import_pe,
+    };
+    let original = r250_original_dual_pe();
+    let mut rejects = Vec::new();
+    let mut b = original.clone();
+    qword(&mut b, 0x408, 0);
+    rejects.push(("missing-second-iat", b));
+    let mut b = original.clone();
+    qword(&mut b, 0x4b8, 0);
+    rejects.push(("missing-second-ilt", b));
+    let mut b = original.clone();
+    qword(&mut b, 0x408, 0x8000_0000_0000_004e);
+    rejects.push(("iat-ordinal-78", b));
+    let mut b = original.clone();
+    qword(&mut b, 0x4b8, 0x8000_0000_0000_004e);
+    rejects.push(("ilt-ordinal-78", b));
+    let mut b = original.clone();
+    qword(&mut b, 0x400, 0);
+    rejects.push(("missing-named-iat", b));
+    let mut b = original.clone();
+    qword(&mut b, 0x4b0, R249_ORDINAL_77);
+    rejects.push(("wrong-named-ilt", b));
+    let mut b = original.clone();
+    b[0x490] = b'X';
+    rejects.push(("unknown-provider", b));
+    let mut b = original.clone();
+    b[0x4d2] = b'X';
+    rejects.push(("unknown-named-symbol", b));
+    let mut b = original.clone();
+    b[0x200 + 44] ^= 1;
+    rejects.push(("modified-second-call", b));
+    let mut b = original.clone();
+    qword(&mut b, 0x4c0, R249_ORDINAL_77);
+    rejects.push(("unexpected-third-lookup", b));
+    let mut b = original.clone();
+    b.push(0);
+    rejects.push(("unreviewed-overlay", b));
+    rejects.push(("old-name-only-image", original_pe()));
+    rejects.push(("old-ordinal-only-image", r249_original_ordinal_pe()));
+    for (label, source) in &rejects {
+        assert!(
+            run_verified_synthetic_dual_import_pe(source, 19, 5).is_err(),
+            "R250_PARTIAL_OR_UNKNOWN_IMPORT_ADMITTED {label}"
+        );
+    }
+    assert!(run_verified_synthetic_import_pe(&original, 19, 5).is_err());
+    assert!(run_verified_synthetic_ordinal_import_pe(&original, 19, 5).is_err());
+    assert_eq!(original, r250_original_dual_pe());
+    println!(
+        "R250_TWO_IMPORT_MUTANTS_REJECTED cases={}",
+        rejects.len() + 2
+    );
+}
+
+#[test]
+fn r250_cli_executes_only_complete_reviewed_dual_imports() {
+    use std::{
+        fs,
+        io::Write,
+        process::Command,
+        time::{SystemTime, UNIX_EPOCH},
+    };
+    struct Remove(std::path::PathBuf);
+    impl Drop for Remove {
+        fn drop(&mut self) {
+            let _ = fs::remove_file(&self.0);
+        }
+    }
+    let nonce = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .unwrap()
+        .as_nanos();
+    let path = std::env::temp_dir().join(format!(
+        "neptune-r250-two-import-{}-{nonce}.pe",
+        std::process::id()
+    ));
+    let _remove = Remove(path.clone());
+    let original = r250_original_dual_pe();
+    fs::OpenOptions::new()
+        .create_new(true)
+        .write(true)
+        .open(&path)
+        .unwrap()
+        .write_all(&original)
+        .unwrap();
+    let cli = env!("CARGO_BIN_EXE_neptune-pe");
+    let cases = [
+        (0u32, 0u32),
+        (1, 2),
+        (u32::MAX, 0),
+        (0, u32::MAX),
+        (0x1234_5678, 0xfedc_ba98),
+        (0x8000_0000, 0x7fff_ffff),
+    ];
+    for (a, b) in cases {
+        let out = Command::new(cli)
+            .arg("run-dual-verified")
+            .arg(&path)
+            .arg(a.to_string())
+            .arg(b.to_string())
+            .output()
+            .unwrap();
+        assert_eq!(
+            out.status.code(),
+            Some(0),
+            "R250_CLI_CHILD_FAILED stderr={}",
+            String::from_utf8_lossy(&out.stderr)
+        );
+        let output = String::from_utf8_lossy(&out.stdout);
+        let value = a
+            .wrapping_sub(b)
+            .wrapping_add((a ^ b).wrapping_add(0x1357_9bdf));
+        assert!(
+            output.contains(&format!("R250_REVIEWED_DUAL_NATIVE_PASS value={value}")),
+            "R250_CLI_VALUE_DRIFT {output}"
+        );
+        assert!(output.contains("code_before=4 code_after=32 data_after=4 bound_iat=true released=true unwind_registered=true unwind_removed=true"),
+            "R250_CLI_WX_UNWIND_OR_RELEASE_DRIFT {output}");
+    }
+    assert_eq!(fs::read(&path).unwrap(), original);
+    let mut negative_cases = 0usize;
+    for command in ["run-import-verified", "run-ordinal-verified"] {
+        let out = Command::new(cli)
+            .arg(command)
+            .arg(&path)
+            .arg("19")
+            .arg("5")
+            .output()
+            .unwrap();
+        assert_eq!(
+            out.status.code(),
+            Some(2),
+            "R250_CROSS_VARIANT_ACCEPTED {command}"
+        );
+        negative_cases += 1;
+    }
+    let mut bad = original.clone();
+    qword(&mut bad, 0x408, 0);
+    fs::write(&path, &bad).unwrap();
+    let out = Command::new(cli)
+        .arg("run-dual-verified")
+        .arg(&path)
+        .arg("19")
+        .arg("5")
+        .output()
+        .unwrap();
+    assert_eq!(out.status.code(), Some(2));
+    assert!(String::from_utf8_lossy(&out.stderr).contains("R250_UNREVIEWED_DUAL_NO_EXECUTION"));
+    assert_eq!(fs::read(&path).unwrap(), bad);
+    negative_cases += 1;
+    fs::write(&path, &original).unwrap();
+    let out = Command::new(cli)
+        .arg("run-dual-verified")
+        .arg(&path)
+        .arg("4294967296")
+        .arg("1")
+        .output()
+        .unwrap();
+    assert_eq!(out.status.code(), Some(2));
+    assert!(String::from_utf8_lossy(&out.stderr).contains("R250_INVALID_U32_ARGUMENT"));
+    negative_cases += 1;
+    let out = Command::new(cli)
+        .arg("run-dual-verified")
+        .arg(cli)
+        .arg("19")
+        .arg("5")
+        .output()
+        .unwrap();
+    assert_eq!(out.status.code(), Some(2));
+    assert!(
+        String::from_utf8_lossy(&out.stderr)
+            .contains("R250_UNSUPPORTED_SOURCE_LENGTH_NO_EXECUTION")
+    );
+    negative_cases += 1;
+    assert_eq!(fs::read(&path).unwrap(), original);
+    println!(
+        "R250_CLI_TWO_IMPORT_PASS positives={} negatives={negative_cases}",
+        cases.len()
+    );
+}
+
 // R250 independent Windows-host IAT fixture. Original bytes, never from a title.
 fn r250_win32_pe() -> Vec<u8> {
     let mut b = original_pe();
