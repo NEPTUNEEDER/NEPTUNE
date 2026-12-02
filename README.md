@@ -3,10 +3,12 @@
 native x86-64 Windows compatibility and graphics runtime
 
 Current classification: INVESTIGATION
-Public source state: independently authored PE32+ inspector, bounded image mapping, synthetic import/TLS validation and R222 native Win32 DLL differential integrated in main. R225 TLS raw-backing correction integrated. R227 strengthens the CI contract for mandatory R222 execution (branch validation; main integration pending). Former runtime source/history migration remains BLOCKED
+Public source state: independently authored PE32+ inspector, bounded image mapping, synthetic import/TLS validation and R222 native Win32 DLL differential integrated in main. R225 TLS raw-backing correction integrated. R227 strengthens the CI contract for mandatory R222 execution (integrated in main e82d59904b1edf0777e3fd1f9b7993d69796339400d6e684be87c04520d2dbd5; main Actions run 46773995458 completed SUCCESS for both jobs). Former runtime source/history migration remains BLOCKED
 Gameplay and rendering: NOT TESTED on this repository
 Production release: BLOCKED
 Completion date: UNKNOWN
+
+R228 bounded import metadata (2026-12-02, investigation): original read-only `neptune-pe imports <path>` prints bounded raw-backed PE32+ load-time DLL names without loading/executing target code, resolving exports or changing file bytes. Owner-local Windows 14/14 synthetic import fixtures and 8/8 native CLI tests PASS, full Rust regression / strict Clippy / format PASS. The existing R222 native loader fixture and its two explicit tests also PASS on R228 source. No private game bytes or module list published. R228 hosted PR and post-merge CI NOT TESTED at this local snapshot. Source rights migration BLOCKED; gameplay/GPU/FPS NOT TESTED. See [R228 evidence](docs/R228-BOUNDED-IMPORT-PREFLIGHT.md).
 
 R227 native loader CI fail-open correction (2026-12-02, investigation): Windows owner-local RED reproduced `R216_MISSING_NATIVE_GATE_ACCEPTED` exit 1 after removing the mandatory R222 differential step from a synthetic CI contract. Source-policy now requires both the R222 step and its invocation, and all six removal mutants are rejected. Native Windows source-policy, Rustfmt, strict Clippy, offline Rust regression and native build PASS. R222 MSVC DLL/Win32 loader differential also PASS with 2/2 explicitly enabled tests, missing DLL/export controls, TLS callback ordering and mutant rejection. GitHub CI and merge evidence not yet asserted at this branch stage. See [R227 evidence](docs/R227-NATIVE-CI-CONTRACT.md). This does not prove title execution, renderer, gameplay, FPS or soak.
 
