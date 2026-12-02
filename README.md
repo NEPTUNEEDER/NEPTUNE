@@ -49,7 +49,10 @@ Test-first RED exit101, GREEN 7/7 title-preflight cases; owner Windows
 full Rust suite, strict Clippy, format and source-policy passed.
 No arbitrary GAME execution or guest service binding is added.
 [Reproduction and limitations](docs/R289-NATIVE-CLI-DIGEST-GATE.md).
-Hosted exact-head R289 CI remains NOT TESTED until the PR run.
+Hosted PR #151 exact-head `b11f38e` GitHub Actions `46959627629`:
+`publication-policy` and `windows-native` SUCCESS. Squash commit
+`5d71c1ff` was confirmed on `main`. Post-merge push CI is a separate
+evidence gate. Guest execution remains BLOCKED.
 
 **R288 isolated binary provenance and GAME admission (2026-12-03, INVESTIGATION):**
 A previously reused R287 target EXE did not match the recorded SHA-256.
