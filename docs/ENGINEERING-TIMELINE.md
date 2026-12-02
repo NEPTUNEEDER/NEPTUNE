@@ -11,6 +11,7 @@ R216 main integration (2026-12-02): PR #3 merged through the repository's allowe
 
 | Milestone | Exit criterion | Status |
 | --- | --- | --- |
+| R236 DXGI 1.4 physical budget probe | Original MSVC x64 read-only IDXGIAdapter3 QueryVideoMemoryInfo for local/non-local node 0, exact vendor/device/LUID; uint64 overflow/overage negative tests; mandatory Windows CI source-bound gate | PASS owner physical RTX 4060: Local Budget 7537164288, Usage 0; Non-local Budget 16287750144, Usage 0; native selftest + COM query + scratch teardown. Source-policy RED missing step exit 1, 3 negative mutants caught, local CI gate GREEN; hosted PR/main CI pending. These are per-process budgets, not VRAM totals, workloads or FPS measurements |
 | R235 native CI step ownership | Required cargo commands cannot be no-ops; R222/R230/R233/R234 commands belong to their named Windows job steps; skip/shadow mutants fail closed | PASS owner Windows RED/GREEN, 14/14 original controls plus 1 bounded-work wrong-step RED/GREEN control = 15/15 after concurrent main reconciliation; 4/4 real-workflow negative controls, 97/97 earlier Rust, explicit MSVC 2/2; PR #38 old-base Windows CI 46835667553 PASS, reconciled PR/main CI pending |
 | R211 repository bootstrap | New repo branch, current README, source-provenance policy, signed local negative checks and real GitHub CI | PASS |
 | Source rights and history boundary | Source/component ownership and attribution reviewed; restricted blobs excluded without rewriting protected local original | BLOCKED |
