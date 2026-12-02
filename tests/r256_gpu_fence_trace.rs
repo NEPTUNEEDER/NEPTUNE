@@ -22,9 +22,7 @@ fn sample() -> String {
             "R240_GPU_FENCE_COMPLETED iteration={n} submitted={n} completed={n}"
         ));
         lines.push(format!("R240_GPU_READBACK_EXACT iteration={n} bytes=4096"));
-        lines.push(format!(
-            "R240_GPU_RESOURCE_OWNERS_RELEASED iteration={n}"
-        ));
+        lines.push(format!("R240_GPU_RESOURCE_OWNERS_RELEASED iteration={n}"));
     }
     lines.push(
         "R240_PHYSICAL_D3D12_PASS adapter=10de:2882 loops=4 \
@@ -110,7 +108,10 @@ fn refuses_insufficient_actual_dxgi_headroom() {
 #[test]
 fn refuses_unrecognized_gpu_and_missing_physical_end_marker() {
     let s = sample();
-    must_fail(&s.replace("adapter=10de:2882", "adapter=ffff:ffff"), "untrusted physical probe identity");
+    must_fail(
+        &s.replace("adapter=10de:2882", "adapter=ffff:ffff"),
+        "untrusted physical probe identity",
+    );
     must_fail(
         &s.replace("R240_PHYSICAL_D3D12_PASS", "R240_SIMULATED_D3D12_PASS"),
         "physical probe completion missing",
