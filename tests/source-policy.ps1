@@ -652,6 +652,13 @@ if ($SelfTest) {
     try { Assert-NativeCi $r255Skipped } catch { $caught = $true }
     if (-not $caught) { throw 'R255_DISABLED_CONTRACT_STEP_ACCEPTED' }
     Write-Output 'R255_CONTRACT_CI_NEGATIVES_PASS cases=5'
+    # R256 RED: removal of the public API-set prototype witness must fail.
+    # The initial R255 fixture has no R256 witness, so this reproduces FAIL OPEN.
+    $r256Witness = "              'R256_APISET_BOOST_FIRST_IMPORT_PASS',"
+    $r256WithoutWitness = $nativeFixture.Replace($r256Witness, '')
+    $r256Rejected = $false
+    try { Assert-NativeCi $r256WithoutWitness } catch { $r256Rejected = $true }
+    if (-not $r256Rejected) { throw 'R256_APISET_CI_FAIL_OPEN' }
     # R242 test-first: static native CI gates must reject PowerShell early success
     # even when the required command remains as source text in its named step.
     $r242Transfers = @(
