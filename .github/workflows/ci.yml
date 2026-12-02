@@ -411,6 +411,27 @@ jobs:
           }
           $d3d12Results | ForEach-Object { Write-Output $_ }
           Write-Output 'R240_NATIVE_D3D12_CI_PASS'
+      # Public-SDK/DXC compilation and scalar negatives on the hosted runner.
+      # Physical GPU dispatch and readback are separately verified by the owner.
+      - name: R259 native DXIL compute selftest
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $computeResults = @(& pwsh -NoProfile -NonInteractive -File ./tests/r259-dxil-compute.ps1 -RepoRoot $env:GITHUB_WORKSPACE)
+          $computeResults | ForEach-Object { Write-Output $_ }
+          if ($LASTEXITCODE -ne 0) { throw 'R259_NATIVE_DXIL_SELFTEST_FAILED' }
+          foreach ($marker in @(
+              'R259_SCALAR_ORACLE_PASS words=256',
+              'R259_MUTANT_FIRST_DIFFERENCE_PASS index=127',
+              'R259_BOUNDS_PASS bytes=1024 wait_ms=10000 dxil_max=1048576',
+              'R259_NATIVE_SELFTEST_PASS',
+              'R259_BAD_ARGUMENT_REJECTED exit=2',
+              'R259_MISSING_DXIL_REJECTED exit=20',
+              'R259_OWNED_SCRATCH_CLEANED'
+          )) {
+            if ($computeResults -cnotcontains $marker) { throw ('R259_NATIVE_MARKER_MISSING ' + $marker) }
+          }
+          Write-Output 'R259_NATIVE_DXIL_CI_PASS'
       # R261: the original R240/R254 live DXGI fields are required by the
       # bounded offline GPU-fence receipt. Never run a game in hosted CI.
       - name: R261 bounded live DXGI telemetry differential
