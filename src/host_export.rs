@@ -136,11 +136,33 @@ pub struct DualWin32Observation {
 }
 
 pub fn run_verified_two_win32_import_pe(source: &[u8]) -> io::Result<DualWin32Observation> {
-    // Reject every unregistered byte before resolving any host service.
-    if !crate::native_entry::r251_two_win32_image_matches(source) {
+    run_fixed_two_win32_import_pe(source, false)
+}
+
+/// R259: the exact public Win32 API-set contract from the owner-title import
+/// is executed ONLY by a byte-identical original synthetic guest PE. The
+/// contract is not assumed to be a file or a physical Windows DLL path.
+/// Two reviewed host exports are resolved through the already loaded and
+/// pinned kernel32 provider. Unknown guest code never reaches GetProcAddress.
+pub fn run_verified_two_apiset_import_pe(source: &[u8]) -> io::Result<DualWin32Observation> {
+    run_fixed_two_win32_import_pe(source, true)
+}
+
+fn run_fixed_two_win32_import_pe(source: &[u8], api_set: bool) -> io::Result<DualWin32Observation> {
+    // No host lookup or guest allocation until the complete file matches.
+    let registered = if api_set {
+        crate::native_entry::r259_two_apiset_image_matches(source)
+    } else {
+        crate::native_entry::r251_two_win32_image_matches(source)
+    };
+    if !registered {
         return Err(io::Error::new(
             io::ErrorKind::PermissionDenied,
-            "R251_UNREVIEWED_IMPORT_NO_EXECUTION",
+            if api_set {
+                "R259_UNREVIEWED_IMPORT_NO_EXECUTION"
+            } else {
+                "R251_UNREVIEWED_IMPORT_NO_EXECUTION"
+            },
         ));
     }
     let pin = PinnedModule::acquire()?;
@@ -152,14 +174,21 @@ pub fn run_verified_two_win32_import_pe(source: &[u8]) -> io::Result<DualWin32Ob
     }
     // Both exports resolve before any guest IAT write or RX transition.
     // Module ownership outlives the calls and the private allocation.
-    let call =
-        crate::native_entry::run_verified_synthetic_two_win32_import_pe(source, pid_ptr, tid_ptr)?;
+    let call = if api_set {
+        crate::native_entry::run_verified_synthetic_two_apiset_import_pe(source, pid_ptr, tid_ptr)?
+    } else {
+        crate::native_entry::run_verified_synthetic_two_win32_import_pe(source, pid_ptr, tid_ptr)?
+    };
     let process_id = std::process::id();
     // SAFETY: fixed published WINAPI DWORD(void) signature.
     let thread_id = unsafe { GetCurrentThreadId() };
     pin.release()?;
     if thread_id == 0 || call.bound_slots != 2 || call.value != process_id.wrapping_add(thread_id) {
-        return Err(io::Error::other("R251_TWO_WIN32_CALL_ORACLE_MISMATCH"));
+        return Err(io::Error::other(if api_set {
+            "R259_APISET_HOST_CALL_ORACLE_MISMATCH"
+        } else {
+            "R251_TWO_WIN32_CALL_ORACLE_MISMATCH"
+        }));
     }
     Ok(DualWin32Observation {
         process_id,
