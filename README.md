@@ -12,6 +12,24 @@ GPU translation or gameplay.
 
 **development workspace, not a playable release.**
 
+**R269 exact native CI witness (2026-12-02, INVESTIGATION):**
+The R268 CI wildcard accepted an invalid cases=100 witness as cases=10.
+The owner Windows source-policy RED exited 1; exact case-sensitive
+Cargo harness line checks now reject the wrong-count and wildcard
+mutants (2/2). Local Rustfmt, strict Clippy, offline Rust regression,
+build and both source-policy gates exited 0. Hosted CI awaits exact
+source SHA verification. Read-only owner GAME inspection found 584
+unresolved import contracts; run-verified returned exit 2 and the
+original input SHA-256 was unchanged. **Title boot BLOCKED; game FPS,
+gameplay and title soak NOT TESTED; ETA UNKNOWN.**
+[R269 measured boundary](docs/R269-EXACT-NATIVE-CI-WITNESSES.md).
+
+**R268 synthetic Win64 IAT caller (2026-12-02, EXPERIMENTAL):**
+The merged main tests six full-width parameters passed through one
+private IAT into an owned callback, including W^X, unwind and lifetime
+tests. This does not run guest title code.
+[R268 evidence](docs/R268-SIX-ARG-IAT-BRIDGE.md).
+
 **R267 exact-main Windows verification (2026-12-02, INTEGRATION):**
 On original `main` `2033b24f` the owner ran 205 Rust tests (0 failed),
 Rustfmt, strict Clippy, offline build and both source-policy gates: PASS.
