@@ -1,143 +1,365 @@
 # NEPTUNE
 
-native x86-64 Windows compatibility and graphics runtime
-
-GitHub Languages display policy: `.gitattributes` excludes every file type from language percentages and then opts in only real `*.rs` files. PowerShell CI scripts and C/C++ native hardware fixtures remain tracked, reviewable and executable. This controls the displayed statistics, not the repository's actual language composition or runtime behavior. Verify the result independently using GitHub's Languages API; a cached result is not proof of Rust 100%.
-
-Current classification: INVESTIGATION
-Current evidence boundary: R235 bounded host-work ledger, R236 DXGI read-only budgets, R237 original CPU-side dynamic process budget admission, and R240 4 x 4096-byte physical D3D12 committed-resource copy/fence/readback on owner RTX 4060. The R240 same-process GPU fixture is NOT a game renderer, shader translator, MakeResident/Evict implementation, frame scheduler or a verified FPS workload.
-Public source state: independent PE32+ inspector, offline image mapping, import/TLS metadata and native Win32 DLL oracle. R230 adds fixed-code experimental x86-64 execution on Windows with measured RW-to-RX page transitions, five-argument calling convention and instruction-cache synchronization (merged to main bda2a251 with exact-source owner/PR/main Windows CI verification). No arbitrary title execution. Former runtime source/history migration remains BLOCKED
-Gameplay and rendering: NOT TESTED on this repository
-Production release: BLOCKED
-Completion date: UNKNOWN
-
-R257 external ReVIctory live process observer (2026-12-02, INVESTIGATION): preserves the original R256 synthetic GPU fence ledger and adds a PowerShell 5-compatible, read-only host observer with no copied GPL/backend source, game data, screenshot or executable launch. The owner's existing ReVIctory process ran with --execute and showed nonzero draw/submission activity. An earlier PID 17640 exited with Windows fast-fail 0xC0000409; root cause UNKNOWN. A later PID 5716 produced a verified 20-sample host-process/overlay receipt: 20/20 responding, sampled overlay p50=95.3 ms and p99=131.9 ms, 1,626–3,064 draws/frame and private memory high-water 24,681,967,616 bytes; this is NOT gameplay frame parity or NEPTUNE title execution. Test-first RED and five-case synthetic GREEN; five native-CI bypass mutations rejected. External session stability FAIL; NEPTUNE gameplay/FPS/soak NOT TESTED and production BLOCKED; date UNKNOWN. [R257 evidence](docs/R257-EXTERNAL-VICTORY-TELEMETRY.md).
-
-R256 first public Win64 API-set import (2026-12-02, INVESTIGATION): original MSVC dumpbin /imports and read-only NEPTUNE CLI verified the owner GAME's first module api-ms-win-core-processthreads-l1-1-2.dll and first symbol SetProcessPriorityBoost. Public prototype BOOL WINAPI(HANDLE, BOOL) recognized without binding or calling it. Five original synthetic R256 tests PASS, 13/13 contract tests PASS; CI RED R256_APISET_CI_FAIL_OPEN then AST policy GREEN six bypass mutants, full owner Windows Rust/strict Clippy/fmt/build/source policy PASS. GAME first unsupported import advances from module 0/thunk 0 to module 1/thunk 0; 1 reviewed prototype, 562 unresolved named, 24 unresolved ordinal, zero verified guest bindings, zero title execution; run-verified still rejects with exit 2. This is metadata classification only; boot/release BLOCKED, gameplay/FPS/soak NOT TESTED. [R256 evidence](docs/R256-FIRST-APISET-ABI.md).
-
-R256 bounded R235 GPU ledger witness (2026-12-02, TEAM INTEGRATION): reuses existing R235 BudgetQueue to validate R254 DXGI admission and R240 physical RTX 4060 fence/readback/owner-release event order. Team reports original test-first RED exit 101, GREEN 10 deterministic synthetic tests, and owner GPU event replay four 4096-byte copies with 196608-byte planned high-water and zero outstanding bytes after retirement. No game renderer, GPU scheduler, residency or FPS evidence. Separately, a protected legacy R50 executable had an owner-private read-only title map/import binding preflight; that does NOT validate new-main game execution. Owner's elevated token and denied runas block the attempted title launch and no permission bypass is authorized. Inherited-source provenance remains BLOCKED, release BLOCKED, completion UNKNOWN. [R256 GPU evidence](docs/R256-GPU-FENCE-LEDGER.md).
-
-R255 source-bound R253 import-contract CI (2026-12-02, INTEGRATION): main already implements shared bounded `contracts` and `first-hop` CLIs, so R255 changes only the native Windows CI gate and source policy. Test-first RED reproduced `R255_CONTRACT_CI_FAIL_OPEN` when contract audit step was removed; GREEN requires five exact negative/positive native witnesses with five CI bypass mutants rejected. Owner Windows full Rust/fmt/strict Clippy/build, R253 shared-parser test and R254 RTX 4060 D3D12 preallocation/fence/readback PASS. Title boot BLOCKED, gameplay/FPS/soak NOT TESTED, production BLOCKED; completion date UNKNOWN. [R255 evidence](docs/R255-IMPORT-CONTRACT-CI.md).
-
-R254 physical DXGI preallocation admission (2026-12-02, TEAM INTEGRATION): preserves the owner's original RTX 4060 R240 native D3D12 test and adds GetResourceAllocationInfo plus same-process DXGI LOCAL/NON_LOCAL budget checks before all three synthetic resource allocations. Combined R253/R254 owner Windows rerun PASS: bounded arithmetic/alignment negatives 13/13, real GPU exact readback 4/4, aligned allocation 65,536 bytes per buffer with 196,608-byte batch charge and 8 MiB per-group margin. Hosted CI on the final reconciled commit still requires exact-source verification. This is not title residency, eviction, frame rendering or an FPS benchmark. [R254 evidence](docs/R254-DXGI-PREALLOCATION-ADMISSION.md).
-
-R253 bounded per-symbol Win64 contract audit (2026-12-02, INVESTIGATION): extends the original R228/R246 PE32+ import scanner with streaming names and a two-prototype KERNEL32.DLL U32(void) table. Read-only contracts CLI returns counts and first unsupported module/thunk index without revealing symbol names. Test-first RED exit 101; owner Windows GREEN R253 7/7, R246 symbols 8/8, R250/R251 native import bridge 24/24, full Rust/fmt/strict Clippy/build/source-policy plus R222 MSVC TLS/forwarders, R250 CONTEXT and independent RTX4060 physical D3D12 PASS. Owner GAME contains 68 imported modules and 587 symbols, none recognized by this narrow two-entry table; first gap module 0, thunk 0, unsupported-module. Original GAME and CLI SHA-256 unchanged, title executed 0. Xbox title boot BLOCKED, gameplay/FPS/soak NOT TESTED, production BLOCKED, completion date UNKNOWN. [R253 evidence](docs/R253-IMPORT-CONTRACT-AUDIT.md).
-
-R253 first-hop host candidate audit (2026-12-02, TEAM INTEGRATION): preserves the team's `neptune-pe first-hop <path>` aggregate-only CLI and R253 fail-closed native CI tests. Both R253 first-hop and contract-gap observations share ONE bounded PE32+ thunk parser with a stack-backed symbol buffer, not competing import traversals or new heap allocations per symbol. Only two literal KERNEL32 name candidates are counted; recognized names never permit Xbox title execution. Owner source-bound and hosted CI must be reverified after concurrent-source reconciliation. [Team R253 evidence](docs/R253-FIRST-HOP-COVERAGE.md).
-
-R251 read-only title import contract (2026-12-02, INVESTIGATION): existing R245 SHA-256-bound first-hop module inspection now also runs R246's bounded `symbols` import-thunk scan against the same file and requires exact ordered module, name, ordinal, total and zero-execution witnesses before any result. Test-first RED 2 failures (exit 101), GREEN title admission 4/4 and import-symbol parser 8/8; five deliberately inconsistent CLI outputs rejected, including the 8193-total parser-budget fail-open regression. Owner private GAME PE: 68 import modules, 563 named and 24 ordinal thunks, 587 total, original SHA unchanged, `R251_VERIFIED_GUEST_BINDINGS=0`, `R251_TITLE_EXECUTED=0`, `R251_BOOT_GATE=BLOCKED`. No title CPU code executed; gameplay/FPS/soak NOT TESTED and release BLOCKED. [R251 evidence](docs/R251-TITLE-IMPORT-CONTRACT.md).
-
-R252 exact native CI integration (2026-12-02, INTEGRATION): native Windows R234 bridge CI now requires eight R250 import/win32/guest-PID positive-and-negative witnesses. Four fail-open CI mutations are rejected, including changing a required throw into output-only logging. Reconciled on SHA-256 main 84928fde without discarding the concurrent R250 Win64 virtual-unwind/CONTEXT SDK CI gate. Owner Windows full Rust, fmt, strict Clippy, build, source policy (99 tracked text files), R222 real DLL/TLS, R250 SDK CONTEXT and physical RTX 4060 D3D12 4 x 4096B copy/fence/readback PASS. Owner GAME received read-only R245 import admission only: 68 descriptors, 47 unresolved API-set names, 7 physically absent filenames, unchanged source and zero game instructions executed. Title boot/gameplay/FPS/soak NOT TESTED, release BLOCKED, completion date UNKNOWN. Exact PR/main CI must be checked on their eventual commits. [R252 evidence](docs/R252-NATIVE-CI-IMPORT-EVIDENCE.md).
-
-R251 atomic two-real-Win32-import execution (2026-12-02, INVESTIGATION): one exact original 1536-byte PE32+ KERNEL32.DLL fixture imports both GetCurrentProcessId and GetCurrentThreadId. A fixed 41-byte native x86-64 caller executes both real pinned exports via two private RW IAT slots and an RX code page with 40-byte Win64 stack/shadow frame and unwind. Reuses R250 atomic all-or-none service table without duplicating resolver. Test-first RED exit 101; owner GREEN native 4/4 and staging 1/1, eight source mutants and two CLI negatives rejected, 256 serial plus 256 parallel synthetic calls. Existing R250 dual name/ordinal, guest PID adapter, 40/56-byte virtual-unwind checks, native Windows loader and physical GPU regressions preserved. Owner GAME rejected before entry, exit 2, original SHA-256 unchanged and zero title instructions executed. Xbox boot BLOCKED, gameplay/FPS/game soak NOT TESTED, production BLOCKED. [R251 evidence](docs/R251-ATOMIC-TWO-WIN32-IMPORTS.md).
-
-R250 final source-bound integration (2026-12-02): default branch `main` advanced without force or squash to `84928fdec7db0a3bc4f871ba54f88469131aba4079d942c0ff707593a2a69a8d`. [PR #74](https://github.com/NEPTUNEEDER/NEPTUNE/pull/74) merged preserving six independent R250 commits and four concurrent-upstream reconciliation commits. Exact-source [PR Windows CI 46871462194](https://github.com/NEPTUNEEDER/NEPTUNE/actions/runs/46871462194) and [post-main Windows CI 46871961406](https://github.com/NEPTUNEEDER/NEPTUNE/actions/runs/46871961406) both completed SUCCESS for `publication-policy` and `windows-native`. Raw CI logs confirm R214/R231 identity, R250 live Win64 `RtlVirtualUnwind` for 40/56-byte frames, MSVC CONTEXT oracle and negative mutant, atomic dual named/ordinal IAT, typed guest PID/Win32 host IAT and R222/R240 synthetic native gates. Owner Windows import_bridge 20/20, full Rust/fmt/strict Clippy/build/source-policy, R222 loader and independent RTX 4060 physical D3D12 4x4096B copy/fence/readback PASS. The private owner GAME source was admitted by none of six CLI modes; all exited 2, SHA-256 before/after matched, zero title code executed. Boot remains BLOCKED. Actual gameplay, FPS and game soak NOT TESTED. Production BLOCKED; ETA UNKNOWN. [R250 regression and rollback evidence](docs/R250-DUAL-UNWIND-RECONCILIATION.md).
-
-R250 merged native Win64 unwind, ordinal, Win32 and dual-import evidence (2026-12-02, INVESTIGATION): RtlVirtualUnwind now reconstructs exactly two verified caller layouts, 40-byte and 56-byte frames. The upstream two-import merge initially failed 2/18 tests, exposing a 40-byte-only oracle; fixed the first wrong RIP/RSP slot and reached 18/18, including six dual native arithmetic cases and six dual CLI positives. Full Rust, strict Clippy, fmt, build and source policy PASS; Windows SDK CONTEXT layout and wrong-offset mutant PASS; R222 loader and owner physical RTX 4060 R240 D3D12 copy/fence/readback 16384B PASS independently. Owner GAME input was rejected read-only by five native CLI modes, each exit 2, source SHA unchanged and zero game code executed. Hosted exact merged CI NOT TESTED at this snapshot; Xbox boot/gameplay/FPS/soak NOT TESTED, production BLOCKED, completion date UNKNOWN. [R250 dual unwind reconciliation](docs/R250-DUAL-UNWIND-RECONCILIATION.md).
-
-R250 live Win64 virtual unwind differential (2026-12-02, INVESTIGATION): the existing R249 dynamic function table for the fixed original 21-byte Win64 indirect service caller is now passed to real Windows `RtlVirtualUnwind` with three isolated, owned CPU contexts. The OS recovers exact RIP/RSP for prolog, call-site body and epilog, with null exception handler; no game instructions or exception dispatch. Test-first RED exit 101, focused GREEN 1/1, import bridge 9/9 (256 serial and 128 concurrent lifetimes), full Rust/fmt/strict Clippy/offline build/source policy PASS. MSVC x64 SDK validates CONTEXT layout against Rust offsets and rejects one wrong-offset compile mutant; source policy rejects six CI gate mutations. Owner R222 native DLL/TLS 2/2 and RTX 4060 R240 physical D3D12 4 x 4096B regressions PASS independently. The owner private GAME file was rejected with exit 2 by both protected native CLI paths and SHA-256 before/after matched. This is NOT gameplay, FPS or game soak. Hosted R250 exact-head CI is NOT TESTED at this documentation snapshot. Production BLOCKED; completion date UNKNOWN. [R250 evidence](docs/R250-WIN64-VIRTUAL-UNWIND.md).
-
-R250 original named guest PID service adapter (2026-12-02, INVESTIGATION): original R234 1536-byte PE32+ with the exact `NEPTUNE_HOST.DLL!NeptunePidU32` import runs a reviewed 21-byte Win64 caller through private IAT, then one typed service adapter resolves R249's pinned `kernel32.dll!GetCurrentProcessId` using its documented `u32(void)` ABI. Test-first RED Rust E0432/exit 101 and CLI exit 2; GREEN `R250_NAMED_PID_HOST_ABI_PASS cases=6 negatives=8`, `R250_CLI_PID_HOST_IAT_PASS positives=4 negatives=4` with native child PID, W^X/unwind teardown and allocation release checked. This is a distinct original synthetic service boundary from the team's direct Win32 IAT and dual-import fixtures, not Xbox compatibility. GAME file input exited 2 `R250_UNSUPPORTED_SOURCE_LENGTH_NO_EXECUTION` and source SHA-256 was unchanged; gameplay/FPS/soak NOT TESTED, production BLOCKED. [R250 adapter evidence](docs/R250-NAMED-PID-GUEST-IAT.md).
-
-R250 original two-import Win64 service table (2026-12-02, INVESTIGATION): extends the owner-authored exact PE32+ synthetic fixture to one named import and ordinal #77 in a single provider. No import is bound unless both typed callbacks are present. The fixed 55-byte Win64 caller executes both services with 56-byte aligned stack allocation and verified unwind lifecycle. Owner Windows test-first RED exit 101, GREEN 6/6 scalar ABI, 15/15 changed-input/cross-mode negatives, 3/3 missing-provider admission negatives and native CLI 6 positive/5 negative. Full Rust, fmt, strict Clippy, build, source policy, R222 native DLL/TLS and independent RTX 4060 R240 D3D12 4 x 4096-byte fence/readback regression PASS. GitHub exact-head CI pending reconciled R250 PR. No GAME code executed. Xbox service binding, title rendering, gameplay/FPS/soak NOT TESTED; production release BLOCKED. [R250 dual-import evidence](docs/R250-DUAL-IMPORT-ATOMIC.md).
-
-R250 exact Win32 service through private guest IAT (2026-12-02, INVESTIGATION): one independently authored 1536-byte PE32+ import KERNEL32.DLL!GetCurrentProcessId executes the original 21-byte Win64 caller through a pinned, real host export. Test-first RED E0425 exit 101, GREEN 3/3 focused tests, eight rejected byte mutants, exact CLI child PID and full Windows Rust/native GPU regressions PASS. Owner GAME file was inspected read-only and rejected by the new run command (exit 2, unchanged source and CLI SHA-256); zero title instructions executed. Xbox service ABI, game boot, gameplay, FPS and soak remain BLOCKED/NOT TESTED; production release BLOCKED. [R250 evidence](docs/R250-WIN32-IAT-EXECUTION.md).
-
-R249 original synthetic Win64 ordinal service (2026-12-02, INVESTIGATION): extended the existing R234 1536-byte exact PE private-IAT bridge with one original import-by-ordinal #77 and a typed in-process callback; Win64 native source/CLI RED then GREEN on owner Windows, 6 scalar oracle cases, 7 malformed ordinal/name/code negatives and CLI 6 positive/5 negative child executions. Code RW->RX, IAT private RW, pages released, input unchanged. Full Rust/fmt/strict Clippy/build/source-policy, R222 native TLS/ordinal/forwarder and independent RTX 4060 R240 physical copies/fence regressions PASS. The owner GAME PE was passed read-only to the new CLI and rejected exit 2 R249_UNSUPPORTED_SOURCE_LENGTH_NO_EXECUTION with matching pre/post SHA-256. No guest title instructions executed. PR #70 exact-source Actions 46865212107 and integrated main Actions 46865726092 both completed SUCCESS with source/checkout identity and R249 ordinal/unwind plus R222/R240 native markers verified; title boot BLOCKED, gameplay/FPS/soak NOT TESTED, production release BLOCKED. See [R249 ordinal host import evidence](docs/R249-ORDINAL-HOST-IMPORT.md).
-
-R249 native Win64 unwind table (2026-12-02, INVESTIGATION): the existing exact 21-byte R234/R248 indirect host-service caller is non-leaf and previously had no registered dynamic unwind table. Owner Windows test-first RED `R249_UNWIND_LOOKUP_NOT_VERIFIED` (exit 101) was corrected by registering a bounded version-1 UNWIND_INFO / RUNTIME_FUNCTION for the 40-byte Win64 stack allocation. `RtlLookupFunctionEntry` observes the exact table and base while live and NULL after `RtlDeleteFunctionTable` before the private RX/RW pages are freed. Owner focused 1/1, import bridge 8/8 including 256 serial plus 128 concurrent calls, full Rust, Rustfmt, strict Clippy, build and source-policy PASS. R222 native DLL/TLS 2/2 and R240 owner physical RTX 4060 4 x 4096-byte D3D12 copies PASS. This does not prove `RtlVirtualUnwind` semantics, arbitrary exceptions, title boot, rendering, FPS or game soak; production BLOCKED. [R249 evidence](docs/R249-WIN64-UNWIND-TABLE.md).
-R249 original Win32 host export diagnostic (2026-12-02, INVESTIGATION): `neptune-pe probe-host-export kernel32.dll GetCurrentProcessId u32-void` binds one exact, publicly documented Win64 API from an already loaded module. `GetModuleHandleExW(0)` holds a reference; `GetProcAddress` resolves the named function, the returned PID matches the native child PID, and `FreeLibrary` releases that reference. Original test-first RED cargo exit 101, GREEN `R249_REAL_WIN64_HOST_EXPORT_PASS positives=1 negatives=7`. Owner Windows full Rust, strict Clippy, Rustfmt, build, source-policy and updated R247 ordinal/forwarder native loader regression PASS on main base 3fc0c67. No Xbox imports resolved, no game code executed, title boot/FPS/soak NOT TESTED and production BLOCKED. [R249 evidence](docs/R249-WIN32-HOST-EXPORT.md).
-
-R247 native Windows export oracle (2026-12-02, INVESTIGATION): original synthetic R222 MSVC DLL now has verified NONAME ordinal 77 ABI and KERNEL32 forwarded export, plus scratch-only alias mutation rejected before false PASS. Original Win64 native code and R222 TLS/dll loader differential PASS on owner Windows; physical RTX 4060 D3D12 copy/fence/readback 4 x 4096 bytes PASS independently. Owner's 120181760-byte GAME source was ONLY read via hash-bound preflight: 68 import modules, 47 unresolved API-set names, 7 missing physical filenames, 587 symbol thunks, game/inspector SHA-256 unchanged and R245_BOOT_GATE=BLOCKED. Reconciled PR #64 source ed919961 exact-head Actions 46860308935 completed SUCCESS for publication-policy/windows-native with raw R231 binding and all R247 markers. Latest merged source still requires fresh exact-head CI and independent review. Xbox ABI, title entry, renderer, FPS and game soak remain BLOCKED/NOT TESTED. See [R247 Win64 ordinal evidence](docs/R247-ORDINAL-FORWARDER-ABI.md).
-
-R248 original Win64 host-service CLI (2026-12-02, INVESTIGATION): `neptune-pe run-import-verified <path> <a> <b>` uses the existing R234 fixed 1536-byte original synthetic PE and private RW import page with RX executable code; six positive Win64 ABI cases plus four negative controls pass on owner Windows. Test-first RED cargo exit 101 and GREEN exact native child PASS. Latest main `f7ebd0f` title admission and `symbols` were reconciled without deleting either history; the combined owner Windows full Rust, strict Clippy, rustfmt, build and source policy passed. Private GAME file passed to the CLI returned exit 2 `R248_UNSUPPORTED_SOURCE_LENGTH_NO_EXECUTION` with matching before/after SHA-256; title did not execute. Source review waiver is optional only; GitHub/provenance/CI release gates remain. Gameplay, frame presentation and soak NOT TESTED; production BLOCKED. [R248 evidence](docs/R248-WIN64-IMPORT-CLI.md).
-
-R247 reviewed native CLI boundary (2026-12-02, INVESTIGATION): added `neptune-pe run-verified <path>` on existing R246 branch for the original R233 1024-byte, byte-verified synthetic PE leaf only. Windows child process runs native Win64 machine code with output value=15, protection RW=4 to RX=32, resource released; RED test exit 101 before feature, GREEN positive=1/negative=2, full default Rust/fmt/strict Clippy/build/source-policy PASS. A private owner GAME executable was supplied to this CLI: process exit 2 and `R247_UNSUPPORTED_TITLE_NO_EXECUTION`, with original file SHA-256 unchanged. It was NOT executed. No inherited Victory code, game files or new dependencies entered this repository. Hosted R247 exact-head CI and independent review require separate verification. [R247 evidence](docs/R247-REVIEWED-NATIVE-CLI.md).
-
-R246 native CI correctness integration (2026-12-02, INVESTIGATION): reconciled current main e27a291 GPU fence fail-closed gates with the R242 exit/return and R244 required-command AST checks. The initial merged synthetic fixture failed PowerShell parsing, then passed after a bounded array-context repair with both marker checks preserved. On the reconciled source, six break/continue early-success mutants reproduced a test-first RED exit 1; R246 AST rejection made all six fail closed while accepting literal strings. Owner Windows R242/R244/R246 source policy, full default Rust suite, Rustfmt, strict Clippy and native build PASS on the merged baseline. Exact-head hosted CI and independent review must be separately verified; no game boot, rendering, shader parity, FPS or soak. [R246 evidence](docs/R246-CI-CONTROL-FLOW-RECONCILIATION.md).
-
-R242 native CI fail-open guard (2026-12-02, INVESTIGATION): existing static source-policy accepted `exit 0` before a required R236 Windows test even when the command was textually present (original RED exit 1). New PowerShell AST inspection rejects seven early `exit`/`return` mutants, including nested and semicolon forms, while accepting a non-executable string literal. Owner Windows SelfTest, full source policy, 111 Rust tests, Rustfmt, strict Clippy and build PASS. Unchanged R240 physical RTX 4060 copy/fence readback again PASS 4 x 4096 bytes. User GAME PE32+ AMD64 read-only inspect/imports PASS (68 imports); original SHA-256 unchanged. No game entry, shader translation, frame presentation, FPSBOX or gameplay. GitHub exact-head CI NOT TESTED at this source stage; production BLOCKED. [R242 evidence](docs/R242-NATIVE-CI-AST-CONTROL-TRANSFER.md).
-
-R244 CI required-command reachability (2026-12-02, INVESTIGATION): found an additional static fail-open where the required native command remained as raw source inside `if ($false)`, a here-string or a function never called. Owner Windows RED exited 1 on the original policy; PowerShell AST now requires the exact required invocation as a direct top-level assignment. GREEN rejects three inert invocations and accepts the original executable fixture; prior R242 seven exit/return cases remain green. This hardens CI architecture only, not gameplay or runtime functionality. [R244 evidence](docs/R244-NATIVE-CI-REACHABILITY.md).
-R247 title boot admission integration (2026-12-02, INVESTIGATION): reconciles original R243 hash-bound local PE preflight, R245 first-hop import file-name classification and R246 bounded import-by-name/ordinal metadata without changing their previous branches. Owner-local read-only title inspection reached 68 import descriptors and 587 symbol thunks (563 named, 24 ordinal), while 47 API-set contracts and 7 physical DLL filenames remain unresolved or absent. Crucially no Xbox service/export/ABI binding exists yet; no title instructions were run. A test-first negative case reproduced the old R245 zero-missing-DLL path claiming UNVERIFIED rather than the required BLOCKED; fixed one gate and validated RED/GREEN on owner Windows. Full offline Rust/Clippy/rustfmt/build, source-policy, R222 native DLL and R240 owner RTX 4060 physical GPU regressions PASS. See [R247 title boot evidence](docs/R247-TITLE-BOOT-ADMISSION.md). These are metadata, import admission and independent physical GPU fixtures, NOT title gameplay, FPS or soak.
-
-R246 bounded real-file import symbol metadata (2026-12-02, INVESTIGATION): original `neptune-pe symbols` traverses strictly bounded PE32+ import thunks, with import-by-name, ordinal and on-disk IAT consistency checks; it never binds exports, loads a DLL or executes the title. Owner Windows private-file observation: 68 modules, 563 named and 24 ordinal imports (587 total), source and inspector SHA-256 unchanged. Synthetic negative controls 8/8, strict Clippy/Rustfmt/build/full Rust regression and source-policy PASS locally on R246 source; hosted exact-source CI and independent review are pending. Gameplay/FPS/soak NOT TESTED; production BLOCKED. See [R246 evidence](docs/R246-IMPORT-SYMBOL-METADATA.md).
-
-R245 first-hop title import admission (2026-12-02, INVESTIGATION): owner-local Windows scan classified 68 PE import descriptors as 7 app-folder files, 7 System32 files, 47 unresolved API-set contracts and 7 physically absent DLL names. SHA-256 bound the input and inspecting CLI; no DLL was loaded, no title process started, no boot or FPS claim. Four focused tests passed locally; GitHub CI and review remain pending. See [R245 evidence](docs/R245-TITLE-IMPORT-ADMISSION.md).
-
-R243 read-only authorized-title preflight (2026-12-02, INVESTIGATION): `tools/title-preflight.ps1` binds a local PE input to before/after SHA-256 and size, validates the existing native inspector and import count, and prints no imported module names. Windows test-first negative controls reject wrong hashes, malformed input, and missing input. The local owner file check did not execute the title. R243 is neither game boot nor renderer evidence. See [R243 evidence](docs/R243-READONLY-TITLE-PREFLIGHT.md).
-
-R244 fail-closed GPU fence result (2026-12-02, INVESTIGATION): inspected the R240 owner GPU fixture and found a premature WAIT_OBJECT_0 path that returned false with incomplete fence, permitting normal release of submitted COM resource owners. Replaced this with a shared native fence classifier and ExitProcess on timeout, premature wake, device removal or failed wait. Original native Windows child-process injection detected 4/4 negative exit=54 cases without dummy RAII destructor execution; positive completion ran the destructor. R244 native CI contract rejects two marker removal/relocation mutants. Original physical RTX 4060 4 x 4096-byte GPU copies and exact readbacks passed again after the change. No physical GPU timeout was induced. Owner native and physical regression PASS. PR #60 exact-source GitHub Actions 46854075090 and merged-main Actions 46854497545 both completed SUCCESS for publication-policy and windows-native, including R231 exact source identity and all five R244 injected outcomes; main merge e27a291d7db5662a2eb21e9982b8b5775a72930377c41b030e63ba2d2611e2b3. No real GPU timeout or game boot was tested. See [R244 fence failure evidence](docs/R244-GPU-FENCE-FAILURE.md). This is NOT a title renderer, Xbox command translator, actual residency/eviction implementation or gameplay proof.
-
-R240 bounded physical D3D12 buffer lifetime (2026-12-02, INVESTIGATION): original native MSVC /W4 /WX C++ fixture selected RTX 4060 PCI 10DE:2882, created one small upload/default/readback committed-resource triplet per iteration, submitted four real GPU copies through a direct command queue, observed exact GPU fence completion values 1..4 before releasing any resource, and compared all 4096 readback bytes against a scalar oracle each time. A mutated byte 127 and D3D12 removed-device UINT64_MAX fence sentinel were rejected; invalid CLI argument exited 2. DXGI budget/usage sampled in the SAME process before/during/after allocation; LOCAL usage 12001280 -> 12066816 -> 12001280 bytes in the first cycle, while NON_LOCAL usage did not return to its original reading, so no universal residency/reclamation claim is made. Initial MSVC warning C4005 RED under /WX fixed by removing one duplicate macro; strict compiler gate, four CI step removal/move/skip mutations, full Rust/fmt/Clippy/build and owner physical copy PASS. R240 PR #52 exact-source Windows Actions 46845224437 and merged-main Actions 46845635415 both completed SUCCESS in publication-policy/windows-native; raw R231/R214 identity and R240 strict MSVC selftest/4 CI negatives verified. Original source-stage observation was before these hosted runs. No renderer, GPU MakeResident/Evict, Xbox workload, game frames, FPS or soak. See [R240 evidence](docs/R240-PHYSICAL-D3D12-FENCE.md).
-
-R237 changing DXGI budget admission (2026-12-02, INVESTIGATION): original dependency-free Rust BudgetGate accepts explicitly identified Local/Non-local DXGI observations for the matching adapter LUID/node, subtracts observed process CurrentUsage, caller safety margin and still-pending R235 planned work charges conservatively, and rejects budget pressure before changing queue state. No reservation hints treated as free bytes. Test-first E0432 RED exit 101; 7 focused Windows tests PASS including synthetic shrinking budget, overage, u64 extremes and independent 4096-event FIFO oracle; strict Rustfmt/Clippy PASS. Mandatory R237 native CI step first RED R211_NATIVE_CI_INCOMPLETE exit 1 and 4 missing/misplaced/disabled mutants rejected, then GREEN after workflow addition. Separate explicit owner-local physical R236 probe-to-Rust handoff test: no-env RED exit 101, actual readback GREEN budget=7537164288, usage=0, synthetic queued=1048576 bytes, source=separate_probe_process. This is not in-game budget usage or a real GPU residency manager. PR #49 exact-head Actions run 46842786509 and merged-main Actions run 46843198158 completed SUCCESS on SHA-256 03218b4b5bd97991008a48f08c58ebc4d7dd58e7131bac05e46d628859c068af and 2516c228ec43c2129928178878585bf1c2fb0d22674d7a9976c6348eb6fe0e4c respectively. Decoded publication-policy/windows-native logs have R237 4 negative CI controls, seven 4096-event scalar/source markers, R236 canonical index, R222 MSVC DLL/TLS, R230-R236 runtime oracles, native exe smoke; missing=0. Owner-local RTX 4060 physical handoff is separate from hosted CI. See [R237 evidence](docs/R237-DYNAMIC-DXGI-ADMISSION.md).
-
-R237 owner-only DXGI-to-CPU admission differential (2026-12-02, INVESTIGATION): new original dependency-free Rust fixture replays a fresh R236 RTX 4060 read-only process snapshot into existing R235 planned-charge BudgetQueue without touching GPU memory or a title. Owner Windows synthetic headroom cases 7/7 and overcommit rollback PASS, both physical LOCAL / NON_LOCAL probe-to-CPU tests PASS, corrupt reported headroom 9 vs independent expected 10 rejected with Rust exit 101 and first-difference label. Rustfmt/strict Clippy/full test/build/source-policy PASS; R237 original CPU snapshot fixture and our adaptive gate co-exist on merged main 2516c228ec43c2129928178878585bf1c2fb0d22674d7a9976c6348eb6fe0e4c; exact PR #49 Actions 46842786509 and independent main Actions 46843198158 both publication-policy and windows-native completed SUCCESS with raw witnesses verified. These hosted runs do not measure owner GPU budgets. See [R237 evidence](docs/R237-DXGI-SNAPSHOT-CPU-ADMISSION.md). Renderer residency, gameplay and soak NOT TESTED; production BLOCKED.
-
-R236 native DXGI memory budget probe (2026-12-02, INVESTIGATION): original MSVC C++17 64-bit executable calls CreateDXGIFactory1 / IDXGIAdapter3::QueryVideoMemoryInfo against PCI 10DE:2882, node 0, both Local and Non-local. Owner physical Windows observed Local Budget=7537164288, CurrentUsage=0, AvailableForReservation=3902799872, CurrentReservation=0; Non-local Budget=16287750144, CurrentUsage=0, AvailableForReservation=8278092800, CurrentReservation=0; adapter LUID 00000000:0000A96D. Per-process DXGI observations, not total VRAM usage. Test-first script RED source missing exit 1; strict MSVC /WX initially rejected duplicate macro C4005 then fixed. Native C++ selftest and COM probe PASS with scratch cleanup. CI source policy RED R211_NATIVE_CI_INCOMPLETE exit 1 until dedicated R236 step added; 3 missing/misplaced negative cases rejected. R236 implementation PR #43 exact-head GitHub Actions run 46839191529 and independent merged-main run 46839618980 both completed SUCCESS on original native/CI source, with source SHAs fc9eeb1356c18209e5cb969225d5dd94ed7508bd8149c7ce063acde9ebc50525 and 1388cb96c49065647fe89e13b75313cf3bb51b8039a1495b5e56683712018500 respectively. Decoded raw logs verify R231/R214 source identity, R222 real DLL/TLS, R230-R235 regression, R236 three missing/misplaced-step negatives and actual MSVC selftest output with owned scratch cleanup. Only owner hardware run queried RTX 4060 budgets; GitHub CI did not. No actual GPU allocation, graphics command submission, Xbox game boot, FPS or long soak. See [R236 evidence](docs/R236-DXGI-PHYSICAL-BUDGET.md).
-
-R235 native CI step command ownership (2026-12-02, INVESTIGATION): owner Windows reproduced a Rust fmt no-op workflow accepted by source-policy (RED exit 0 on the deliberately weakened workflow). Added 14 original test-first controls for cargo no-ops, disabled native job/step, shadow jobs and R222/R230/R233/R234 cross-step placement. Reconciling the new R235 bounded-work step exposed a fifth wrong-step fail-open; RED exit 1, fixed with one additional native step-ownership check, 15/15 controls now pass. GREEN source-policy and four independent real-workflow mutations rejected with exit 1; Windows Rust 97/97 nonignored tests PASS, R222 explicit MSVC differential 2/2 PASS, R234 synthetic import bridge 6/6 PASS, strict Clippy/Rustfmt/build PASS. No runtime source, workflow execution step or game data changed. GitHub PR #38 original CI 46835667553 and first reconciliation CI 46836681141 passed both required jobs with raw R231 source binding; post-second-reconciliation PR and post-merge main CI NOT TESTED at this snapshot. See [R235 evidence](docs/R235-NATIVE-CI-STEP-BINDING.md). Game boot/GPU/FPS/soak NOT TESTED; production BLOCKED.
-
-R235 bounded host-work admission (2026-12-02, INVESTIGATION): original dependency-free Rust state machine limits planned per-job bytes and outstanding slots. Rejections do not consume charge; a monotonic external fence retires reservations and updates high-water. RED E0432 exit 101 then physical Windows 5/5 dedicated tests PASS, including 4096-event independent scalar oracle, uint64/configuration negatives and 4-owner-lock workers with 512 calls. Strict Clippy exposed a redundant test initializer (exit 101); corrected without suppressing warnings (exit 0). R235 source-policy RED R211_NATIVE_CI_INCOMPLETE exit 1 before the mandatory Windows CI step, then 15 removal mutants rejected and R235_BOUNDED_WORK_BUDGET_CI_PASS observed locally. PR #39 exact-head GitHub Actions run 46835675476 and separate post-merge main Actions run 46835996849 both completed SUCCESS on their exact source SHAs, respectively 59ada07b37777f2d1107098df104d76707840e0f3125fb50319ec6cba4991452 and 494c0442a40811fb8479b9d7a390a63dbe6b7265a45a6776c7a31765f7849a15. Decoded raw logs independently confirmed R231 source binding, R214 identity, R222 real MSVC loader/TLS, R230/R233/R234 native experiments and R235 byte/slot/fence controls, including 15 mandatory Windows CI removal negatives. No physical DXGI budget, GPU queue, title execution, FPS, HUD or long soak evidence. See [R235 evidence](docs/R235-BOUNDED-WORK-BUDGET.md).
-
-R234 PR merge/source identity reconciliation (2026-12-02, investigation): restored original R231 source-head binding while incorporating current main 10478ae6 (R232/R233) in a non-force two-parent merge. The exact Windows owner-local branch rejected a forged pull_request source SHA (exit 1), accepted a matching synthetic merge source, passed 91 default nonignored Rust tests plus two separately enabled R222 MSVC DLL tests, strict Clippy, Rustfmt, R233 physical mapped-entry 5/5, and source-policy negative controls. The two R222 fixture tests remained ignored only in the ordinary cargo test command. PR #29 exact-source Actions run 46790106745 and post-merge main run 46790417247 both completed SUCCESS with raw R231 PR source-parent and push identity witnesses; no proprietary game code was executed. See [R234 evidence](docs/R234-PR-IDENTITY-RECONCILIATION.md).
-
-R232 Windows CI checkout repair (2026-12-02, investigation): main runs 46783817132, 46783994851, 46784036614 FAILED in Exact native source identity because a newly added .gitattributes normalization rule made tracked tests/source-policy.ps1 dirty immediately on fresh Windows checkout (Git blob i/crlf versus required normalized i/lf). R232 re-normalizes only that script's Git blob with no semantic code changes and preserves strict identity checks. Owner-local Windows RED exit 1, GREEN identity/source-policy exit 0, Rustfmt/Clippy/86 executed Rust tests/build PASS, two standalone MSVC fixture tests ignored by default. Later PR #32 CI run 46785241821 and post-merge main run 46785533525 both completed SUCCESS for publication-policy and windows-native on their exact revisions. GPU, game execution, FPS and long soak remain NOT TESTED. See [R232 evidence](docs/R232-GIT-ATTRIBUTE-IDENTITY.md).
-
-R234 original synthetic Win64 import bridge (2026-12-02, INVESTIGATION): a strict byte-for-byte original 1536-byte PE32+ test image carries one original 21-byte x64 indirect-caller, one NEPTUNE_HOST.DLL / NeptuneSubU32 import descriptor, one lookup thunk and one private IAT slot. Existing bounded R228 import-name parser and R220 data-only mapper run before R230 Win32 page execution. Only the reviewed caller is copied into a private RX code page, with its host function pointer in an adjacent RW IAT page; Windows x64 RCX/RDX, shadow space, protection transitions, cache flush and allocation release are checked on real hardware. Test-first E0432 RED exit 101, focused 6/6 GREEN including six scalar-oracle cases, 256 allocation releases, 128 concurrent calls, import-name/thunk/opcode/metadata negative mutants. R234 policy RED R211_NATIVE_CI_INCOMPLETE exit 1 before dedicated Windows CI step; SelfTest rejects 13 missing-step mutations, source-policy green after adding step. PR #36 exact-head GitHub Windows Actions run 46790855319 and squash-merged main run 46791186513 both completed SUCCESS on their exact source SHAs. Merged main SHA-256 adf3e66c951dbec0025465301bc26bf31ffca6e4bc87572c813a549fa3f9b440. Decoded raw CI logs confirmed R231 source binding, R214 identity, R222 real MSVC DLL/TLS, R228 imports, R230/R233 native execution, and all six R234 Win64 callback markers. This remains an original synthetic test and no title boot or FPS is proved. No arbitrary PE execution, Xbox service resolution, game boot, GPU, FPS or long soak. See [R234 evidence](docs/R234-SYNTHETIC-IMPORT-ABI.md).
-
-R233 verified synthetic PE32+ native entry (2026-12-02, INVESTIGATION): reuses existing bounded data-only image mapper and R230 Windows W^X executable-page boundary. A byte-verified original 15-byte leaf at RVA 0x1000 in a strictly bounded 0x400-byte synthetic PE executes on real Win64 hardware only after source layout, directory count, raw code, mapped entry and protection are checked. Owner Windows test-first RED E0432 exit 101, focused 5/5 GREEN with four ABI/scalar-oracle cases and negatives for opcode mutation, zero-filled entry, unsupported directories, nonexecuting section, truncated source and unreviewed raw tail. CI policy RED exit 1 until dedicated Windows R233 step added; 11 missing-gate mutations rejected by SelfTest after repair. No arbitrary PE loader, title execution, import resolution, GPU or gameplay. PR #34 exact-head Actions run 46787112315 and post-merge main run 46787417222 completed SUCCESS for both publication-policy/windows-native on reviewed fixed-code source. Integrated main SHA-256 56a8bd7775716f3808b23c81194875f3f964c77a54dcabf3201890c2e0717259. Raw logs verified R233 native entry markers and R222/R228/R230 controls; neither run proves guest title boot, graphics or gameplay. See [R233 evidence](docs/R233-MAPPED-PE-EXECUTION.md).
-
-R230 original fixed x64 execution probe (2026-12-02, investigation): separate Windows-only, hardcoded Win64 leaf code successfully ran on owner physical Windows hardware. Four register/stack argument cases matched an independent scalar oracle, RSP alignment probe returned 8, RW-to-RX state was read back through VirtualQuery, FlushInstructionCache and VirtualFree succeeded. A one-opcode arithmetic mutant produced a first-result difference. Native entry test 4/4 including 4,096 successful private-page release cycles and one internal opcode mutant PASS. After R228 reconciliation, the CI contract rejects nine missing-step mutants and requires an explicit R230 Windows step; PR #30 exact-head run 46778260968 and post-merge main run 46778574641 both completed SUCCESS for publication-policy/windows-native. Exact integrated main commit bda2a25101f6912abb31950f2352f9d9bd6fd13d6a631644c30b94176454df5e, with raw Windows R228/R222/R230 markers verified. No independent human review is asserted. This is not an Xbox image loader or any gameplay/FPS proof. See [R230 evidence](docs/R230-NATIVE-ENTRY.md).
-
-R228 bounded import metadata (2026-12-02, investigation): original read-only `neptune-pe imports <path>` prints bounded raw-backed PE32+ load-time DLL names without loading/executing target code, resolving exports or changing file bytes. Owner-local Windows 14/14 synthetic import fixtures and 8/8 native CLI tests PASS, full Rust regression / strict Clippy / format PASS. The existing R222 native loader fixture and its two explicit tests also PASS on R228 source. No private game bytes or module list published. R228 PR #27 exact-head CI run 46776233375 and post-merge main run 46776538289 both completed SUCCESS for publication-policy and windows-native on their exact source SHAs. Earlier PR run 46775816200 FAILED due to CI PowerShell exit handling; it remains recorded. R228 merged main commit 62a689ef316200fa7d4bae389b46e5cf9d743906fd36ce99a4a4a2414991d0e9 has byte-identical Git source tree to the PR head. Source rights migration BLOCKED; gameplay/GPU/FPS NOT TESTED. See [R228 evidence](docs/R228-BOUNDED-IMPORT-PREFLIGHT.md).
-
-R227 native loader CI fail-open correction (2026-12-02, investigation): Windows owner-local RED reproduced `R216_MISSING_NATIVE_GATE_ACCEPTED` exit 1 after removing the mandatory R222 differential step from a synthetic CI contract. Source-policy now requires both the R222 step and its invocation, and all six removal mutants are rejected. Native Windows source-policy, Rustfmt, strict Clippy, offline Rust regression and native build PASS. R222 MSVC DLL/Win32 loader differential also PASS with 2/2 explicitly enabled tests, missing DLL/export controls, TLS callback ordering and mutant rejection. PR #23 run 46773577871 and post-merge main run 46773995458 both completed SUCCESS for publication-policy and windows-native. Integrated main commit e82d59904b1edf0777e3fd1f9b7993d69796339400d6e684be87c04520d2dbd5. No independent human reviewer approval is asserted. See [R227 evidence](docs/R227-NATIVE-CI-CONTRACT.md). This does not prove title execution, renderer, gameplay, FPS or soak.
-
-R225 TLS callback raw-backing counterexample (2026-12-02): independently reproduced RED exit 101 when a synthetic TLS callback target pointed at RVA 0x1200, inside a virtual zero-fill tail but outside file-backed .text. The data-only metadata parser now requires a file-backed callback destination; the last raw-backed byte remains accepted without execution. Reconciled on R222/R223 main 563118d2: Windows Rust 65/65 PASS, 2 R222 native fixture tests IGNORED in the default test command, strict Clippy/Rustfmt/build PASS. The separate R222 native MSVC DLL/Win32 loader differential was rerun against this source: 2/2 explicitly enabled fixture tests PASS, callback-order mutant rejected, raw scratch cleaned, exit 0. PR #20 exact-head GitHub Actions run 46766363743 and post-merge main run 46767182745 both completed SUCCESS for publication-policy and windows-native. Integrated main SHA-256 c5382e110f70302dac5deac566113eb6f13943c9e1f4be42c4af1f65fb15108c; exact production source/test Git blob parity verified. No independent human review approval is asserted. No title execution, GPU parity, FPS or soak. See [R225 evidence](docs/R225-TLS-CALLBACK-RAW-BOUNDARY.md).
-
-R223 import/TLS metadata correctness (2026-12-02): two reproducible fail-open defects in the existing R221 data-only parser. Nonzero TimeDateStamp/ForwarderChain could masquerade as unbound import metadata, and zero-length TLS templates could point outside the mapped image. Both were accepted before the fix (Rust negative-test exit 101), then rejected after the fix. The preexisting aggregate-import-budget negative fixture was corrected to remain an unbound input. Owner-local 21/21 focused, 63/63 full Rust tests, strict Clippy and Rustfmt PASS. Exact-source PR #16 Actions run 46762856356 and post-merge main run 46763239216 both completed SUCCESS for publication-policy and windows-native at main commit 40b9ebfe76c4296d4802fb0090c6f021b5cea3b32e7baeb8c282fb58b95f8dd6. PR source and squash-merged main Git SHA-256 trees match 2d65b8db62b95edda359433beccc3a9406b2d3cb2f548bec1d57370fc1f78c9b. No independent human review approval is asserted. The redundant R222 standalone parser was NOT integrated. No game execution, GPU, FPS or soak evidence. See [R223 proof](docs/R223-IMPORT-METADATA-CORRECTIONS.md).
-
-R222 actual Windows synthetic DLL loader differential (2026-12-02, INVESTIGATION): owner-local MSVC x64 native DLL+host successfully exercised LoadLibraryExW, named GetProcAddress, static TLS callback before DllMain and independent per-thread static TLS. The same DLL file bytes passed the NEPTUNE R221 bounded PE32+ import/TLS metadata inspection. Two explicitly enabled native-fixture Rust tests passed, plus missing DLL/export negatives and one callback-order mutant caught with exit 2. Normal Rust test success alone does NOT cover R222. PR #18 exact-head CI run 46765147222 and post-merge main CI run 46765638816 both completed SUCCESS on 563118d23d630551930ac3d1a29a2a7a588e7dd87445011dc975e59c767ff1e9. Raw PR Windows log confirms the R222 native fixture step, 2/2 explicit Rust fixture tests and all required negative markers. No independent human review approval was observed. No game code, GPU, FPS or soak verified. See [R222 evidence](docs/R222-NATIVE-LOADER-DIFFERENTIAL.md).
-
-R221 synthetic PE import/TLS directory validation (2026-12-02): original bounded Rust PE32+ parser validates synthetic import descriptors, DLL and symbol names, 64-bit lookup/IAT thunks, ordinal/name imports, TLS template VA ranges, index slot and callback metadata after DIR64 rebasing. No DLL is loaded and no TLS callback is called. Owner Windows native baseline 42 tests PASS; R221 focused 19 PASS and combined 61 PASS with strict Clippy, Rustfmt, build, source-policy and Git hash-oracle regression. Initial negative fixture and PowerShell smoke harness errors were diagnosed and corrected without weakening the checks. Exact-head PR #13 CI run 46761064101 and post-merge main CI run 46761395501 completed SUCCESS for both publication-policy and windows-native at d38d0f85c4cdf4972c39e1309c5201274ca96f3dd4baf98fda9fecc51541525f; no independent human PR approval was observed. No actual game execution, graphics, FPS or soak evidence. See [R221 evidence](docs/R221-PE-IMPORT-TLS.md).
-
-R220 synthetic image mapping investigation (2026-12-02): a new, independently written data-only PE32+ mapper copies aligned section bytes, zero-fills virtual tails and applies validated x64 DIR64 base relocations in a bounded Rust Vec (maximum input/image size 16 MiB). Native Windows owner-local tests 21/21 PASS, strict Clippy PASS after fixing four alignment-lint defects. The implementation does NOT allocate executable memory, resolve imports, run TLS, dispatch exceptions or call an entry point. Source-bound PR #10 CI run 46757809081 and post-merge main CI run 46758122028 both completed SUCCESS for publication-policy and windows-native at main commit 28da79aeb96a4f607a185c3c5f52857140afae9ff3eec664cedd534c07fb3919. Rust tests 42/42 PASS. Zero independent human PR review approvals were observed. Game execution, GPU, FPS, soak and production are not proven. See [R220 evidence](docs/R220-PE-IMAGE-MAP.md).
-
-
-R219 Windows synthetic Git cleanup verified (2026-12-02): main Actions run 46752946963 exposed an intermittent `Remove-Item: The directory is not empty` after R217 hash assertions passed. Exact source PR #9 merged non-force with combined R218 bounded PE source and R219 fault-injection controls; PR run 46755258857 and post-merge main run 46755593375 both finished SUCCESS on SHA-256 commit ecaca82e3291c26a4af74fedbc8525348ca7d0774afd80eed7bf0ecd89a064ca. Eight bounded scratch-only deletion attempts, recovery, exhaustion and scope negatives remain enforced. This is test cleanup reliability, NOT a title runtime, GPU execution or gameplay receipt. See docs/R219-WINDOWS-SCRATCH-CLEANUP.md.
-
-R217 dual Git blob mapping VERIFIED on main (2026-12-02): PR #6 retained three scoped commits through non-force fast-forward to 28dd5e8891f1b70f8e1e32d211a896e2b1826eae1660270c16b0929054915871. Exact-head GitHub PR run 46751616984 and main push run 46751954081 both completed SUCCESS for the provenance and native Windows jobs. Six synthetic fixtures, twelve canonical SHA-1/SHA-256 Git blob readbacks and five negative controls passed. This is blob-content provenance tooling, not runtime migration or gameplay.
-
-R218 private migration inventory (2026-12-02): read-only committed Git-tree comparison found 239 legacy entries, 237 bounded blobs with independently rehashed Git IDs, two >16 MiB entries NOT VERIFIED, and 19 verified new-repo entries. Seven paths appear in both; only one has identical canonical blob bytes. An inherited historical BCPack object remains reachable in the old Git history. Source redistribution rights and 1:1 migration remain BLOCKED. File-level manifests are stored owner-local and NOT published.
-
-R218 merged main evidence (2026-12-02): independent bounded PE file inspection uses `Read + Seek` with a 1 MiB maximum header buffer. PR #7 merged to main at `d9e95ea0b44ee85883dfe262d852a17950a901be92619cffdf31c76b55b0c956` after source-bound PR CI `46753399716` and post-merge main CI `46753624755` both completed SUCCESS for `publication-policy` and `windows-native`. Tests: 21/21 Rust tests including sparse/actual Windows 128 MiB synthetic files, malformed header mutations and injected I/O/seek failures; strict Clippy and native EXE smoke PASS. Owner-local read-only inspection of a private installed >64 MiB executable returned exit 0; title code was NOT executed, no FPS or gameplay receipt exists. OS high-water memory measurement remains NOT TESTED. No private input, raw logs or inherited runtime history was published. See [R218 evidence](docs/R218-BOUNDED-PE.md).
-
-R216 merged main evidence (2026-12-02): PR #3 integrated the independently authored `neptune-pe` Windows x86-64 PE32+ inspector at main commit `f24706c1743b8fd6a4952854b67be74effa1aa0ba037fa387ca22127ca44a235` using the allowed squash merge method. Exact PR Windows Actions run `46740117991` and main push run `46740456764` both completed SUCCESS for two required jobs: R211 `publication-policy` and `windows-native`. Verified scope: source SHA/Windows Rust 1.100.0 identity, Rustfmt, Clippy, 13 parser/CLI/bounded-stream tests, native build, positive executable self-inspection and negative malformed-file rejection. Initial PR run `46739490864` FAILED on a stale PowerShell negative exit; the final smoke step fix is verified in both successful runs. Historical runtime source, Xbox ABI loader, shader/GPU translation, gameplay/FPS, and long-title soak remain BLOCKED or NOT TESTED; no historical Git objects or game assets were imported.
-
-R211 integration evidence (2026-12-02): four original bootstrap commits were fast-forwarded into main at 0378fb5bdd76a0babde1e3f59e154f261692aab6f7dcdbf4780b582d75200f29. Windows GitHub Actions PR run 46737631214 and main push run 46737810824 both completed SUCCESS for that exact source. Their scope is publication-path inspection, SHA-bound checkout and synthetic fail-closed negative controls ONLY. A separate owner-local synthetic test proved that an offending BCPack path remains rejected even after a later commit removes it from the current tree. Native Rust build, GPU execution, gameplay, FPS and long soak remain NOT TESTED in this repository. Source migration and release remain BLOCKED. See docs/ENGINEERING-TIMELINE.md and docs/SOURCE-PROVENANCE-GATE.md.
-
-NEPTUNE targets a native x86-64 Windows execution path, with explicit ABI, loader, thread, TLS and exception boundaries. GPU work targets D3D12 command translation, shader semantics, GPU memory residency and safe fence/resource lifetimes. Matching CPU instruction sets does not establish platform compatibility.
-
-## Repository state
-
-This repository is the new project destination. Before R216, its initial commits contained only the existing GPLv3 license, independent project documentation and a publication-policy CI gate. R216 adds only newly authored PE32+ parsing and CLI code, not the historical runtime. The prior runtime implementation, binaries, private title files, generated shaders, logs and old Git history have NOT been imported. The previous repository is unavailable via the currently authenticated GitHub API. A 404 does not determine the reason.
-
-The local investigation R210 checkpoint is e21f7f905f3c12260a721911b5e60c85f4969986. It previously passed a bounded Windows native CLI witness on a protected R50 executable, with SHA-bound negative controls. That result applies only to the old local source/executable, not to a binary built from this repository.
-
-## CI semantics
-
-The R216 workflow retains the R211 tracked-text and reachable-history publication gate as its first required job, then runs a separate source-bound native Windows Rust build, tests and executable smoke gate. R218's additional bounded-reader and 128 MiB native CLI tests passed on the exact PR branch and subsequent main SHA in runs 46753399716 and 46753624755. A green run would cover only those checks, not GPU correctness, gameplay, FPS or title soak. The historical R211-only green runs remain publication-policy evidence only.
-
-The policy deliberately fails if Cargo.toml appears without a complete, required native Windows build/test job. Three deliberate gate-removal mutations must be rejected by its self-test. This prevents an imported runtime from receiving a misleading green bootstrap-only CI check. See tests/source-policy.ps1.
-
-## Provenance
-
-The former Git history includes an inherited BCPack binary whose redistribution rights are unresolved. Removing it from a recent tree does not remove it from history. See docs/SOURCE-PROVENANCE-GATE.md before proposing any source migration. Keep license notices and attribution. Do not commit game executable/data, proprietary assets, keys, DXIL captures or other game-derived artifacts.
-
-## Work order
-
-Stability first. Verify legal source lineage and clean migration, then real Windows native CI and deterministic synthetic CPU/GPU fixtures, then owner-authorized title execution and reproducible frames. Performance measurements follow correctness. No FPS or completion ETA is claimed.
-
-Read docs/ENGINEERING-TIMELINE.md for the evidence-gated milestones. This README is a status boundary, not proof of an implemented runtime.
+native execution. native graphics. no full-system emulation.
+
+NEPTUNE is an experimental x86-64 Windows compatibility and graphics runtime
+derived from VIctory. the objective is a native PC execution path for Xbox
+Series software, with the smallest platform translation layer that actually
+works. the title's CPU code runs on the host processor; its console services,
+GPU commands and shader programs require translation.
+
+**development workspace, not a playable release.**
+
+**Public-main evidence boundary (2026-12-02):** the R39/R41 legacy
+VIctory-derived results below are historical workspace reports and do not
+prove that the current public `neptune-pe` source boots a title or renders
+gameplay. The current R256 first API-set import prototype is classified as
+metadata only; it is not a verified guest service binding. NEPTUNE main
+title entry and gameplay remain BLOCKED / NOT TESTED. Completion date UNKNOWN.
+
+**R257 external reference observation:** the owner ran a separate GPL
+ReVIctory binary with `--execute`. One session terminated with Windows
+`0xC0000409`; a later 20-sample read-only overlay/host-process probe
+reported p50 95.3 ms, p99 131.9 ms and 1,626–3,064 draws/frame.
+These are sampled HUD readings, not verified gameplay, long soak, or
+NEPTUNE main execution. No ReVIctory source, BCPack tables, shader/cache
+data or game assets were imported into this repository.
+[R257 evidence](docs/R257-EXTERNAL-VICTORY-TELEMETRY.md).
+
+## machine path
+
+The native CPU and shader translation paths converge at the host graphics API.
+
+```mermaid
+flowchart TD
+    PE["PE32+ title image"] --> CPU["Native x86-64 execution"]
+    CPU --> ABI["Platform ABI and runtime services"]
+    ABI --> CMD["D3D12.X command translation"]
+    ISA["Console GPU shader ISA"] --> IR["IR and control-flow recovery"]
+    IR --> DXIL["DXIL generation"]
+    CMD --> HOST["Host D3D12 and driver"]
+    DXIL --> HOST
+    HOST --> GPU["Physical GPU"]
+```
+
+this is not a source-level port of the original game. it is a compatibility
+runtime with native CPU execution and shader recompilation. not every console
+API or GPU behavior is implemented. CPU-native execution is not proof of
+correct rendering, security, or gameplay.
+
+## current evidence
+
+checkpoint: R41B, 2026-11-28. Executable evidence uses the R39F source baseline; R40A compares build profiles without changing release defaults. Windows 11 x64, Intel Core i5-12400F,
+NVIDIA GeForce RTX 4060 8 GB. Rust 1.100.0.
+
+| boundary | evidence |
+| --- | --- |
+| workspace regression | 686 passed, 0 failed, 40 ignored (exit 0) |
+| source asset-policy check | 228 files passed in integrated regression |
+| physical D3D12 two-flight publication | fence ordering verified on the test GPU |
+| command-list retirement | fresh physical fixtures checked readback and completion |
+| experimental AVX2 detiling | 24 held-out shapes matched scalar bytes; not default |
+| CLI native entry point | two raw PE32+ fixtures returned distinct expected x86-64 results; two malformed/no-entry cases rejected |
+| CLI console graphics ABI | strict IAT binding, valid memory-range witness and null E_INVALIDARG verified |
+| Thin LTO | mixed CPU measurements; 520 passed, 0 failed, 40 ignored across formats, shader and GPU suites |
+| actual title startup | user-reported R41A run reached menu, intro and credits; world rendering incorrect |
+| real-game FPS / frame time | user-supplied R41A logs: menu near 30 FPS, lowest report 0.2 FPS, highest reported window mean 5731.8 ms; not a controlled A/B |
+| long-session stability / VRAM peaks | not established |
+
+R39C's synthetic AVX2 test measured up to 1.80x on a held-out CPU detiling
+workload. some shapes regressed. this is not game FPS. the experimental
+path stays disabled unless `VICTORY_DETILE_AVX2=1` is explicitly set.
+unsupported CPU features and other layouts use the scalar path.
+
+R38D's four-list admission bound is integrated. the bound is a count of
+lists, not an exact memory limit. R39E fixes duplicate event ticks under concurrent waits. the
+RED test observed four successful waits sharing tick 1; the corrected
+implementation delivered four distinct ticks. eight further concurrent
+rounds passed, together with seven GPU/worker fixture executions.
+R39F adds process-lifetime heap worker stop, wake and join ownership.
+The concurrent shutdown RED fixture falsely reported a live worker joined;
+GREEN returns false for the second caller until the worker is joined.
+Eight targeted executions passed on the integrated candidate, including
+five physical GPU fixtures. Shutdown does not cover forced process
+termination, and the wait budget does not bound arbitrary destructors.
+Worker starvation and full title-level lifecycle are still open.
+These are scoped tests, not an end-to-end gameplay or FPS result.
+
+### native entry witnesses
+
+R41A ran two hand-built PE32+ programs via the optimized runtime's actual
+CLI and native entry point. The only code difference was one immediate byte.
+The returned values were 23317927 and 23317926, respectively. A bind-only
+run did not execute the entry point; a missing entry point and an invalid PE
+signature were rejected.
+
+R41B ran hand-built PE32+ import fixtures in strict mode, calling the
+console graphics virtual-memory interface through the IAT. A valid
+configuration returned a nonzero ordered address range; a null argument
+returned HRESULT 0x80070057. This establishes the tested ABI path, not
+GPU queue creation, rendering, or gameplay.
+
+R40A Thin LTO showed mixed CPU microbenchmark results and zero readback
+mismatches across 22 physical GPU copy fixtures. It remains experimental.
+PGO has not been tested. No FPS comparison or playable release is claimed.
+
+### local R42C experiment (not published source)
+
+a user-run R41A session exposed long waits for title memory remapping,
+dropped draws and incomplete world rendering. no gameplay pass is claimed.
+
+R42C locally tests contiguous physical alias mapping in one host view
+instead of one view per 64 KiB page. it is opt-in only. the controlled
+Windows fixture with 32 pages and 128 remaps per sample measured a median
+30.720 ms for the original path and 9.163 ms for the grouped path,
+nine paired wins out of nine. the workspace regression was 687 passed,
+0 failed and 41 ignored; an independent physical GPU copy fixture
+returned 1 MiB with zero mismatches. these results are not game FPS.
+
+the R42C implementation and executable are local candidate artifacts,
+not part of the public branch. no new derivative code is published while
+inherited source licensing remains unresolved.
+
+### local R43 diagnostics checkpoint (not published source)
+
+the legacy user directory contained 794 files but no persistent gameplay
+trace. the existing tracing subscriber sent events only to stderr.
+R43 adds a bounded per-process diagnostic log alongside stderr, with UTC
+and monotonic timestamps, session and process identity, Rust thread IDs,
+severity and subsystem. the default log directory is
+`%LOCALAPPDATA%\NEPTUNE\logs`; `NEPTUNE_LOG_DIR` overrides it.
+`NEPTUNE_LOG` takes precedence over the legacy `VICTORY_LOG`.
+cache and persistent title data stay in their existing locations.
+
+local verification: 689 workspace tests passed, 0 failed, 41 ignored.
+a physical D3D12 copy fixture read back 1 MiB with zero mismatches.
+a bind-only PE fixture produced four persistent tracing records.
+the old user directory's 794 file hashes remained unchanged.
+
+the log sink is synchronous, with a 64 MiB per-session limit and a
+loss warning. stdout is not captured by this sink. the normal-return
+footer does not establish successful title shutdown. gameplay logging
+overhead, complete frame correlation, world rendering, pipeline
+correctness and controlled gameplay FPS are still unverified.
+
+the R43 implementation remains local. no new derivative code or
+executable is published under the unresolved CC0-only licensing claim.
+
+### local R44 pipeline boundary verification (not published source)
+
+the stream parser previously accepted a zero-length description and did
+not check the full size of known subobjects before reading their payload.
+R44 locally validates the known prefix before decoding it. malformed
+known extents return E_INVALIDARG. unknown subobject compatibility
+behavior remains unchanged and is explicitly logged.
+
+the focused regression covers 440 truncated lengths across four
+subobject kinds and seven incomplete trailing headers, plus existing
+valid-stream tests. GPU crate regression: 254 passed, 0 failed, 28 ignored.
+a separate physical D3D12 fixture copied 1 MiB with zero mismatches.
+these tests do not establish title pipeline creation or rendering parity.
+
+the NVIDIA fork is a separate reference, not the NEPTUNE runtime.
+frame generation throughput must not be reported as native FPS.
+no new derivative source or executable has been published.
+
+### local R45 diagnostic accounting (not published source)
+
+the previous collector drained approximately every second but printed only
+on a five-second reporting interval. R45 retains observations until the
+report, bounds retained reason keys to 128 and each key to 512 bytes, and
+counts overflow and reasons omitted from the top 40 separately. unknown
+causes remain unknown. diagnostic observations are not unique draw counts.
+
+local release workspace: 691 passed, 0 failed, 41 ignored. separate
+physical RTX 4060 D3D12 copy fixture: 1 MiB, zero mismatches.
+diagnostic pipeline tests: 6 passed. full diagnostic regression failed
+with STATUS_ACCESS_VIOLATION in the profiler stack-walk test. isolated
+R44 and R45 repetitions of that test passed 60,000 walks each; the
+failure remains unresolved and is not attributed to the new collector.
+
+no gameplay A/B, world-rendering parity or full CC0-only relicensing
+claim. no new derivative source or executable distributed.
+
+### local R46 native x64 unwind bounds (not published source)
+
+a deterministic fixture exposed a saved-RBX read outside a 512-byte stack
+copy: the previous guard accepted offset 512, width 8. R46 checks near
+and far GPR/XMM save offsets, multi-slot operand lengths, and conservative
+stack bounds before the OS unwinder. Eight focused cases passed.
+
+local Windows release regression: 691 passed, 0 failed, 41 ignored.
+GPU diagnostics regression: 276 passed, 0 failed, 27 ignored. Separate
+profiler stress: 60,000 walks, 291,307 frames. Physical RTX 4060 copy
+fixture: 1 MiB, zero mismatches. The earlier access violation is not
+conclusively attributed to this defect; full stack-walk safety and
+gameplay remain unverified. No performance improvement is claimed.
+
+### local R47–R48 forensic logging (not published source)
+
+R47 adds the Windows process and native thread IDs to timed records.
+R48 seals the persistent sink under its existing mutex before writing the
+terminal session marker. A live writer after close no longer appends
+bytes to the file; late writes are counted and reported on stderr.
+The footer describes pre-close losses, not subsequent stderr events.
+
+local Windows release regression: 693 passed, 0 failed, 41 ignored.
+GPU diagnostics regression: 276 passed, 0 failed, 27 ignored.
+Separate RTX 4060 copy/readback fixture: 1 MiB, zero mismatches.
+Both local executable builds passed. No new dependency or logging worker.
+Historical session provenance, actual gameplay, world rendering and
+performance remain unverified. The source licensing boundary is unchanged.
+
+### local R49 pipeline variant selection (not published source)
+
+The 64-entry target-format variant chain previously returned the original
+pipeline on exhaustion, despite the incompatible requested format.
+A synthetic selection regression reproduces this at the 65th distinct
+format. R49 rejects that selection explicitly, records the pipeline key
+and formats in a bounded warning, and counts the diagnostic observation.
+Existing variants remain selectable. This does not expand variant capacity
+or establish that any title reached the limit.
+
+local Windows release regression: 694 passed, 0 failed, 41 ignored.
+GPU diagnostics regression: 277 passed, 0 failed, 27 ignored.
+RTX 4060 copy/readback fixture: 1 MiB, zero mismatches.
+The existing depth-bounds PSO cache and render/readback test passed in
+a separate run without a skip message. Both local executable builds passed.
+No claim of gameplay, world rendering, or performance improvement.
+Source licensing and publication boundary unchanged.
+
+### local R50 bounded pipeline admission (not published source)
+
+The early-to-requested promotion now transfers its queue reference instead
+of retaining a second copy. Pending queue entries are capped at 4096.
+Speculative early work is deferred at capacity; new demand work is claimed
+for inline compilation outside the queue lock, rather than discarded due
+to admission pressure. The first and power-of-two overflow counts are
+logged. This bounds pending entries, not active compiles or memory bytes.
+Inline compilation can increase title-thread latency; no FPS gain claimed.
+
+Native Windows release regression: 697 passed, 0 failed, 41 ignored.
+GPU diagnostics regression: 280 passed, 0 failed, 27 ignored.
+Eight-thread promotion stress: 4096 distinct entries, each claimed once.
+Physical RTX 4060 copy/readback: 1 MiB, zero byte mismatches.
+Both local executable builds passed. Actual saturation through the title,
+worker shutdown, world rendering and gameplay remain unverified.
+Source licensing and publication boundary unchanged.
+
+### local R51/R52 diagnostic investigation (not a release)
+
+R51 native worker lifecycle fixtures observed six pipeline worker threads
+before final save and zero after it. The full diagnostics regression still
+aborted with access violation 0xc0000005. R50 remains the accepted local
+checkpoint.
+
+R52 reproduced a guard defect using the installed Windows RPC runtime's
+chained x64 unwind metadata. A program counter on the second byte of a
+multi-byte POP instruction is interpreted as POP RSP; the existing guard
+accepted that partial epilogue at the end of a runtime-function range.
+A conservative isolated candidate refused it. The same candidate also
+refused a valid instruction boundary whose epilogue crosses that range.
+Six standalone guard tests and one native metadata-lookup fixture passed.
+No unsafe OS unwind was attempted by those fixtures. Full integration,
+diagnostics regression, profile coverage and crash elimination are not
+verified. No new gameplay or FPS result.
+
+## tree
+
+| path | purpose |
+| --- | --- |
+| `apps/victory` | native command line executable |
+| `crates/victory-loader` | PE mapping, binding, execution |
+| `crates/victory-hle` | console ABI and platform services |
+| `crates/victory-gpu` | D3D12 objects, submission, memory, fences |
+| `crates/victory-shader` | GPU instruction decoding, IR, DXIL generation |
+| `crates/victory-formats` | texture layouts, detiling, codecs |
+| `crates/victory-pipeline` | conversion and content-addressed cache |
+| `crates/victory-pe` | executable and import-library inspection |
+| `crates/victory-core` | configuration, logging, asset guards |
+| `crates/victory-game` | title-specific interoperability |
+| `xtask` | repository asset checks |
+
+internal crate names, binary name and environment variables retain the
+VIctory names for compatibility. no cosmetic rename of the ABI.
+
+## build and verify
+
+Windows x64. Rust toolchain pinned in [rust-toolchain.toml](rust-toolchain.toml).
+D3D12 GPU with shader model 6.6; mesh shaders required for the world path.
+hardware support is not a compatibility guarantee.
+
+```powershell
+cargo xtask install-hooks
+cargo test --locked --release --workspace -- --test-threads=1
+cargo build --locked --release -p victory
+target\release\victory.exe --version
+target\release\victory.exe --help
+cargo xtask policy
+```
+
+add `--offline` to Cargo build and test commands when all dependencies are
+already cached. ordinary synthetic tests do not require game files. ignored
+tests are not passes; run the appropriate physical fixture separately.
+
+For architecture and configuration see [architecture](docs/architecture.md)
+and [example configuration](victory.example.toml).
+Keep title files, cache and data outside the repository. the runtime is not
+a security sandbox. do not execute untrusted images or use irreplaceable
+original data as writable test input. use only files you are entitled to use.
+
+## engineering rules
+
+- fence completion before reclamation or descriptor publication
+- bounded queues and explicit resource ownership
+- actual native execution before a runtime claim
+- scalar parity before ISA specialization; measure setup cost too
+- no claimed speedup without paired measurements and raw samples
+- preserve the known-good artifact and the rollback path
+- no release label until rendering, gameplay, frame pacing and stability
+  have been tested on hardware
+
+R36 descriptor lifetime; R37 completion and retirement; R38 asynchronous
+preparation; R39 SIMD; R40 build optimization; R41 integrated runtime.
+A roadmap entry is not a completed feature.
+
+## origin and license
+
+NEPTUNE builds on [VIctory](https://github.com/Marvisak/VIctory) by Marvisak
+and contributors, and the prior VIctory fork work. It is independent of
+the original game's developers and publisher.
+
+Preserved attribution from the inherited README:
+
+- [VIctory](https://github.com/Marvisak/VIctory): loader, platform services,
+  D3D12 backend, shader recompiler; GPL-3.0-or-later.
+- [XCL](https://github.com/ivall/xcl): reference implementation, GPL-2.0-only;
+  the inherited README describes its inspired fixes as written anew.
+- myokex, [victory-amd](https://github.com/myokex/victory-amd) commit
+  `c6dc4d8`, with contributions by Spexivus, joroyt and tightfall:
+  memory-view guards; Joshua Odom, commit `10ea38e`: read-beside fix.
+- inherited fork changes were developed with Claude Code, as recorded by
+  the original author.
+
+The [inherited README at R39C](https://github.com/redcubessockers/NEPTUNE/blob/7ed56c1f27d7f2237c2cc37f7ac810d574278a1c/README.md)
+preserves the full credits, historical measurements and upstream notes.
+Those measurements are not NEPTUNE results.
+
+The repository's [LICENSE](LICENSE) is the GNU GPL version 3 text, and
+Cargo metadata identifies `GPL-3.0-or-later`. Inherited VIctory code retains
+its original licensing and required attribution. No CC0 relicensing of inherited
+code is asserted. Third-party components retain their own licenses.
+
+BCPack format tables are **not licensed by this repository's GPLv3 notice**.
+R84 removes the previously embedded table data from the current source tree
+and makes table loading opt-in via the locally supplied
+`VICTORY_BCPACK_TABLES_PATH`. BCPack decoding fails closed if tables are absent.
+[Asset policy](docs/asset-policy.md) explains this boundary. Prior Git commits
+may retain the table file; source-tree cleanup is **not** history clearance.
+Public source-history redistribution and release remain BLOCKED pending
+provenance review and any needed authorized history remediation.
+
+This repository is intended for original runtime source and synthetic tests,
+not game files or derived game assets. Asset-policy PASS is not a rights grant.
+
+No game downloads or executable game distributions are provided here.
