@@ -84,6 +84,14 @@ jobs:
         run: cargo clippy --workspace --all-targets --locked -- -D warnings
       - name: Native Rust regression tests
         run: cargo test --workspace --locked -- --test-threads=1
+      # CI has no owner GPU trace. Reject malformed and untrusted input
+      # without submitting GPU work or loading title code.
+      - name: R297 GPU trace replay negative contract
+        shell: pwsh
+        run: |
+          pwsh -NoProfile -NonInteractive -File ./tests/r297-gpu-replay-selftest.ps1 -RepoRoot $env:GITHUB_WORKSPACE
+          if ($LASTEXITCODE -ne 0) { throw 'R297_GPU_REPLAY_NEGATIVE_FAILED' }
+          Write-Output 'R297_GPU_REPLAY_CI_PASS'
       - name: Cross-format Git blob SHA-1 and SHA-256
         shell: pwsh
         run: |

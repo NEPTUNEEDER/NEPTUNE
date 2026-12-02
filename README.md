@@ -24,6 +24,20 @@ the existing pwsh 7 regression. Final-head CI and post-fix owner replay
 are not yet asserted here. No title shader, GPU gameplay or boot claim.
 [Reproduction, evidence and rollback](docs/R298-PS51-DXIL-NEGATIVE-CAPTURE.md).
 
+**R297-GPU owner physical D3D12 event-ledger replay (2026-12-03, EXPERIMENTAL):**
+On owner Windows x86-64 / RTX 4060 (10de:2882), the original
+R240 native D3D12 fixture completed four real GPU copies, four
+fences and 16,384 bytes of exact readback. The owner-private 4,958-byte
+event trace (SHA-256 F5735A6CCF00EA0DD8CC7D51F09940394BB9D716D4DAF2DC922E680FEA9DC4F5)
+was replayed by the existing R256/R235 Rust verifier: one owner test
+passed, no outstanding reservations, 196,608-byte planned high-water.
+A separate fail-closed replay-only PowerShell tool pins source and
+trace hashes; synthetic CI negative controls verify six rejection
+paths without running the GPU. No Victory code was imported, and no
+title, rendering, FPS, shader translation or gameplay was executed.
+[Full evidence, commands and rollback](docs/R297-GPU-LEDGER-REPLAY.md).
+
+
 **R297 owner admission runner integrity (2026-12-03, INTEGRATION):**
 An exact-main Windows x64 native build ran five owner-local metadata probes.
 Observed 68 import modules / 587 symbols / 5 reviewed / 582 unresolved,
