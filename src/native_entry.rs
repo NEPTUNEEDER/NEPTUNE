@@ -59,6 +59,16 @@ unsafe extern "system" {
         base: *mut u64,
         history: *mut c_void,
     ) -> *mut RuntimeFunction;
+    fn RtlVirtualUnwind(
+        handler_type: u32,
+        image_base: u64,
+        control_pc: u64,
+        function_entry: *mut RuntimeFunction,
+        context_record: *mut c_void,
+        handler_data: *mut *mut c_void,
+        establisher_frame: *mut u64,
+        context_pointers: *mut c_void,
+    ) -> *mut c_void;
 }
 
 #[repr(C)]
@@ -271,6 +281,76 @@ const IMPORT_CALL_CODE: [u8; 21] = [
 // DWORD-aligned in the second private data page (RVA 0x1100).
 const IMPORT_CALL_UNWIND: [u8; 8] = [1, 14, 1, 0, 14, 0x42, 0, 0];
 
+// Win64 SDK CONTEXT layout: 16-byte aligned, 0x4d0 bytes.
+// RSP=0x98 and RIP=0xf8, ContextFlags=0x30. Restricted to Windows AMD64.
+// Only an isolated, synthetic stack is unwound; it never resumes execution.
+#[repr(C, align(16))]
+struct R250Context([u8; 0x4d0]);
+#[repr(C, align(16))]
+struct R250Stack([u64; 16]);
+
+fn r250_verify_virtual_unwind(
+    code: *mut u8,
+    table: *mut RuntimeFunction,
+    pc_offset: u64,
+    after_stack_allocation: bool,
+) -> io::Result<()> {
+    let mut stack = R250Stack([0; 16]);
+    // Distinct canonical, non-executable sentinels catch the first wrong slot.
+    stack.0[0] = 0x0000_1234_5678_0001;
+    stack.0[4] = 0x0000_1234_5678_0004;
+    stack.0[5] = 0x0000_1234_5678_0005;
+    let rsp = stack.0.as_mut_ptr() as u64;
+    let expected_rip = if after_stack_allocation {
+        stack.0[5]
+    } else {
+        stack.0[0]
+    };
+    let expected_rsp = rsp + if after_stack_allocation { 48 } else { 8 };
+    let mut context = R250Context([0; 0x4d0]);
+    let context_bytes = context.0.as_mut_ptr();
+    // SAFETY: Win64 CONTEXT is 0x4d0 bytes, aligned to 16. The three
+    // documented x64 offsets fit. This is a detached fake context only.
+    unsafe {
+        ptr::write_unaligned(context_bytes.add(0x30).cast::<u32>(), 0x0010_0003);
+        ptr::write_unaligned(context_bytes.add(0x98).cast::<u64>(), rsp);
+        ptr::write_unaligned(
+            context_bytes.add(0xf8).cast::<u64>(),
+            code as u64 + pc_offset,
+        );
+    }
+    let mut handler_data: *mut c_void = ptr::null_mut();
+    let mut establisher_frame: u64 = 0;
+    // SAFETY: table is registered and live, code is the original fixed RX
+    // caller, and the synthetic stack contains all potential return slots.
+    // No exception is raised, no arbitrary code is resumed or dispatched.
+    let handler = unsafe {
+        RtlVirtualUnwind(
+            0,
+            code as u64,
+            code as u64 + pc_offset,
+            table,
+            context_bytes.cast(),
+            &mut handler_data,
+            &mut establisher_frame,
+            ptr::null_mut(),
+        )
+    };
+    // SAFETY: only bounded CONTEXT register slots are read after the OS call.
+    let (actual_rsp, actual_rip) = unsafe {
+        (
+            ptr::read_unaligned(context_bytes.add(0x98).cast::<u64>()),
+            ptr::read_unaligned(context_bytes.add(0xf8).cast::<u64>()),
+        )
+    };
+    if actual_rsp != expected_rsp || actual_rip != expected_rip || !handler.is_null() {
+        return Err(io::Error::other(format!(
+            "R250_VIRTUAL_UNWIND_FIRST_DIFFERENCE pc={pc_offset} expected_rsp={expected_rsp:#x} actual_rsp={actual_rsp:#x} expected_rip={expected_rip:#x} actual_rip={actual_rip:#x} handler={handler:p}"
+        )));
+    }
+    Ok(())
+}
+
 extern "system" fn original_host_sub_u32(a: u32, b: u32) -> u32 {
     a.wrapping_sub(b)
 }
@@ -341,6 +421,9 @@ pub struct SyntheticImportObservation {
     pub released: bool,
     pub unwind_registered: bool,
     pub unwind_removed: bool,
+    pub virtual_unwind_prolog: bool,
+    pub virtual_unwind_body: bool,
+    pub virtual_unwind_epilog: bool,
 }
 
 /// Execute an exact original synthetic PE32+ caller through a single host ABI
@@ -490,6 +573,26 @@ pub fn run_verified_synthetic_import_pe(
         return Err(io::Error::other("R249_UNWIND_LOOKUP_MISMATCH"));
     }
 
+    // R250: exercise the actual registered R249 metadata, not a duplicate
+    // table. All contexts use owned fake stacks; none can dispatch an exception.
+    let semantic_check = (|| {
+        r250_verify_virtual_unwind(code, table, 10, false)?; // prolog, before SUB
+        r250_verify_virtual_unwind(code, table, 14, true)?; // CALL, after SUB
+        r250_verify_virtual_unwind(code, table, 16, true)?; // ADD / RET epilog
+        Ok::<(), io::Error>(())
+    })();
+    if let Err(err) = semantic_check {
+        // SAFETY: unwind validation has finished; unregister before releasing.
+        if unsafe { RtlDeleteFunctionTable(table) } == 0 {
+            std::mem::forget(function);
+            std::mem::forget(owned);
+            return Err(io::Error::other(
+                "R250_UNWIND_FAILURE_TEARDOWN_FAILED_LEAKED",
+            ));
+        }
+        return Err(err);
+    }
+
     type GuestCaller = unsafe extern "system" fn(u32, u32) -> u32;
     // SAFETY: exact original instruction bytes have no unknown branch, write
     // only volatile RAX/R11, allocate Win64 shadow space, restore RSP and call
@@ -523,6 +626,9 @@ pub fn run_verified_synthetic_import_pe(
         released: true,
         unwind_registered,
         unwind_removed,
+        virtual_unwind_prolog: true,
+        virtual_unwind_body: true,
+        virtual_unwind_epilog: true,
     })
 }
 
