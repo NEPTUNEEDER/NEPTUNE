@@ -174,6 +174,28 @@ fn r261_accepts_transient_live_dxgi_over_budget_without_fabricating_headroom() {
 }
 
 #[test]
+fn r269_native_gpu_failure_cannot_hide_behind_complete_success_receipt() {
+    let original = sample();
+    for failure in [
+        "R240_HRESULT_FAIL stage=copy hr=0x887a0005",
+        "R240_GPU_COPY_FIRST_DIFFERENCE iteration=1 byte=0",
+        "R240_UNCERTAIN_INFLIGHT_WORK_TERMINATE",
+        "R240_CREATE_EVENT_FAIL",
+        "R240_READBACK_MUTANT_ACCEPTED",
+    ] {
+        must_fail(
+            &format!("{failure}\n{original}"),
+            "native GPU failure marker",
+        );
+        must_fail(
+            &format!("{original}\n{failure}"),
+            "native GPU failure marker",
+        );
+    }
+    println!("R269_GPU_FAULT_WITNESS_NEGATIVES_PASS cases=10");
+}
+
+#[test]
 fn input_is_bounded_and_no_gpu_data_bytes_are_logged() {
     must_fail(&"junk\n".repeat(35_000), "oversized GPU event log");
 }

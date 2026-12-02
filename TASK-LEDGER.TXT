@@ -1,6 +1,31 @@
 NEPTUNE TASK LEDGER
 ===================
 
+Revision ID: R269-GPU-FAULT-WITNESS
+Classification: EXPERIMENTAL GPU evidence integrity
+Base main: 7b7e384b3bfddaebe5b760dd152b3c154ca04ed66a1804660c3bec8973d411bf
+Original code: src/gpu_trace.rs, tests/r256_gpu_fence_trace.rs
+CI: .github/workflows/ci.yml, tests/source-policy.ps1
+RED: exit 101, false-positive GpuReceipt despite injected native failure
+GREEN: 13 passed, 0 failed, 1 owner-only ignored in focused test binary
+Negatives: 5 native error tokens x prefix/suffix = 10 rejection cases
+CI mutation controls: 6 fail-closed edits rejected
+Effect: no GPU command or title execution; pure log consistency verification
+Title boot/release BLOCKED, gameplay/FPS/long title soak NOT TESTED
+Evidence: docs/R269-GPU-FAULT-WITNESS.md
+Rollback: revert R269 integration commit, rerun hosted native CI
+
+----------------------------------------
+
+Revision ID: R268-SIX-ARG-U64-IAT
+Classification: EXPERIMENTAL native Win64 synthetic ABI
+Base main: 7b7e384b3bfddaebe5b760dd152b3c154ca04ed66a1804660c3bec8973d411bf
+Evidence: docs/R268-SIX-ARG-IAT-BRIDGE.md
+Machine-code caller: six u64 args, one original private IAT, W^X + unwind
+No guest code, title boot BLOCKED, gameplay/FPS/soak NOT TESTED
+
+----------------------------------------
+
 Revision ID: R267-EXACT-MAIN-HARDWARE-AND-TITLE-ADMISSION
 Classification: INTEGRATION evidence
 Base: 2033b24f6449b39a4c34a958ec1fafe0151739e24e7db52e000de6af2c7e3532
