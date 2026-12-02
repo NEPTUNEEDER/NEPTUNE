@@ -1,6 +1,29 @@
 NEPTUNE TASK LEDGER
 ===================
 
+Revision ID: R272-EXACT-MAIN-MANUAL-CI-IDENTITY
+Class: INTEGRATION, CI correctness only
+Baseline: fb2bf70dcf830dee12ae16d5a5b487f95ac69c41c1b24b923fa26f81a01c6312
+Team replay merge: 071e4a7; original source fix: b4128fb
+First failing hosted manual run: 46927167271, windows-native FAIL
+Root cause: ci-identity.ps1 rejected workflow_dispatch as unsupported event
+Changed: tests/ci-identity.ps1
+Accepted event bound to canonical refs/heads/main, NEPTUNEEDER/NEPTUNE
+Exact SHA, Rust version, clean checkout still required
+Owner host positive manual/push 2/2 PASS, negative branch/repository 2/2 rejected
+Synthetic dispatch ref/repo mutations: 3 rejected
+Owner raw evidence: %TEMP%\NEPTUNE-R272-IDENTITY-20261202
+Publication-policy on failing manual main run: PASS
+Windows-native on failing manual main run: FAIL
+Hosted exact-main manual rerun after fix: NOT TESTED
+No guest code, shader or graphics changed
+Title boot BLOCKED; gameplay/FPS/title soak NOT TESTED
+Rollback: revert R272 integration only and rerun native CI
+Evidence: docs/R272-MAIN-DISPATCH-IDENTITY.md
+ETA: UNKNOWN
+
+----------------------------------------
+
 Revision ID: R271-DXIL-PRECOMPILE-CACHE
 Class: EXPERIMENTAL original synthetic shader compile integration
 Baseline: 880381da32c9326d49a20967806c782538735a1f92ea2698265e085116c23a52

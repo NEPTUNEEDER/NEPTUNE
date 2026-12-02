@@ -12,6 +12,17 @@ GPU translation or gameplay.
 
 **development workspace, not a playable release.**
 
+**R272 exact-main manual CI identity (2026-12-02, INTEGRATION):**
+A real `workflow_dispatch` run on main `fb2bf70` passed publication
+policy but failed Windows native source identity with
+`R231_UNSUPPORTED_CI_EVENT`. The R272 source-only fix adds explicit
+main/ref/repository binding while preserving SHA, Rust version and
+clean-checkout checks. Owner native event probes PASS (2 positive,
+2 negative); three synthetic dispatch-identity mutations rejected.
+A hosted exact-main manual replay after merging R272 is still required.
+**Title boot BLOCKED, gameplay/FPS/title soak NOT TESTED.**
+[First divergence, raw receipts and rollback](docs/R272-MAIN-DISPATCH-IDENTITY.md).
+
 **R271 synthetic shader precompilation (2026-12-02, EXPERIMENTAL):**
 the original R259 Windows SDK DXC cs_6_0 fixture now compiles DXIL
 once into a bounded source/compiler-hash keyed TEMP cache. Repeated

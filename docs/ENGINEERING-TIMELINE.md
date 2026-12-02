@@ -3,6 +3,18 @@
 Snapshot: 2026-12-02. Destination: NEPTUNEEDER/NEPTUNE. Default branch: main.
 Calendar deadline: UNKNOWN. No gameplay ETA is supported by current evidence.
 
+R272 (2026-12-02) exact-main manual CI event identity fix:
+manual Actions run 46927167271 on fb2bf70 passed publication-policy
+but rejected workflow_dispatch with R231_UNSUPPORTED_CI_EVENT inside
+tests/ci-identity.ps1 after exact SHA/Rust checks passed. Added explicit
+workflow_dispatch handling bound to refs/heads/main and
+NEPTUNEEDER/NEPTUNE. Owner actual native PowerShell tests: manual
+positive 1, push unchanged 1, off-main negative 1, foreign-repository
+negative 1; synthetic ref/repository mutation 3 rejected. Full local
+regression and new exact-head CI still required prior to main merge.
+[R272 commands and evidence](R272-MAIN-DISPATCH-IDENTITY.md).
+Game title boot BLOCKED, gameplay/FPS/soak NOT TESTED, ETA UNKNOWN.
+
 R271 (2026-12-02) exact-main hosted CI replay: after R269 squash
 merge afbc0dbe, no automated push workflow run was observed for that
 SHA. Exact PR-head CI and fresh owner Windows main tests passed, but
