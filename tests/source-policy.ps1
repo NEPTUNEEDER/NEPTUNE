@@ -462,16 +462,16 @@ function Assert-NativeCi([string]$Workflow) {
                 throw 'R268_NATIVE_CI_NOT_FAIL_CLOSED'
             }
             $condition = $guards[0].Clauses[0].Item1.Extent.Text
+            # Exact harness lines, not wildcard substrings: cases=100 must
+            # never satisfy a cases=10 witness on a green cargo invocation.
             foreach ($requiredMarker in @(
-                '$LASTEXITCODE',
-                '$sixArgs',
-                '-notlike',
-                'R268_SIX_ARG_IAT_NATIVE_PASS cases=10',
-                'R268_SIX_ARG_MUTANTS_REJECTED cases=12',
-                'R268_SIX_ARG_LIFETIME_PASS iterations=32'
+                '$LASTEXITCODE -ne 0',
+                '($sixArgs -cnotcontains ''test r268_six_win64_arguments_survive_indirect_iat_call ... R268_SIX_ARG_IAT_NATIVE_PASS cases=10'')',
+                '($sixArgs -cnotcontains ''test r268_nonallowlisted_machine_and_import_mutations_are_rejected ... R268_SIX_ARG_MUTANTS_REJECTED cases=12'')',
+                '($sixArgs -cnotcontains ''test r268_repeat_native_wx_iat_and_unwind_lifetimes ... R268_SIX_ARG_LIFETIME_PASS iterations=32'')'
             )) {
                 if (-not $condition.Contains($requiredMarker)) {
-                    throw ('R268_NATIVE_CI_REQUIRED_MARKER_MISSING ' + $requiredMarker)
+                    throw ('R269_NATIVE_CI_EXACT_WITNESS_MISSING ' + $requiredMarker)
                 }
             }
             if ($step.Value -cnotmatch "(?m)^          Write-Output 'R268_SIX_ARG_CI_PASS cases=3'$") {
@@ -1008,7 +1008,7 @@ if ($SelfTest) {
         '        run: |'
         '          $ErrorActionPreference = ''Stop'''
         '          $sixArgs = @(& cargo.exe test --locked --offline --test six_arg_import -- --nocapture --test-threads=1)'
-        '          if ($LASTEXITCODE -ne 0 -or (($sixArgs -join [Environment]::NewLine) -notlike ''*R268_SIX_ARG_IAT_NATIVE_PASS cases=10*'') -or (($sixArgs -join [Environment]::NewLine) -notlike ''*R268_SIX_ARG_MUTANTS_REJECTED cases=12*'') -or (($sixArgs -join [Environment]::NewLine) -notlike ''*R268_SIX_ARG_LIFETIME_PASS iterations=32*'')) {'
+        '          if ($LASTEXITCODE -ne 0 -or ($sixArgs -cnotcontains ''test r268_six_win64_arguments_survive_indirect_iat_call ... R268_SIX_ARG_IAT_NATIVE_PASS cases=10'') -or ($sixArgs -cnotcontains ''test r268_nonallowlisted_machine_and_import_mutations_are_rejected ... R268_SIX_ARG_MUTANTS_REJECTED cases=12'') -or ($sixArgs -cnotcontains ''test r268_repeat_native_wx_iat_and_unwind_lifetimes ... R268_SIX_ARG_LIFETIME_PASS iterations=32'')) {'
         '            throw ''R268_SIX_ARG_NATIVE_CI_FAILED'''
         '          }'
         '          $sixArgs | ForEach-Object { Write-Output $_ }'
@@ -1602,6 +1602,22 @@ if ($SelfTest) {
     try { Assert-NativeCi $disabledR268 } catch { $caught = $true }
     if (-not $caught) { throw 'R268_NATIVE_CI_DISABLED_ACCEPTED' }
     Write-Output 'R268_NATIVE_CI_NEGATIVES_PASS cases=8'
+    # R269: a green test must not pass from a broader wildcard or
+    # from a different count sharing the original numeric prefix.
+    $exactR268Witness = '($sixArgs -cnotcontains ''test r268_six_win64_arguments_survive_indirect_iat_call ... R268_SIX_ARG_IAT_NATIVE_PASS cases=10'')'
+    if (-not $nativeFixture.Contains($exactR268Witness)) { throw 'R269_EXACT_FIXTURE_DRIFT' }
+    foreach ($weakened in @(
+        '($sixArgs -cnotcontains ''test r268_six_win64_arguments_survive_indirect_iat_call ... R268_SIX_ARG_IAT_NATIVE_PASS cases=100'')',
+        '(($sixArgs -join [Environment]::NewLine) -notlike ''*R268_SIX_ARG_IAT_NATIVE_PASS cases=10*'')'
+    )) {
+        $mutant = $nativeFixture.Replace($exactR268Witness, $weakened)
+        $caught = $false
+        try { Assert-NativeCi $mutant } catch {
+            $caught = $_.Exception.Message -like 'R269_NATIVE_CI_EXACT_WITNESS_MISSING *'
+        }
+        if (-not $caught) { throw 'R269_EXACT_WITNESS_FAIL_OPEN' }
+    }
+    Write-Output 'R269_EXACT_WITNESS_NEGATIVES_PASS cases=2'
     # R269: exact command, three outcome markers, exit guard and disabled
     # step are all tested as independent contract-breaking mutations.
     $r269Step = '      - name: R269 fixed PE owned Win64 thread IAT differential'

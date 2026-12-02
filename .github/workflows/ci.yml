@@ -544,7 +544,7 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $sixArgs = @(& cargo.exe test --locked --offline --test six_arg_import -- --nocapture --test-threads=1)
-          if ($LASTEXITCODE -ne 0 -or (($sixArgs -join [Environment]::NewLine) -notlike '*R268_SIX_ARG_IAT_NATIVE_PASS cases=10*') -or (($sixArgs -join [Environment]::NewLine) -notlike '*R268_SIX_ARG_MUTANTS_REJECTED cases=12*') -or (($sixArgs -join [Environment]::NewLine) -notlike '*R268_SIX_ARG_LIFETIME_PASS iterations=32*')) {
+          if ($LASTEXITCODE -ne 0 -or ($sixArgs -cnotcontains 'test r268_six_win64_arguments_survive_indirect_iat_call ... R268_SIX_ARG_IAT_NATIVE_PASS cases=10') -or ($sixArgs -cnotcontains 'test r268_nonallowlisted_machine_and_import_mutations_are_rejected ... R268_SIX_ARG_MUTANTS_REJECTED cases=12') -or ($sixArgs -cnotcontains 'test r268_repeat_native_wx_iat_and_unwind_lifetimes ... R268_SIX_ARG_LIFETIME_PASS iterations=32')) {
             throw 'R268_SIX_ARG_NATIVE_CI_FAILED'
           }
           $sixArgs | ForEach-Object { Write-Output $_ }

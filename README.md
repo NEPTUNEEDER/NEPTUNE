@@ -24,6 +24,19 @@ included; no title shader ISA lifting or PSO caching yet. **Title boot
 BLOCKED, gameplay/FPS/title soak NOT TESTED, ETA UNKNOWN.**
 [Commands, hashes and scope](docs/R271-DXIL-PRECOMPILE-CACHE.md).
 
+**R269 exact native CI witness (2026-12-02, INVESTIGATION):**
+The R268 CI wildcard accepted an invalid cases=100 witness as cases=10.
+The owner Windows source-policy RED exited 1; exact case-sensitive
+Cargo harness line checks now reject the wrong-count and wildcard
+mutants (2/2). Local Rustfmt, strict Clippy, offline Rust regression,
+build and both source-policy gates exited 0. The original combined PR
+passed hosted publication-policy and windows-native CI; a rebased head
+and final main still require their own exact-SHA CI observations. Read-only owner GAME inspection found 584
+unresolved import contracts; run-verified returned exit 2 and the
+original input SHA-256 was unchanged. **Title boot BLOCKED; game FPS,
+gameplay and title soak NOT TESTED; ETA UNKNOWN.**
+[R269 measured boundary](docs/R269-EXACT-NATIVE-CI-WITNESSES.md).
+
 **R269 synthetic owned Win64 thread IAT (2026-12-02, EXPERIMENTAL):**
 reuses the original R268 38-byte six-argument x86-64 PE caller and
 R266 owned CreateThread lifetime, without importing GPL code or guest

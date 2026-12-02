@@ -1,7 +1,26 @@
 # NEPTUNE — Evidence-gated engineering timeline
 
 Snapshot: 2026-12-02. Destination: NEPTUNEEDER/NEPTUNE. Default branch: main.
-Calendar deadline: UNKNOWN.
+Calendar deadline: UNKNOWN. No gameplay ETA is supported by current evidence.
+
+R269 (2026-12-02) exact-main native CI source integrity:
+Original main 7b7e384b, SHA-256 Git object format. R268 wildcard
+accepted invalid cases=100 as cases=10 on owner PowerShell.
+TDD source-policy RED exit1, GREEN exact test-name/line check.
+Two wrong-count/wildcard negative mutants rejected. Owner Windows
+Rustfmt/Clippy/offline full Rust tests/build and both source policy
+gates exited 0. The initial combined-source PR passed both hosted
+CI jobs. Any rebased head and merged main need their own exact-SHA checks.
+Owner GAME read-only evidence: 68 modules, 563 named + 24 ordinal,
+584 unresolved; first gap module1/thunk0. run-verified exit2,
+guest code executed0, source SHA-256 unchanged. Title boot BLOCKED,
+gameplay/FPS/soak NOT TESTED.
+[R269 technical evidence](R269-EXACT-NATIVE-CI-WITNESSES.md).
+
+Future acceptance gates (not calendar promises): exact hosted CI on
+integrated main; typed first-gap guest ABI and bounded service binding;
+controlled loader TLS/exception/thread ownership; physical GPU shader
+and command readback parity; then title boot, game frames and title soak.
 
 R271 (2026-12-02) original source-keyed DXIL precompilation:
 the R259 Windows compute fixture now consumes a bounded cache keyed
