@@ -22,9 +22,12 @@ system API. Existing O(1) recording and stats remain unchanged.
 ## Test-first commits
 
 - Test commit `7fc99bb43d6df12e8ca53e4c0ccf91b50ecf609082a1198427217a308b86e4fb`
-  adds 3 synthetic tests that refer to the absent method, initially RED
-  by construction. A RED runner outcome is separately required before
-  claiming a reproduced compilation failure.
+  adds 3 synthetic tests that refer to the absent method.
+  Hosted test-only Actions run 46970314252 concluded FAILURE, but
+  `cargo fmt --all -- --check` rejected unformatted test source before
+  the compile phase. The expected missing-method RED was NOT OBSERVED.
+  Commit `8ab487d507ce70fba786aa3303b7e1b094233fb4fcc595c96044c0ffebe492cc`
+  adopted the exact rustfmt diff from that runner.
 - Implementation commit `e27ae494f1454a300eec20ab58f3febb9b74e78a326450895e08c789029c47df`
   adds an explicit two-span circular copy (no per-sample modulo).
 - Regression oracle uses an independent VecDeque to retain 3 full wraps
