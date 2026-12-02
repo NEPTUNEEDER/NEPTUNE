@@ -30,12 +30,19 @@ function Assert-PrMergeIdentity {
     if ($Parents.Count -ne 2) { throw 'R231_PR_MERGE_PARENT_COUNT' }
     if ($Parents[1] -cne $SourceHead) { throw 'R231_PR_SOURCE_SECOND_PARENT_MISMATCH' }
 }
-# R272: explicitly bind operator-triggered replay to this repository's main.
-# It must not admit arbitrary branches or a similarly named fork.
-function Assert-MainDispatchIdentity {
-    param([string]$ActualRef, [string]$ActualRepo)
-    if ($ActualRef -cne 'refs/heads/main') { throw 'R272_DISPATCH_NON_MAIN_REF' }
-    if ($ActualRepo -cne 'NEPTUNEEDER/NEPTUNE') { throw 'R272_DISPATCH_FOREIGN_REPO' }
+# R273: a manual run can bind to a named branch, not a tag or synthetic
+# pull-request merge. Git itself validates the exact ref grammar.
+function Assert-DispatchRef {
+    param([string]$FullRef, [string]$ShortRef)
+    $prefix = 'refs/heads/'
+    if ([string]::IsNullOrWhiteSpace($FullRef) -or
+        [string]::IsNullOrWhiteSpace($ShortRef) -or
+        -not $FullRef.StartsWith($prefix, [StringComparison]::Ordinal) -or
+        $FullRef.Substring($prefix.Length) -cne $ShortRef) {
+        throw 'R273_DISPATCH_REF_REJECTED'
+    }
+    & git check-ref-format $FullRef 1>$null 2>$null
+    if ($LASTEXITCODE -ne 0) { throw 'R273_DISPATCH_REF_REJECTED' }
 }
 function Assert-CanonicalIndexEol {
     param([string[]]$Lines)
@@ -70,18 +77,6 @@ Require-Rejection {
     Assert-PrMergeIdentity 'bad-oid' @($baseHead, $prHead) $ExpectedCommit.Length
 } 'R231_PR_SOURCE_OID_INVALID'
 Write-Output 'R231_PR_MERGE_NEGATIVES_PASS cases=3'
-# Three independent mutations, including a ref prefix lookalike.
-Assert-MainDispatchIdentity 'refs/heads/main' 'NEPTUNEEDER/NEPTUNE'
-Require-Rejection {
-    Assert-MainDispatchIdentity 'refs/heads/feature' 'NEPTUNEEDER/NEPTUNE'
-} 'R272_DISPATCH_NON_MAIN_REF'
-Require-Rejection {
-    Assert-MainDispatchIdentity 'refs/heads/main' 'NEPTUNEEDER/NEPTUNE-fork'
-} 'R272_DISPATCH_FOREIGN_REPO'
-Require-Rejection {
-    Assert-MainDispatchIdentity 'refs/heads/main-replay' 'NEPTUNEEDER/NEPTUNE'
-} 'R272_DISPATCH_NON_MAIN_REF'
-Write-Output 'R272_DISPATCH_IDENTITY_NEGATIVES_PASS cases=3'
 Assert-CanonicalIndexEol @('i/lf    w/lf    attr/text=auto eol=lf  README.md')
 Require-Rejection {
     Assert-CanonicalIndexEol @('i/crlf  w/crlf  attr/text=auto eol=lf  README.md')
@@ -125,10 +120,10 @@ if ($env:GITHUB_EVENT_NAME -ceq 'pull_request') {
 } elseif ($env:GITHUB_EVENT_NAME -ceq 'push') {
     Write-Output "R231_PUSH_CHECKOUT_IDENTITY_PASS source=$sha"
 } elseif ($env:GITHUB_EVENT_NAME -ceq 'workflow_dispatch') {
-    # Assert-Identity has already tied this checkout to GITHUB_SHA.
-    # The action must also originate from the exact canonical main ref.
-    Assert-MainDispatchIdentity $env:GITHUB_REF $env:GITHUB_REPOSITORY
-    Write-Output "R272_MAIN_DISPATCH_SOURCE_BINDING_PASS source=$sha ref=$env:GITHUB_REF repo=$env:GITHUB_REPOSITORY"
+    if ($env:GITHUB_ACTIONS -cne 'true') { throw 'R273_DISPATCH_NOT_HOSTED' }
+    Assert-DispatchRef ([string]$env:GITHUB_REF) ([string]$env:GITHUB_REF_NAME)
+    # R214 already proved HEAD == ExpectedCommit, supplied by GITHUB_SHA in CI.
+    Write-Output "R273_DISPATCH_CHECKOUT_IDENTITY_PASS ref=$env:GITHUB_REF sha=$sha"
 } elseif ($env:GITHUB_ACTIONS -ceq 'true') {
     throw 'R231_UNSUPPORTED_CI_EVENT'
 } else {

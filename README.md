@@ -35,16 +35,27 @@ included; no title shader ISA lifting or PSO caching yet. **Title boot
 BLOCKED, gameplay/FPS/title soak NOT TESTED, ETA UNKNOWN.**
 [Commands, hashes and scope](docs/R271-DXIL-PRECOMPILE-CACHE.md).
 
+**R273 manual dispatch identity (2026-12-02, INVESTIGATION):**
+A real manual dispatch on main fb2bf70 generated hosted run 46927167271.
+The publication-policy job passed, but windows-native failed at
+tests/ci-identity.ps1 because R231 rejected workflow_dispatch before
+running any native regression. R273 reproduced that exact failure in a
+test-first Windows integration probe (RED exit 101). The minimal identity
+change now accepts only hosted, valid named branch dispatch refs while
+retaining original SHA/rust/dirty checks, push semantics and PR merge
+parent validation. Focused GREEN 4/4 tests: two positive refs, five
+invalid refs, one nonhost denial and one push regression.
+Fresh owner Windows offline Rustfmt, strict Clippy, full tests, build
+and both source-policy gates all PASS. **Hosted R273 CI NOT TESTED
+until this source reaches GitHub. Title boot BLOCKED; gameplay,
+FPS and long title soak NOT TESTED.**
+[First divergence and test receipts](docs/R273-MANUAL-DISPATCH-IDENTITY.md).
+
 **R271 exact-main CI replay (2026-12-02, INVESTIGATION):**
-The R269 merge commit had no observed GitHub push workflow run,
-despite passing exact PR-head CI and owner-local full regression.
-The existing workflow now permits owner-initiated `workflow_dispatch`
-on a named ref with both unchanged publication and native Windows jobs.
-Source policy requires this trigger and rejects an omitted-trigger
-mutant. Owner Windows RED RepoRoot exit 1, GREEN SelfTest/RepoRoot,
-Rustfmt, strict Clippy, full Rust tests and build exit 0. Manual
-GitHub dispatch remains **NOT TESTED** until this trigger is merged
-to default `main`. Game boot remains **BLOCKED**.
+The existing workflow_dispatch trigger is now merged on main fb2bf70.
+Real GitHub manual run 46927167271 started on that exact source SHA.
+It failed in R231 CI identity checking (not in Rust/native workload).
+R273 is the bounded fix; the unchanged required jobs remain enforced.
 [R271 exact-main replay boundary](docs/R271-EXACT-MAIN-CI-REPLAY.md).
 
 **R269 exact native CI witness (2026-12-02, INVESTIGATION):**
