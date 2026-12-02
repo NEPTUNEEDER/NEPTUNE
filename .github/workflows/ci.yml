@@ -281,6 +281,18 @@ jobs:
           }
           Write-Output 'R234_REAL_WIN64_SYNTHETIC_IMPORT_CI_PASS'
           Write-Output 'R252_R250_NATIVE_IMPORT_MARKERS_PASS cases=8'
+          # R259 reuses the same real Windows test run, but its two API-set
+          # positive/negative witnesses must both exist or fail the job.
+          $r259ExpectedMarkers = @(
+              'R259_APISET_NATIVE_WIN64_ABI_PASS bound_slots=2',
+              'R259_APISET_NEGATIVE_ADMISSION_PASS mutants=10 controls=2'
+          )
+          foreach ($marker in $r259ExpectedMarkers) {
+            if (($bridgeResults -join "`n") -notlike ('*' + $marker + '*')) {
+              throw ('R259_REQUIRED_MARKER_MISSING ' + $marker)
+            }
+          }
+          Write-Output 'R259_APISET_NATIVE_WIN64_CI_PASS cases=2'
       # R235: independent original host-work admission accounting only.
       # This is not a GPU residency query, async worker or title renderer.
       - name: R235 bounded host work budget differential
