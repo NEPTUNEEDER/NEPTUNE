@@ -12,6 +12,8 @@ GPU translation or gameplay.
 
 **development workspace, not a playable release.**
 
+R257 first-hop API-set PID/TID (2026-12-02, INVESTIGATION): current clean-room `neptune-pe` classifies two additional exact Win64 DWORD(void) public API-set names (`GetCurrentProcessId`, `GetCurrentThreadId`) from `api-ms-win-core-processthreads-l1-1-0.dll` using the existing shared bounded PE scanner. Test-first native RED 2 failures / GREEN 2 PASS, native CI missing-witness RED then GREEN 3 negative mutations, 15/15 import-contract tests, full Windows Rust/fmt/Clippy/build, R222 loader and RTX4060 R240 physical D3D12 fixture PASS. Owner private GAME input read-only: 68 modules, 563 named, 24 ordinal; two Win32 PID/TID candidates, one prior BOOL(HANDLE,BOOL) recognized, 560 named + 24 ordinal not recognized, zero title guest execution or service bindings. This is **metadata only**. External ReVIctory observations below are NOT executable-title evidence on public `main`. `GAME`, R50, `dev`, `ref` and all legacy sources remain owner-local; 1:1 history migration BLOCKED; Xbox boot BLOCKED; gameplay/FPS/soak on current main NOT TESTED. [R257 source evidence](docs/R257-APISET-PID-TID-FIRSTHOP.md).
+
 **Public-main evidence boundary (2026-12-02):** the R39/R41 legacy
 VIctory-derived results below are historical workspace reports and do not
 prove that the current public `neptune-pe` source boots a title or renders

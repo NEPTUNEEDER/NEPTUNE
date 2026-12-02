@@ -448,3 +448,104 @@ fn r256_apiset_late_malformed_ordinal_rejects_all_partial_counts() {
     assert_eq!(fs::read(&file.0).unwrap(), b);
     println!("R256_APISET_LATE_INVALID_NO_PARTIAL_REPORT_PASS");
 }
+
+// R257 original API-set Process/Thread ID fixtures.
+// Public Win32 contracts; NO title-derived bytes or runtime binding.
+fn r257_processthreads_fixture(symbol: &[u8]) -> Vec<u8> {
+    let mut b = r256_apiset_boost_fixture();
+    let module = b"api-ms-win-core-processthreads-l1-1-0.dll\0";
+    b[0x340..0x380].fill(0);
+    b[0x340..0x340 + module.len()].copy_from_slice(module);
+    b[0x302..0x340].fill(0);
+    b[0x302..0x302 + symbol.len()].copy_from_slice(symbol);
+    b
+}
+
+#[test]
+fn r257_api_set_pid_tid_are_shared_first_hop_candidates_not_boot() {
+    for symbol in [
+        b"GetCurrentProcessId\0".as_slice(),
+        b"GetCurrentThreadId\0".as_slice(),
+    ] {
+        let b = r257_processthreads_fixture(symbol);
+        let result = audit(&b).unwrap();
+        assert_eq!(result.symbols.modules, 2);
+        assert_eq!(result.symbols.named, 1);
+        assert_eq!(result.recognized_win32_u32_void, 1);
+        assert_eq!(result.recognized_win32_bool_handle_bool, 0);
+        assert_eq!(result.unresolved_named, 0);
+        assert_eq!(result.unresolved_ordinal, 1);
+        assert_eq!(result.first_gap.unwrap().module_index, 1);
+
+        let input = TempInput::new(&b);
+        let contracts = cli(&input);
+        let hop = Command::new(env!("CARGO_BIN_EXE_neptune-pe"))
+            .arg("first-hop")
+            .arg(&input.0)
+            .output()
+            .unwrap();
+        assert_eq!(contracts.status.code(), Some(0));
+        assert_eq!(hop.status.code(), Some(0));
+        let c = String::from_utf8_lossy(&contracts.stdout);
+        let h = String::from_utf8_lossy(&hop.stdout);
+        assert!(c.contains("contract_recognized_win32_u32_void 1"), "{c}");
+        assert!(c.contains("contract_boot_gate BLOCKED"), "{c}");
+        assert!(c.contains("contract_title_executed 0"), "{c}");
+        assert!(h.contains("R253_HOST_CANDIDATES=1"), "{h}");
+        assert!(h.contains("R253_BOOT_GATE=BLOCKED"), "{h}");
+        assert!(!c.contains("GetCurrent") && !h.contains("GetCurrent"));
+        assert_eq!(fs::read(&input.0).unwrap(), b);
+    }
+    println!("R257_APISET_PID_TID_SHARED_FIRST_HOP_PASS");
+}
+
+#[test]
+fn r257_api_set_id_prototypes_fail_closed_on_module_and_symbol_mutants() {
+    use neptune_pe::import_contract::GapReason;
+    let source = r257_processthreads_fixture(b"GetCurrentProcessId\0");
+    let mut upper = source.clone();
+    upper[0x340] = b'A';
+    assert_eq!(audit(&upper).unwrap().recognized_win32_u32_void, 1);
+
+    let mut wrong_module = source.clone();
+    wrong_module[0x340] = b'x';
+    let result = audit(&wrong_module).unwrap();
+    assert_eq!(result.recognized_win32_u32_void, 0);
+    assert_eq!(
+        result.first_gap.unwrap().reason,
+        GapReason::UnsupportedModule
+    );
+
+    let mut wrong_version = source.clone();
+    let contract = b"api-ms-win-core-processthreads-l1-1-0.dll\0";
+    let pos = contract.windows(6).position(|w| w == b"l1-1-0").unwrap();
+    wrong_version[0x340 + pos + 5] = b'9';
+    let result = audit(&wrong_version).unwrap();
+    assert_eq!(result.recognized_win32_u32_void, 0);
+    assert_eq!(
+        result.first_gap.unwrap().reason,
+        GapReason::UnsupportedModule
+    );
+
+    let mut wrong_symbol = source.clone();
+    wrong_symbol[0x302] = b'g';
+    let result = audit(&wrong_symbol).unwrap();
+    assert_eq!(result.recognized_win32_u32_void, 0);
+    assert_eq!(result.first_gap.unwrap().reason, GapReason::UnsupportedName);
+
+    let mut ordinal = source.clone();
+    put64(&mut ordinal, 0x2a0, (1u64 << 63) | 7);
+    put64(&mut ordinal, 0x2c0, (1u64 << 63) | 7);
+    let result = audit(&ordinal).unwrap();
+    assert_eq!(result.recognized_win32_u32_void, 0);
+    assert_eq!(result.unresolved_ordinal, 2);
+    assert_eq!(
+        result.first_gap.unwrap().reason,
+        GapReason::UnsupportedOrdinal
+    );
+    assert_eq!(
+        source,
+        r257_processthreads_fixture(b"GetCurrentProcessId\0")
+    );
+    println!("R257_APISET_PID_TID_NEGATIVES_PASS");
+}
