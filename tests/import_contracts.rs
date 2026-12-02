@@ -645,3 +645,80 @@ fn r257_api_set_id_prototypes_fail_closed_on_module_and_symbol_mutants() {
     );
     println!("R257_APISET_PID_TID_NEGATIVES_PASS");
 }
+
+
+// R264: callback-only observation must use one fully validated symbol scan.
+// A second pass can observe a same-sized import name change with identical
+// name/ordinal counts and is not a stable read-only source identity.
+#[cfg(all(target_os = "windows", target_arch = "x86_64"))]
+struct R264ReadCounter {
+    src: std::io::Cursor<Vec<u8>>,
+    reads_at_zero: usize,
+}
+#[cfg(all(target_os = "windows", target_arch = "x86_64"))]
+impl R264ReadCounter {
+    fn new(data: Vec<u8>) -> Self {
+        Self {
+            src: std::io::Cursor::new(data),
+            reads_at_zero: 0,
+        }
+    }
+}
+#[cfg(all(target_os = "windows", target_arch = "x86_64"))]
+impl std::io::Read for R264ReadCounter {
+    fn read(&mut self, out: &mut [u8]) -> std::io::Result<usize> {
+        if self.src.position() == 0 && !out.is_empty() {
+            self.reads_at_zero += 1;
+        }
+        std::io::Read::read(&mut self.src, out)
+    }
+}
+#[cfg(all(target_os = "windows", target_arch = "x86_64"))]
+impl std::io::Seek for R264ReadCounter {
+    fn seek(&mut self, to: std::io::SeekFrom) -> std::io::Result<u64> {
+        std::io::Seek::seek(&mut self.src, to)
+    }
+}
+
+#[cfg(all(target_os = "windows", target_arch = "x86_64"))]
+#[test]
+fn r264_one_complete_import_scan_for_first_gap_export_advisory() {
+    use neptune_pe::import_contract::{
+        audit_import_contracts, probe_first_gap_host_presence,
+    };
+    let source = r263_fixture_public_unreviewed_export();
+    let mut audit_reader = R264ReadCounter::new(source.clone());
+    let expected = audit_import_contracts(&mut audit_reader, source.len() as u64)
+        .expect("original synthetic contract");
+    assert_eq!(expected.symbols.modules, 2);
+    assert!(audit_reader.reads_at_zero > 0);
+    let audit_header_reads = audit_reader.reads_at_zero;
+
+    let mut probe_reader = R264ReadCounter::new(source.clone());
+    let got = probe_first_gap_host_presence(&mut probe_reader, source.len() as u64)
+        .expect("original synthetic export existence");
+    assert_eq!(got.symbols, expected.symbols);
+    assert_eq!(got.first_gap, expected.first_gap);
+    assert!(got.reviewed_source_module && got.kernel32_name_present);
+    assert_eq!(
+        probe_reader.reads_at_zero,
+        audit_header_reads,
+        "R264_DOUBLE_IMPORT_SCAN_DETECTED: one-pass host advisory must not replay the import table"
+    );
+    assert_eq!(*probe_reader.src.get_ref(), source);
+    println!(
+        "R264_SINGLE_VALIDATED_IMPORT_PASS reads_at_zero={audit_header_reads}"
+    );
+}
+
+#[cfg(all(target_os = "windows", target_arch = "x86_64"))]
+#[test]
+fn r264_late_invalid_thunk_still_rejects_before_host_advisory() {
+    use neptune_pe::import_contract::probe_first_gap_host_presence;
+    let mut source = r263_fixture_public_unreviewed_export();
+    put64(&mut source, 0x2e0, (1_u64 << 63) | (1_u64 << 32) | 7);
+    let mut reader = R264ReadCounter::new(source.clone());
+    assert!(probe_first_gap_host_presence(&mut reader, source.len() as u64).is_err());
+    assert_eq!(*reader.src.get_ref(), source);
+    println!("R264_LATE_INVALID_IAT_NO_ADVISORY_PASS");
+}
