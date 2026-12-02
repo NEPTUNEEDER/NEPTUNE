@@ -548,6 +548,17 @@ jobs:
           }
           $ownedThread | ForEach-Object { Write-Output $_ }
           Write-Output 'R269_OWNED_THREAD_IAT_NATIVE_CI_PASS cases=3'
+      # R269: a complete success transcript must not mask native GPU faults.
+      - name: R269 native GPU failure witness differential
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $fault = @(& cargo.exe test --locked --offline --test r256_gpu_fence_trace r269_native_gpu_failure_cannot_hide_behind_complete_success_receipt -- --exact --nocapture --test-threads=1)
+          if ($LASTEXITCODE -ne 0 -or (($fault -join [Environment]::NewLine) -notlike '*R269_GPU_FAULT_WITNESS_NEGATIVES_PASS cases=10*')) {
+            throw 'R269_NATIVE_GPU_FAULT_CI_FAILED'
+          }
+          $fault | ForEach-Object { Write-Output $_ }
+          Write-Output 'R269_NATIVE_GPU_FAULT_CI_PASS'
       # R250: validate the Rust CONTEXT memory layout against the actual
       # Win64 SDK and verify RtlVirtualUnwind with the registered live frame.
       - name: R250 native Win64 virtual unwind and SDK layout oracle
