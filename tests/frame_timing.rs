@@ -177,7 +177,6 @@ fn r293_chronological_readout_wraparound_scalar_differential() {
     println!("R293_FPSBOX_WRAP_SCALAR_PASS events={total} windows=7");
 }
 
-
 #[test]
 fn r294_timestamp_gate_first_sample_then_exact_intervals() {
     use neptune_pe::frame_timing::PresentStampGate;
@@ -201,10 +200,23 @@ fn r294_timestamp_gate_rejects_equal_reverse_and_overlarge_without_mutation() {
     assert_eq!(gate.ingest(100_000, &mut ring), Ok(false));
     assert_eq!(gate.ingest(120_000, &mut ring), Ok(true));
     let old = ring.snapshot();
-    assert_eq!(gate.ingest(120_000, &mut ring), Err(PresentStampError::NonMonotonic));
-    assert_eq!(gate.ingest(119_999, &mut ring), Err(PresentStampError::NonMonotonic));
-    assert_eq!(gate.ingest(120_000 + u64::from(u32::MAX) + 1, &mut ring), Err(PresentStampError::IntervalTooLarge));
-    assert_eq!(ring.snapshot(), old, "R294_REJECTED_TIMESTAMP_CHANGED_HISTORY");
+    assert_eq!(
+        gate.ingest(120_000, &mut ring),
+        Err(PresentStampError::NonMonotonic)
+    );
+    assert_eq!(
+        gate.ingest(119_999, &mut ring),
+        Err(PresentStampError::NonMonotonic)
+    );
+    assert_eq!(
+        gate.ingest(120_000 + u64::from(u32::MAX) + 1, &mut ring),
+        Err(PresentStampError::IntervalTooLarge)
+    );
+    assert_eq!(
+        ring.snapshot(),
+        old,
+        "R294_REJECTED_TIMESTAMP_CHANGED_HISTORY"
+    );
     // The last accepted timestamp remains 120000, NOT any rejected sample.
     assert_eq!(gate.ingest(135_000, &mut ring), Ok(true));
     let mut out = [0u32; 2];
