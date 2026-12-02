@@ -27,8 +27,10 @@ SxS, app package dependencies, exports, forwarded exports, imported
 functions/ordinals, delay-load imports, recursive DLL imports, signature
 verification, game-specific system services or executable compatibility.
 Physical existence does not mean a file is a valid DLL. No result from
-this probe authorizes execution. If physical files are missing,
-R245_BOOT_GATE=BLOCKED. Otherwise it is UNVERIFIED, never PASS.
+this probe authorizes execution. R247 corrects the previous fail-open verdict:
+R245_BOOT_GATE=BLOCKED even when zero physical DLL names are missing.
+A successful first-hop file check does not establish Xbox ABI, export binding
+or safe entry. See R247-TITLE-BOOT-ADMISSION.md for RED/GREEN evidence.
 
 ## Evidence
 
