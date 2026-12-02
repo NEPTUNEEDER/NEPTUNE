@@ -97,6 +97,8 @@ pub struct ImportContractAudit {
     // R280: HANDLE WINAPI(CreateThread six args), metadata only.
     // The signature does NOT grant guest IAT binding or thread execution.
     pub recognized_win32_create_thread: usize,
+    // R289: HANDLE WINAPI(void), a process-local pseudo handle. Metadata only.
+    pub recognized_win32_handle_void: usize,
     pub unresolved_named: usize,
     pub unresolved_ordinal: usize,
     pub first_gap: Option<FirstContractGap>,
@@ -123,6 +125,7 @@ fn audit_import_contracts_with<R: Read + Seek>(
     let mut recognized_win32_u32_void = 0;
     let mut recognized_win32_bool_handle_bool = 0;
     let mut recognized_win32_create_thread = 0;
+    let mut recognized_win32_handle_void = 0;
     let mut unresolved_named = 0;
     let mut unresolved_ordinal = 0;
     let mut first_gap = None;
@@ -161,6 +164,12 @@ fn audit_import_contracts_with<R: Read + Seek>(
                     // Exact public Win32 six-argument prototype. No callback
                     // ownership, guest ABI, thread creation or IAT binding.
                     recognized_win32_create_thread += 1;
+                    None
+                }
+                ImportIdentity::Name("GetCurrentProcess") if reviewed_id_module => {
+                    // Pointer-width pseudo handle, not a DWORD ID. No guest
+                    // handle table, IAT binding or title call is implied.
+                    recognized_win32_handle_void += 1;
                     None
                 }
                 ImportIdentity::Name(_) if !reviewed_id_module && !process_threads_api_set => {
@@ -210,12 +219,14 @@ fn audit_import_contracts_with<R: Read + Seek>(
         recognized_win32_u32_void
             + recognized_win32_bool_handle_bool
             + recognized_win32_create_thread
+            + recognized_win32_handle_void
     );
 
     debug_assert_eq!(
         recognized_win32_u32_void
             + recognized_win32_bool_handle_bool
             + recognized_win32_create_thread
+            + recognized_win32_handle_void
             + unresolved_named
             + unresolved_ordinal,
         symbols.named + symbols.ordinal
@@ -226,6 +237,7 @@ fn audit_import_contracts_with<R: Read + Seek>(
         recognized_win32_u32_void,
         recognized_win32_bool_handle_bool,
         recognized_win32_create_thread,
+        recognized_win32_handle_void,
         unresolved_named,
         unresolved_ordinal,
         first_gap,

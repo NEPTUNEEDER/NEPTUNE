@@ -429,6 +429,10 @@ fn main() -> ExitCode {
                         "contract_recognized_win32_create_thread {}",
                         audit.recognized_win32_create_thread
                     );
+                    println!(
+                        "contract_recognized_win32_handle_void {}",
+                        audit.recognized_win32_handle_void
+                    );
                     println!("contract_unresolved_named {}", audit.unresolved_named);
                     println!("contract_unresolved_ordinal {}", audit.unresolved_ordinal);
                     match audit.first_gap {
@@ -446,7 +450,8 @@ fn main() -> ExitCode {
                     let total = audit.symbols.named + audit.symbols.ordinal;
                     let reviewed = audit.recognized_win32_u32_void
                         + audit.recognized_win32_bool_handle_bool
-                        + audit.recognized_win32_create_thread;
+                        + audit.recognized_win32_create_thread
+                        + audit.recognized_win32_handle_void;
                     let unresolved = audit.unresolved_named + audit.unresolved_ordinal;
                     println!("R283_MODULE_COVERAGE_COUNT={}", audit.module_coverage.len());
                     println!("R283_TOTAL_IMPORTS={total}");
@@ -533,6 +538,7 @@ fn main() -> ExitCode {
                         audit.recognized_win32_u32_void
                             + audit.recognized_win32_bool_handle_bool
                             + audit.recognized_win32_create_thread
+                            + audit.recognized_win32_handle_void
                     );
                     println!(
                         "R255_NON_CANDIDATES={}",
