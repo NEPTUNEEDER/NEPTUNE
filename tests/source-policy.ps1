@@ -61,6 +61,32 @@ function Assert-NativeCi([string]$Workflow) {
     foreach ($pattern in $required) {
         if ($Workflow -cnotmatch $pattern) { throw ('R211_NATIVE_CI_INCOMPLETE ' + $pattern) }
     }
+    # R235: command ownership is restricted to the actual Windows job and one
+    # named, non-advisory step. Other jobs/steps cannot satisfy this contract.
+    $native = [regex]::Match($Workflow, '(?ms)^  windows-native:\n(?<body>.*?)(?=^  [A-Za-z0-9_.-]+:\n|\z)')
+    if (-not $native.Success) { throw 'R235_NATIVE_CI_INCOMPLETE native-job' }
+    $nativeBody = $native.Groups['body'].Value
+    foreach ($requiredNative in @('(?m)^    needs: publication-policy$', '(?m)^    runs-on: windows-2022$')) {
+        if ($nativeBody -cnotmatch $requiredNative) { throw 'R235_NATIVE_CI_INCOMPLETE native-configuration' }
+    }
+    if ($nativeBody -cmatch '(?m)^    (if|continue-on-error):') { throw 'R235_NATIVE_CI_INCOMPLETE native-skip' }
+    $step = [regex]::Match($nativeBody, '(?ms)^      - name: R235 bounded residency admission and fence lifetime\n(?<body>.*?)(?=^      - name: |\z)')
+    if (-not $step.Success) { throw 'R235_NATIVE_CI_INCOMPLETE residency-step' }
+    $body = $step.Groups['body'].Value
+    if ($body -cmatch '(?m)^        (if|continue-on-error):') { throw 'R235_NATIVE_CI_INCOMPLETE step-skip' }
+    $prefix = '(?s)^        shell: pwsh\n        run: \|\n          \$ErrorActionPreference = ''Stop''\n          \$residencyResults = @\(& cargo\.exe test --locked --offline --test residency -- --nocapture --test-threads=1\)\n'
+    if ($body -cnotmatch $prefix) { throw 'R235_NATIVE_CI_INCOMPLETE invocation-binding' }
+    foreach ($expected in @(
+        '          if ($LASTEXITCODE -ne 0) { throw ''R235_RESIDENCY_TEST_FAILED'' }',
+        '          foreach ($marker in @(',
+        '              ''R235_BOUNDED_ADMISSION_PASS'',',
+        '              ''R235_FENCE_LIFETIME_PASS'',',
+        '              ''R235_STRESS_ACCOUNTING_PASS cycles=20000''',
+        '              throw (''R235_REQUIRED_MARKER_MISSING '' + $marker)',
+        '          Write-Output ''R235_BOUNDED_RESIDENCY_CI_PASS'''
+    )) {
+        if (-not $body.Contains($expected)) { throw ('R235_NATIVE_CI_INCOMPLETE marker-gate ' + $expected) }
+    }
 }
 if ($SelfTest) {
     $cases = @(
@@ -110,6 +136,18 @@ if ($SelfTest) {
         '          $mappedResults = @(& cargo.exe test --locked --offline --test mapped_entry -- --nocapture --test-threads=1)'
         '      - name: R234 fixed Win64 synthetic IAT callback differential'
         '          $bridgeResults = @(& cargo.exe test --locked --offline --test import_bridge -- --nocapture --test-threads=1)'
+        '      - name: R235 bounded residency admission and fence lifetime'
+        '        shell: pwsh'
+        '        run: |'
+        '          $ErrorActionPreference = ''Stop'''
+        '          $residencyResults = @(& cargo.exe test --locked --offline --test residency -- --nocapture --test-threads=1)'
+        '          if ($LASTEXITCODE -ne 0) { throw ''R235_RESIDENCY_TEST_FAILED'' }'
+        '          foreach ($marker in @('
+        '              ''R235_BOUNDED_ADMISSION_PASS'','
+        '              ''R235_FENCE_LIFETIME_PASS'','
+        '              ''R235_STRESS_ACCOUNTING_PASS cycles=20000'''
+        '              throw (''R235_REQUIRED_MARKER_MISSING '' + $marker)'
+        '          Write-Output ''R235_BOUNDED_RESIDENCY_CI_PASS'''
     ) -join [Environment]::NewLine
     Assert-NativeCi $nativeFixture
     foreach ($drop in @('    needs: publication-policy', '      - name: Native Rust regression tests', '      - name: Cross-format Git blob SHA-1 and SHA-256', '      - name: R228 bounded native import scan', '      - name: Native executable positive and negative', '      - name: R222 native Windows import TLS differential', '          $observed = @(& $script -RepoRoot $env:GITHUB_WORKSPACE)', '      - name: R230 native x64 machine code differential', '          $entryResults = @(& cargo.exe test --locked --offline --test native_entry -- --nocapture --test-threads=1)', '      - name: R233 fixed synthetic PE entry differential', '          $mappedResults = @(& cargo.exe test --locked --offline --test mapped_entry -- --nocapture --test-threads=1)', '      - name: R234 fixed Win64 synthetic IAT callback differential', '          $bridgeResults = @(& cargo.exe test --locked --offline --test import_bridge -- --nocapture --test-threads=1)')) {
@@ -120,6 +158,33 @@ if ($SelfTest) {
     }
     Write-Output 'R230_NATIVE_CI_CONTRACT_NEGATIVES_PASS cases=9'
     Write-Output 'R233_NATIVE_CI_CONTRACT_NEGATIVES_PASS cases=11'
+    foreach ($replace in @(
+        @('      - name: R235 bounded residency admission and fence lifetime', '      - name: R235 ignored fixture'),
+        @('          $residencyResults = @(& cargo.exe test --locked --offline --test residency -- --nocapture --test-threads=1)', '          Write-Output NOOP'),
+        @('        shell: pwsh', '        if: false'),
+        @('        shell: pwsh', '        continue-on-error: true')
+    )) {
+        $mutant = $nativeFixture.Replace($replace[0], $replace[1])
+        $caught = $false
+        try { Assert-NativeCi $mutant } catch { $caught = $_.Exception.Message -like 'R235_NATIVE_CI_INCOMPLETE *' }
+        if (-not $caught) { throw ('R235_NATIVE_MUTANT_ACCEPTED ' + $replace[0]) }
+    }
+    $command = '          $residencyResults = @(& cargo.exe test --locked --offline --test residency -- --nocapture --test-threads=1)'
+    $bridge = '          $bridgeResults = @(& cargo.exe test --locked --offline --test import_bridge -- --nocapture --test-threads=1)'
+    $wrongStep = $nativeFixture.Replace($command, '')
+    $wrongStep = $wrongStep.Replace($bridge, $bridge + [Environment]::NewLine + $command)
+    $caught = $false
+    try { Assert-NativeCi $wrongStep } catch { $caught = $_.Exception.Message -like 'R235_NATIVE_CI_INCOMPLETE *' }
+    if (-not $caught) { throw 'R235_WRONG_STEP_ACCEPTED' }
+    $wrongJob = $nativeFixture.Replace('  windows-native:', '  ignored-native:') + [Environment]::NewLine + (@('  windows-native:', '    runs-on: windows-2022', '    needs: publication-policy') -join [Environment]::NewLine)
+    $caught = $false
+    try { Assert-NativeCi $wrongJob } catch { $caught = $_.Exception.Message -like 'R235_NATIVE_CI_INCOMPLETE *' }
+    if (-not $caught) { throw 'R235_JOB_SHADOW_ACCEPTED' }
+    $mutant = $nativeFixture.Replace('              throw (''R235_REQUIRED_MARKER_MISSING '' + $marker)', '              Write-Output SKIP')
+    $caught = $false
+    try { Assert-NativeCi $mutant } catch { $caught = $_.Exception.Message -like 'R235_NATIVE_CI_INCOMPLETE *' }
+    if (-not $caught) { throw 'R235_MARKER_CHECK_MUTANT_ACCEPTED' }
+    Write-Output 'R235_NATIVE_CI_CONTRACT_NEGATIVES_PASS cases=7'
     Write-Output 'R234_NATIVE_CI_CONTRACT_NEGATIVES_PASS cases=13'
     Write-Output 'R211_POLICY_SELFTEST_PASS'
     Write-Output 'R211_RESTRICTED_PATH_NEGATIVES_PASS'

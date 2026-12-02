@@ -180,6 +180,25 @@ jobs:
           }
           $bridgeResults | ForEach-Object { Write-Output $_ }
           Write-Output 'R234_REAL_WIN64_SYNTHETIC_IMPORT_CI_PASS'
+      # R235: deterministic CPU-side budget/backpressure and fence-lifetime oracle.
+      # Not a physical GPU residency or gameplay test.
+      - name: R235 bounded residency admission and fence lifetime
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $residencyResults = @(& cargo.exe test --locked --offline --test residency -- --nocapture --test-threads=1)
+          if ($LASTEXITCODE -ne 0) { throw 'R235_RESIDENCY_TEST_FAILED' }
+          foreach ($marker in @(
+              'R235_BOUNDED_ADMISSION_PASS',
+              'R235_FENCE_LIFETIME_PASS',
+              'R235_STRESS_ACCOUNTING_PASS cycles=20000'
+          )) {
+            if (($residencyResults -join "`n") -notlike ('*' + $marker + '*')) {
+              throw ('R235_REQUIRED_MARKER_MISSING ' + $marker)
+            }
+          }
+          $residencyResults | ForEach-Object { Write-Output $_ }
+          Write-Output 'R235_BOUNDED_RESIDENCY_CI_PASS'
       - name: Native executable positive and negative
         shell: pwsh
         run: |
