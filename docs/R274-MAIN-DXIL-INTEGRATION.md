@@ -40,7 +40,9 @@ Test process return codes and raw logs were captured, not inferred.
 | pwsh -NoProfile -NonInteractive -File ./tests/r259-dxil-compute.ps1 -RepoRoot . -ProbeHardware | PASS |
 
 Cache: 2 hit/miss cases, no rewrite on cache hit, 3 invalidation cases,
-4 input/cache path negatives, 2 rejected preprocessor inputs.
+4 input/cache path negatives, 2 rejected preprocessor inputs and
+1 invalid DXBC magic with a forged matching SHA-256 digest negative.
+The forged digest cannot bypass the independent DXBC magic check.
 The shader source hash and compiler binary hash are part of the
 content key. Preprocessor inputs are deliberately rejected because
 transitive include hashes are not part of that key.
@@ -60,6 +62,8 @@ Under %TEMP%\\NEPTUNE-R274-EVIDENCE-20261203
   65EFD59EFAE000682F8F67F987B42D95254B4F80F02015C9903145DD159344BB
 - r259-physical-dxil-after-guard.txt SHA256
   E9E3F0929F029651CA8E3B579C3E58CBCCB89077B0234FC5A4922D5ADBDD90FD
+- r274-forged-digest-magic-neg.txt SHA256
+  9AC27DF76202FA9FB212C7C4C030789D25329A6089A08DDB58F752B5E1FC6853
 - full-rust-tests.stdout.txt SHA256
   3D75BAB724650895CE84B3CD91E1D3C13EEFC6F7F545E6A4A4C98FD4E96DA9F9
 - source-policy-selftest.stdout.txt SHA256

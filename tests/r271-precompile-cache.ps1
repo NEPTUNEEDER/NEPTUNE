@@ -51,6 +51,22 @@ try {
     $fixedManifest = Compile $source
     if ($fixedManifest.Output -cnotcontains 'R271_DXIL_PRECOMPILE_REPAIRED_PASS' -or
         $fixedManifest.Hash -cne $first.Hash) { throw 'R271_CORRUPT_MANIFEST_NOT_REBUILT' }
+
+    # R274: a matching digest does not make non-DXIL bytes executable DXIL.
+    # Mutate the magic and forge a matching digest. The independent DXBC
+    # signature gate must still force a rebuild instead of returning HIT.
+    $forgedBytes = [IO.File]::ReadAllBytes($fixedManifest.Path)
+    [Array]::Copy([Text.Encoding]::ASCII.GetBytes('FAKE'), $forgedBytes, 4)
+    [IO.File]::WriteAllBytes($fixedManifest.Path, $forgedBytes)
+    $forgedDigest = (Get-FileHash -LiteralPath $fixedManifest.Path -Algorithm SHA256).Hash
+    [IO.File]::WriteAllText($manifest, $forgedDigest + [Environment]::NewLine, [Text.Encoding]::ASCII)
+    $magicRebuild = Compile $source
+    if ($magicRebuild.Output -cnotcontains 'R271_DXIL_PRECOMPILE_REPAIRED_PASS' -or
+        $magicRebuild.Hash -cne $first.Hash) {
+        throw 'R274_BAD_MAGIC_WITH_MATCHING_DIGEST_ACCEPTED'
+    }
+    Write-Output 'R274_DXIL_FORGED_DIGEST_MAGIC_NEGATIVE_PASS cases=1'
+
     # Source mutation must create a fresh key, not reuse unrelated compiled bytes.
     Add-Content -LiteralPath $source -Value '// R271 independent comment mutation'
     $changed = Compile $source
