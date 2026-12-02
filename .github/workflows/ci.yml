@@ -398,6 +398,7 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $computeResults = @(& pwsh -NoProfile -NonInteractive -File ./tests/r259-dxil-compute.ps1 -RepoRoot $env:GITHUB_WORKSPACE)
+          $computeResults | ForEach-Object { Write-Output $_ }
           if ($LASTEXITCODE -ne 0) { throw 'R259_NATIVE_DXIL_SELFTEST_FAILED' }
           foreach ($marker in @(
               'R259_SCALAR_ORACLE_PASS words=256',
@@ -410,7 +411,6 @@ jobs:
           )) {
             if ($computeResults -cnotcontains $marker) { throw ('R259_NATIVE_MARKER_MISSING ' + $marker) }
           }
-          $computeResults | ForEach-Object { Write-Output $_ }
           Write-Output 'R259_NATIVE_DXIL_CI_PASS'
       # R250: validate the Rust CONTEXT memory layout against the actual
       # Win64 SDK and verify RtlVirtualUnwind with the registered live frame.
