@@ -1647,3 +1647,89 @@ fn r259_api_set_native_serial_parallel_page_and_unwind_lifetimes() {
     });
     println!("R259_APISET_LIFETIMES_PASS serial=256 parallel=256");
 }
+
+// R260: intentional coverage gap left after the independently merged R259.
+// Three cases beyond its existing seven byte mutants: exact contract version,
+// second import lookup thunk, and the old KERNEL32 fixture crossing modes.
+// All use original synthetic PE bytes and must reject before guest execution.
+#[test]
+fn r260_apiset_version_second_ilt_and_legacy_mode_fail_closed() {
+    use std::{fs, process::Command, time::SystemTime};
+
+    let original = r259_api_set_two_win32_pe();
+    let pos = original[0x520..]
+        .windows(b"l1-1-0".len())
+        .position(|w| w == b"l1-1-0")
+        .expect("R260 exact API-set version in registered source");
+    let version_at = 0x520 + pos + b"l1-1-0".len() - 1;
+    assert_eq!(original[version_at], b'0');
+
+    let mut wrong_version = original.clone();
+    wrong_version[version_at] = b'9';
+
+    let mut wrong_second_ilt = original.clone();
+    assert_ne!(
+        wrong_second_ilt[0x4b8], 0,
+        "R260_ILT_NEGATIVE_WOULD_BE_INERT"
+    );
+    wrong_second_ilt[0x4b8] = 0;
+
+    let wrong_mode = r251_two_win32_pe();
+    assert_ne!(original, wrong_mode);
+    let controls = [
+        ("unsupported-api-set-version", wrong_version),
+        ("unregistered-second-ilt", wrong_second_ilt),
+        ("wrong-legacy-physical-module", wrong_mode),
+    ];
+
+    let nonce = SystemTime::now()
+        .duration_since(SystemTime::UNIX_EPOCH)
+        .unwrap()
+        .as_nanos();
+    let path = std::env::temp_dir().join(format!(
+        "neptune-r260-api-set-neg-{}-{nonce}.pe",
+        std::process::id()
+    ));
+    struct Cleanup(std::path::PathBuf);
+    impl Drop for Cleanup {
+        fn drop(&mut self) {
+            let _ = fs::remove_file(&self.0);
+        }
+    }
+    let _cleanup = Cleanup(path.clone());
+    let binary = env!("CARGO_BIN_EXE_neptune-pe");
+
+    for (name, mutant) in controls {
+        assert_eq!(mutant.len(), 0x600);
+        assert_ne!(mutant, original, "R260_INERT_MUTANT {name}");
+        fs::write(&path, &mutant).unwrap();
+        let result = Command::new(binary)
+            .arg("run-win32-apiset-two-verified")
+            .arg(&path)
+            .output()
+            .unwrap();
+        assert_eq!(result.status.code(), Some(2), "R260_ADMITTED_MUTANT {name}");
+        assert!(
+            String::from_utf8_lossy(&result.stderr)
+                .contains("R259_UNREVIEWED_APISET_IMPORT_NO_EXECUTION"),
+            "R260_WRONG_FAIL_CLOSED_BOUNDARY {name}: {}",
+            String::from_utf8_lossy(&result.stderr)
+        );
+        assert_eq!(fs::read(&path).unwrap(), mutant);
+    }
+
+    // Prevent a vacuous always-reject implementation from passing the suite.
+    fs::write(&path, &original).unwrap();
+    let good = Command::new(binary)
+        .arg("run-win32-apiset-two-verified")
+        .arg(&path)
+        .output()
+        .unwrap();
+    assert_eq!(good.status.code(), Some(0), "R260_VALID_APISET_REJECTED");
+    assert!(
+        String::from_utf8_lossy(&good.stdout).contains("R259_APISET_WIN32_TWO_IMPORT_PASS"),
+        "R260_POSITIVE_EXECUTION_WITNESS_MISSING"
+    );
+    assert_eq!(fs::read(&path).unwrap(), original);
+    println!("R260_APISET_EDGE_NEGATIVES_PASS negatives=3 positive=1");
+}
