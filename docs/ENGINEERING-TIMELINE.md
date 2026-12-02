@@ -10,6 +10,11 @@ required marker was added, then SelfTest/RepoRoot PASS with 14
 native CI mutants. Hosted R285 exact-HEAD CI NOT TESTED at this
 checkpoint. Title boot BLOCKED; gameplay/FPS/soak NOT TESTED.
 [R285 evidence](R285-DXBC-OVERLAP.md).
+Owner physical R285 replay: native RTX 4060 D3D12 copy/fence/readback
+4 x 4096B PASS; DXIL 256-word GPU oracle and fence PASS. Authorized
+GAME CLI rejection exit2 with SHA unchanged. Raw private TEMP log
+SHA-256 recorded; actual title execution still BLOCKED.
+[Owner receipt](R285-OWNER-HARDWARE.md).
 
 R284 (2026-12-03) DXBC part header and payload bounds in original
 source-keyed shader cache. RED owner Windows synthetic malformed
