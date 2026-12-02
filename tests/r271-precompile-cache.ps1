@@ -114,6 +114,45 @@ try {
     }
     Write-Output 'R284_DXBC_PART_BOUNDS_NEGATIVES_PASS cases=2'
 
+    # R285: matching digest, bounds and count must not admit two table
+    # entries pointing at the same physical part.
+    $duplicateBytes = [IO.File]::ReadAllBytes($lengthRebuild.Path)
+    if ([BitConverter]::ToUInt32($duplicateBytes, 28) -lt 2) {
+        throw 'R285_DXBC_TWO_PARTS_REQUIRED'
+    }
+    $firstOffset = [BitConverter]::ToUInt32($duplicateBytes, 32)
+    [BitConverter]::GetBytes([uint32]$firstOffset).CopyTo($duplicateBytes, 36)
+    [IO.File]::WriteAllBytes($lengthRebuild.Path, $duplicateBytes)
+    $digest = (Get-FileHash -LiteralPath $lengthRebuild.Path -Algorithm SHA256).Hash
+    [IO.File]::WriteAllText($manifest, $digest + [Environment]::NewLine, [Text.Encoding]::ASCII)
+    $duplicateRebuild = Compile $source
+    if ($duplicateRebuild.Output -cnotcontains 'R271_DXIL_PRECOMPILE_REPAIRED_PASS' -or
+        $duplicateRebuild.Hash -cne $first.Hash) {
+        throw 'R285_DXBC_DUPLICATE_PART_ACCEPTED'
+    }
+
+    # A second valid in-range header embedded inside the first part payload
+    # must not alias its byte range. Both sizes fit the physical container.
+    $overlapBytes = [IO.File]::ReadAllBytes($duplicateRebuild.Path)
+    $firstOffset = [BitConverter]::ToUInt32($overlapBytes, 32)
+    $firstLength = [BitConverter]::ToUInt32($overlapBytes, [int]$firstOffset + 4)
+    if ($firstLength -lt 8 -or ([uint64]$firstOffset + 16) -gt [uint64]$overlapBytes.Length) {
+        throw 'R285_BASELINE_PART_PAYLOAD_TOO_SHORT'
+    }
+    $innerOffset = [int]$firstOffset + 8
+    [Text.Encoding]::ASCII.GetBytes('OVLP').CopyTo($overlapBytes, $innerOffset)
+    [BitConverter]::GetBytes([uint32]0).CopyTo($overlapBytes, $innerOffset + 4)
+    [BitConverter]::GetBytes([uint32]$innerOffset).CopyTo($overlapBytes, 36)
+    [IO.File]::WriteAllBytes($duplicateRebuild.Path, $overlapBytes)
+    $digest = (Get-FileHash -LiteralPath $duplicateRebuild.Path -Algorithm SHA256).Hash
+    [IO.File]::WriteAllText($manifest, $digest + [Environment]::NewLine, [Text.Encoding]::ASCII)
+    $overlapRebuild = Compile $source
+    if ($overlapRebuild.Output -cnotcontains 'R271_DXIL_PRECOMPILE_REPAIRED_PASS' -or
+        $overlapRebuild.Hash -cne $first.Hash) {
+        throw 'R285_DXBC_OVERLAPPING_PART_ACCEPTED'
+    }
+    Write-Output 'R285_DXBC_PART_SPAN_NEGATIVES_PASS cases=2'
+
     # Source mutation must create a fresh key, not reuse unrelated compiled bytes.
     Add-Content -LiteralPath $source -Value '// R271 independent comment mutation'
     $changed = Compile $source
