@@ -12,6 +12,21 @@ GPU translation or gameplay.
 
 **development workspace, not a playable release.**
 
+**R298 legacy full-runtime bind evidence (2026-12-03, owner Windows):**
+The owner retains a complete 9-crate Victory-derived NEPTUNE runtime in a
+separate source checkout. A fresh Rust 1.100 release build at original clean
+Git HEAD `a4d6749a` produced an actual `victory.exe`; its bind-only
+run against the unchanged owner-authorized title mapped five images and
+reported 134 HLE, 718 host, 72 title bindings and **0 missing**.
+The exact transcript, pinned by SHA256, was validated by the original
+`tools/r298-legacy-bind-evidence.ps1`; its six synthetic negatives and
+positive ran on the owner Windows machine. GitHub Windows CI also
+requires the synthetic contract. No `--execute` was passed; guest
+execution, rendering and gameplay remain NOT TESTED.
+This legacy loader is NOT part of the small GitHub `neptune-pe` main crate,
+and historical GPL/BCPack provenance prevents blind wholesale source copying.
+[Source, observed receipts, migration limits](docs/R298-LEGACY-LOADER-BIND-EVIDENCE.md).
+
 **R297 owner admission runner integrity (2026-12-03, INTEGRATION):**
 An exact-main Windows x64 native build ran five owner-local metadata probes.
 Observed 68 import modules / 587 symbols / 5 reviewed / 582 unresolved,
