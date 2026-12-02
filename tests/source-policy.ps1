@@ -36,6 +36,15 @@ function Assert-PlainText([byte[]]$Bytes, [string]$Path) {
 function Assert-NativeCi([string]$Workflow) {
     # Normalize CRLF before the line-anchored gate checks on Windows.
     $Workflow = $Workflow.Replace("`r`n", "`n")
+    # R235: every mandatory command must belong to one enabled native job.
+    if ([regex]::Matches($Workflow, '(?m)^  windows-native:$').Count -ne 1) {
+        throw 'R235_NATIVE_JOB_DUPLICATED_OR_MISSING'
+    }
+    $nativeJob = [regex]::Match($Workflow, '(?ms)^  windows-native:\n.*?(?=^  [A-Za-z][A-Za-z0-9_-]*:|\z)')
+    if (-not $nativeJob.Success) { throw 'R235_NATIVE_JOB_MISSING' }
+    if ($nativeJob.Value -cmatch '(?m)^ {4}(?:if|continue-on-error):|^ {8}(?:if|continue-on-error):') {
+        throw 'R235_NATIVE_CI_SKIPPED_OR_ADVISORY'
+    }
     # Static fail-closed contract. Execution is checked by a separate required CI job.
     $required = @(
         '(?m)^  windows-native:$',
@@ -61,7 +70,33 @@ function Assert-NativeCi([string]$Workflow) {
         '(?m)^          \$budgetResults = @\(& cargo\.exe test --locked --offline --test work_budget -- --nocapture --test-threads=1\)$'
     )
     foreach ($pattern in $required) {
-        if ($Workflow -cnotmatch $pattern) { throw ('R211_NATIVE_CI_INCOMPLETE ' + $pattern) }
+        if ($nativeJob.Value -cnotmatch $pattern) { throw ('R211_NATIVE_CI_INCOMPLETE ' + $pattern) }
+    }
+    # The four cargo gates must run the exact commands, not an inert step name.
+    foreach ($gate in @(
+        @{ Name = 'Rust format'; Run = 'cargo fmt --all -- --check' }
+        @{ Name = 'Strict Rust Clippy'; Run = 'cargo clippy --all-targets --locked -- -D warnings' }
+        @{ Name = 'Native Rust regression tests'; Run = 'cargo test --locked -- --test-threads=1' }
+        @{ Name = 'Native executable build'; Run = 'cargo build --locked' }
+    )) {
+        $pattern = '(?m)^      - name: ' + [regex]::Escape($gate.Name) + '\n        run: ' + [regex]::Escape($gate.Run) + '$'
+        if ($nativeJob.Value -cnotmatch $pattern) { throw ('R235_NATIVE_CARGO_COMMAND_MISMATCH ' + $gate.Name) }
+    }
+    # A named differential may not borrow its command from an earlier step.
+    foreach ($gate in @(
+        @{ Name = 'R222 native Windows import TLS differential'; Run = '          $observed = @(& $script -RepoRoot $env:GITHUB_WORKSPACE)' }
+        @{ Name = 'R230 native x64 machine code differential'; Run = '          $entryResults = @(& cargo.exe test --locked --offline --test native_entry -- --nocapture --test-threads=1)' }
+        @{ Name = 'R233 fixed synthetic PE entry differential'; Run = '          $mappedResults = @(& cargo.exe test --locked --offline --test mapped_entry -- --nocapture --test-threads=1)' }
+        @{ Name = 'R234 fixed Win64 synthetic IAT callback differential'; Run = '          $bridgeResults = @(& cargo.exe test --locked --offline --test import_bridge -- --nocapture --test-threads=1)' }
+        @{ Name = 'R235 bounded host work budget differential'; Run = '          $budgetResults = @(& cargo.exe test --locked --offline --test work_budget -- --nocapture --test-threads=1)' }
+    )) {
+        $stepPattern = '(?ms)^      - name: ' + [regex]::Escape($gate.Name) + '\n.*?(?=^      - name:|\z)'
+        $step = [regex]::Match($nativeJob.Value, $stepPattern)
+        $runPattern = '(?m)^      - name: ' + [regex]::Escape($gate.Name) + '\n        shell: pwsh\n        run: \|\n          \$ErrorActionPreference = ''Stop''$'
+        $commandPattern = '(?m)^' + [regex]::Escape($gate.Run) + '$'
+        if (-not $step.Success -or $step.Value -cnotmatch $runPattern -or $step.Value -cnotmatch $commandPattern) {
+            throw ('R235_NATIVE_STEP_COMMAND_MISPLACED ' + $gate.Name)
+        }
     }
 }
 if ($SelfTest) {
@@ -98,21 +133,40 @@ if ($SelfTest) {
         '    runs-on: windows-2022'
         '      - name: Exact native source identity'
         '      - name: Rust format'
+        '        run: cargo fmt --all -- --check'
         '      - name: Strict Rust Clippy'
+        '        run: cargo clippy --all-targets --locked -- -D warnings'
         '      - name: Native Rust regression tests'
+        '        run: cargo test --locked -- --test-threads=1'
         '      - name: Cross-format Git blob SHA-1 and SHA-256'
         '      - name: Native executable build'
+        '        run: cargo build --locked'
         '      - name: R228 bounded native import scan'
         '      - name: Native executable positive and negative'
         '      - name: R222 native Windows import TLS differential'
+        '        shell: pwsh'
+        '        run: |'
+        '          $ErrorActionPreference = ''Stop'''
         '          $observed = @(& $script -RepoRoot $env:GITHUB_WORKSPACE)'
         '      - name: R230 native x64 machine code differential'
+        '        shell: pwsh'
+        '        run: |'
+        '          $ErrorActionPreference = ''Stop'''
         '          $entryResults = @(& cargo.exe test --locked --offline --test native_entry -- --nocapture --test-threads=1)'
         '      - name: R233 fixed synthetic PE entry differential'
+        '        shell: pwsh'
+        '        run: |'
+        '          $ErrorActionPreference = ''Stop'''
         '          $mappedResults = @(& cargo.exe test --locked --offline --test mapped_entry -- --nocapture --test-threads=1)'
         '      - name: R234 fixed Win64 synthetic IAT callback differential'
+        '        shell: pwsh'
+        '        run: |'
+        '          $ErrorActionPreference = ''Stop'''
         '          $bridgeResults = @(& cargo.exe test --locked --offline --test import_bridge -- --nocapture --test-threads=1)'
         '      - name: R235 bounded host work budget differential'
+        '        shell: pwsh'
+        '        run: |'
+        '          $ErrorActionPreference = ''Stop'''
         '          $budgetResults = @(& cargo.exe test --locked --offline --test work_budget -- --nocapture --test-threads=1)'
     ) -join [Environment]::NewLine
     Assert-NativeCi $nativeFixture
@@ -122,6 +176,57 @@ if ($SelfTest) {
         try { Assert-NativeCi $mutant } catch { $caught = $_.Exception.Message -like 'R211_NATIVE_CI_INCOMPLETE *' }
         if (-not $caught) { throw ('R216_MISSING_NATIVE_GATE_ACCEPTED ' + $drop) }
     }
+    # R235 - mutate the original full synthetic native job; expect rejection.
+    $cargoCommands = @(
+        '        run: cargo fmt --all -- --check'
+        '        run: cargo clippy --all-targets --locked -- -D warnings'
+        '        run: cargo test --locked -- --test-threads=1'
+        '        run: cargo build --locked'
+    )
+    foreach ($command in $cargoCommands) {
+        if (-not $nativeFixture.Contains($command)) { throw ('R235_NOOP_FIXTURE_MISSING ' + $command) }
+        $mutant = $nativeFixture.Replace($command, "        run: Write-Output 'R235_NOOP'")
+        $caught = $false
+        try { Assert-NativeCi $mutant } catch { $caught = $true }
+        if (-not $caught) { throw ('R235_CARGO_NOOP_ACCEPTED ' + $command) }
+    }
+    Write-Output 'R235_CARGO_NOOP_MUTANTS_REJECTED cases=4'
+    $skipCases = @(
+        $nativeFixture.Replace('    runs-on: windows-2022', "    runs-on: windows-2022`n    if: false")
+        $nativeFixture.Replace('    runs-on: windows-2022', "    runs-on: windows-2022`n    continue-on-error: true")
+        $nativeFixture.Replace('      - name: Native Rust regression tests', "      - name: Native Rust regression tests`n        if: false")
+        $nativeFixture.Replace('      - name: Rust format', "      - name: Rust format`n        continue-on-error: true")
+        $nativeFixture.Replace('      - name: R222 native Windows import TLS differential', "      - name: R222 native Windows import TLS differential`n        if: false")
+    )
+    foreach ($mutant in $skipCases) {
+        $caught = $false
+        try { Assert-NativeCi $mutant } catch { $caught = $true }
+        if (-not $caught) { throw 'R235_NATIVE_SKIP_ACCEPTED' }
+    }
+    Write-Output 'R235_SKIP_CONTROL_MUTANTS_REJECTED cases=5'
+    $shadow = $nativeFixture.Replace('  windows-native:', "  shadow-native:`n    if: false")
+    $shadow += "`n  windows-native:`n    needs: publication-policy`n    runs-on: windows-2022`n      - name: Dummy`n        run: Write-Output 'NOOP'"
+    $caught = $false
+    try { Assert-NativeCi $shadow } catch { $caught = $true }
+    if (-not $caught) { throw 'R235_SHADOW_JOB_ACCEPTED' }
+    Write-Output 'R235_SHADOW_NATIVE_JOB_REJECTED cases=1'
+    $commands = @(
+        '          $observed = @(& $script -RepoRoot $env:GITHUB_WORKSPACE)'
+        '          $entryResults = @(& cargo.exe test --locked --offline --test native_entry -- --nocapture --test-threads=1)'
+        '          $mappedResults = @(& cargo.exe test --locked --offline --test mapped_entry -- --nocapture --test-threads=1)'
+        '          $bridgeResults = @(& cargo.exe test --locked --offline --test import_bridge -- --nocapture --test-threads=1)'
+        '          $budgetResults = @(& cargo.exe test --locked --offline --test work_budget -- --nocapture --test-threads=1)'
+    )
+    foreach ($command in $commands) {
+        if (-not $nativeFixture.Contains($command)) { throw ('R235_STEP_COMMAND_FIXTURE_MISSING ' + $command) }
+        $mutant = $nativeFixture.Replace($command, '')
+        $mutant = $mutant.Replace('      - name: Rust format', ($command + "`n      - name: Rust format"))
+        $caught = $false
+        try { Assert-NativeCi $mutant } catch { $caught = $true }
+        if (-not $caught) { throw ('R235_WRONG_STEP_COMMAND_ACCEPTED ' + $command) }
+    }
+    Write-Output 'R235_CROSS_STEP_COMMAND_MUTANTS_REJECTED cases=5'
+    Write-Output 'R235_CI_BINDING_NEGATIVES_PASS cases=15'
     Write-Output 'R230_NATIVE_CI_CONTRACT_NEGATIVES_PASS cases=9'
     Write-Output 'R233_NATIVE_CI_CONTRACT_NEGATIVES_PASS cases=11'
     Write-Output 'R234_NATIVE_CI_CONTRACT_NEGATIVES_PASS cases=13'
