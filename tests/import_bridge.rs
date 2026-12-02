@@ -603,7 +603,6 @@ fn r249_cli_has_live_unwind_metadata_and_removes_it_before_release() {
     println!("R249_NATIVE_UNWIND_REGISTRATION_PASS");
 }
 
-
 #[test]
 fn r250_original_named_pid_service_calls_host_and_rejects_mutants() {
     use neptune_pe::native_entry::run_verified_synthetic_pid_import_pe;
@@ -668,7 +667,6 @@ fn r250_original_named_pid_service_calls_host_and_rejects_mutants() {
     println!("R250_NAMED_PID_HOST_ABI_PASS cases=6 negatives=8");
 }
 
-
 #[test]
 fn r250_cli_process_id_crosses_original_synthetic_guest_iat() {
     use std::{
@@ -728,11 +726,17 @@ fn r250_cli_process_id_crosses_original_synthetic_guest_iat() {
             "R250_FIRST_DIFFERENCE CLI PID was not the native child PID: {stdout}"
         );
         assert!(
-            stdout.contains("bound_iat=true released=true unwind_registered=true unwind_removed=true"),
+            stdout.contains(
+                "bound_iat=true released=true unwind_registered=true unwind_removed=true"
+            ),
             "R250_OWNER_LIFETIME_FIRST_DIFFERENCE {stdout}"
         );
     }
-    assert_eq!(fs::read(&path).unwrap(), original, "R250_CLI_SOURCE_MUTATED");
+    assert_eq!(
+        fs::read(&path).unwrap(),
+        original,
+        "R250_CLI_SOURCE_MUTATED"
+    );
 
     let bad: [(&str, Vec<String>, &str); 4] = [
         (
@@ -791,6 +795,10 @@ fn r250_cli_process_id_crosses_original_synthetic_guest_iat() {
             );
         }
     }
-    assert_eq!(fs::read(&path).unwrap(), original, "R250_POSTNEGATIVE_MUTATED");
+    assert_eq!(
+        fs::read(&path).unwrap(),
+        original,
+        "R250_POSTNEGATIVE_MUTATED"
+    );
     println!("R250_CLI_PID_HOST_IAT_PASS positives=4 negatives=4");
 }
