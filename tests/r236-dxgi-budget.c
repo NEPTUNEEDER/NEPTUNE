@@ -18,13 +18,22 @@
 
 static int r236_header_contract(void)
 {
-    if (sizeof(DXGI_QUERY_VIDEO_MEMORY_INFO) != 32 ||
-        offsetof(DXGI_QUERY_VIDEO_MEMORY_INFO, Budget) != 0 ||
-        offsetof(DXGI_QUERY_VIDEO_MEMORY_INFO, CurrentUsage) != 8 ||
-        offsetof(DXGI_QUERY_VIDEO_MEMORY_INFO, AvailableForReservation) != 16 ||
-        offsetof(DXGI_QUERY_VIDEO_MEMORY_INFO, CurrentReservation) != 24 ||
-        DXGI_MEMORY_SEGMENT_GROUP_LOCAL != 0 ||
-        DXGI_MEMORY_SEGMENT_GROUP_NON_LOCAL != 1) {
+    /* Use runtime operands, not a constant if() expression: MSVC's
+     * C4127 /W4 /WX treatment differs across native Windows toolchains. */
+    size_t layout[5] = {
+        sizeof(DXGI_QUERY_VIDEO_MEMORY_INFO),
+        offsetof(DXGI_QUERY_VIDEO_MEMORY_INFO, Budget),
+        offsetof(DXGI_QUERY_VIDEO_MEMORY_INFO, CurrentUsage),
+        offsetof(DXGI_QUERY_VIDEO_MEMORY_INFO, AvailableForReservation),
+        offsetof(DXGI_QUERY_VIDEO_MEMORY_INFO, CurrentReservation)
+    };
+    int groups[2] = {
+        DXGI_MEMORY_SEGMENT_GROUP_LOCAL,
+        DXGI_MEMORY_SEGMENT_GROUP_NON_LOCAL
+    };
+    if (layout[0] != 32 || layout[1] != 0 || layout[2] != 8 ||
+        layout[3] != 16 || layout[4] != 24 ||
+        groups[0] != 0 || groups[1] != 1) {
         fputs("R236_SDK_STRUCT_CONTRACT_FAIL\n", stderr);
         return 1;
     }

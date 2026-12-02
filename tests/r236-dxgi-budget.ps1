@@ -9,7 +9,7 @@ function Need([bool]$Condition, [string]$Message) {
 $root = (Resolve-Path -LiteralPath $RepoRoot).Path
 $source = Join-Path $root 'tests\r236-dxgi-budget.c'
 Need (Test-Path -LiteralPath $source -PathType Leaf) 'R236_SOURCE_MISSING'
-$expectedSha = '8c64bc442354c235d313044294a8f495cb1398b9bbafe997c7746fccd91bb870'
+$expectedSha = '0994f03e98c7eff1e3e78ec5da1d33b3e1f99615753a7717c57816ce2b5e1f5f'
 Need ((Get-FileHash -LiteralPath $source -Algorithm SHA256).Hash -ieq $expectedSha) 'R236_SOURCE_HASH_DRIFT'
 $vswhere = 'C:\Program Files (x86)\Microsoft Visual Studio\Installer\vswhere.exe'
 Need (Test-Path -LiteralPath $vswhere -PathType Leaf) 'R236_VSWHERE_MISSING'
