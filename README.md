@@ -12,27 +12,78 @@ GPU translation or gameplay.
 
 **development workspace, not a playable release.**
 
-**R273 manual dispatch identity (2026-12-02, INVESTIGATION):**
-A real manual dispatch on main fb2bf70 generated hosted run 46927167271.
-The publication-policy job passed, but windows-native failed at
-tests/ci-identity.ps1 because R231 rejected workflow_dispatch before
-running any native regression. R273 reproduced that exact failure in a
-test-first Windows integration probe (RED exit 101). The minimal identity
-change now accepts only hosted, valid named branch dispatch refs while
-retaining original SHA/rust/dirty checks, push semantics and PR merge
-parent validation. Focused GREEN 4/4 tests: two positive refs, five
-invalid refs, one nonhost denial and one push regression.
-Fresh owner Windows offline Rustfmt, strict Clippy, full tests, build
-and both source-policy gates all PASS. **Hosted R273 CI NOT TESTED
-until this source reaches GitHub. Title boot BLOCKED; gameplay,
-FPS and long title soak NOT TESTED.**
-[First divergence and test receipts](docs/R273-MANUAL-DISPATCH-IDENTITY.md).
+**R280 Win64 CreateThread import prototype (2026-12-03, EXPERIMENTAL):**
+Read-only import audit now recognizes the exact six-argument public
+Win32 CreateThread prototype for kernel32 and the reviewed process-
+threads API-set version. Owner test-first RED exit101 (0/2),
+GREEN exit0 (2/2, 4 negative mutants); full committed Rust suite,
+strict Clippy, fmt, source policy and offline build PASS. Owner GAME
+read-only audit advanced first unreviewed import from module1/thunk0
+to module1/thunk1; unresolved count 584 to 583. Guest ABI verified,
+guest bound and executed remain 0. run-verified exit2. Gameplay/FPS/
+title soak NOT TESTED. No game bytes, third-party SDK or title code
+were copied into the repository. CI required PR checks still BLOCKED.
+[R280 test-first proof and rollback](docs/R280-PUBLIC-CREATETHREAD-PROTOTYPE.md).
+
+**R278 PR-check admission (2026-12-03, INVESTIGATION):**
+R277 source 9d35445 was pushed to dedicated PR #133 on main
+85d8d45f. On initial readback, GitHub returned zero eligible
+pull_request check-runs for this exact head; both required jobs
+publication-policy and windows-native are still expected.
+The main CI workflow and pull_request trigger are present, but
+workflow_dispatch success on other SHAs cannot satisfy the PR gate.
+Owner-local physical RTX 4060 DXIL compute passed 256/256 scalar
+readback and fence=1 at R277, raw private log SHA-256
+7F7B891D368EDC538815F38503BBB233FAABD2934EF6B19B457E2858AAAC575A.
+Owner GAME read-only contract audit: 68 modules, 563 named and 24
+ordinal imports, 3 reviewed host prototypes, 584 unresolved contracts.
+First gap module=1 thunk=0 reason=unsupported-name. Although the
+fixed API-set maps to kernel32 and exposes the name, guest ABI,
+binding and execution remain 0. run-verified exit=2 with
+R247_UNSUPPORTED_TITLE_NO_EXECUTION; input SHA-256 unchanged.
+Full R278 owner Rust tests/Clippy/build exit=0; private test log SHA-256
+7E577A31E2984E13C6DEB24F0165BADEDD1F06597738D5BC243F1101FB573235.
+Title boot BLOCKED, gameplay/FPS/soak NOT TESTED.
+Seven rebuildable investigation Cargo target caches were cleaned,
+D: free space increased by 1069678592 bytes, source preserved.
+[PR #133 source and CI status](https://github.com/NEPTUNEEDER/NEPTUNE/pull/133).
+
+**R277 CI integration (2026-12-03, INTEGRATION):**
+The original R271 synthetic DXIL precompile source now integrates with
+the latest main R273 source-bound dispatch gate. PR #129 at source
+950898b2 passed genuine pull_request run 46932097291 on its earlier
+fb2bf70 baseline. Teammate PR #132 subsequently moved main to
+85d8d45f; the changed combined tree requires fresh hosted PR checks.
+Older manual exact-merge run 46930026321 also passed both native jobs
+but is not a substitute for required pull_request checks. Title boot
+BLOCKED, gameplay/FPS/title soak NOT TESTED, ETA UNKNOWN.
+[Current evidence and integration history](docs/ENGINEERING-TIMELINE.md).
+
+**R271 synthetic shader precompilation (2026-12-02, EXPERIMENTAL):**
+The original R259 Windows SDK DXC cs_6_0 fixture compiles DXIL once
+into a bounded source/compiler-hash keyed TEMP cache. Repeated runs
+reuse validated DXIL instead of compiling HLSL each time.
+Owner tests: HIT/MISS 2/2, invalidations 3/3, malformed/path negatives
+4/4, physical GPU 256/256 readback words on RTX 4060 for both cold
+and warm runs. Full Rust 219 PASS, 0 FAIL, 5 ignored at original R271
+source. No title shader ISA lifting or PSO caching yet.
+[Commands, hashes and scope](docs/R271-DXIL-PRECOMPILE-CACHE.md).
+
+**R273 main dispatch identity (2026-12-02, INTEGRATED):**
+Original exact-main manual run 46927167271 passed publication-policy
+but failed windows-native at R231_UNSUPPORTED_CI_EVENT.
+Main commit 85d8d45f integrated the narrow R273 correction with
+git-validated branch ref, source SHA, Rust/dirty and PR merge-parent
+checks preserved. It replaces competing branch-local R274 identity
+logic. Owner R273 focused tests 4/4; PR run 46929782561 completed
+SUCCESS. The branch has not claimed title compatibility.
+[First divergence and native evidence](docs/R273-MANUAL-DISPATCH-IDENTITY.md).
 
 **R271 exact-main CI replay (2026-12-02, INVESTIGATION):**
-The existing workflow_dispatch trigger is now merged on main fb2bf70.
-Real GitHub manual run 46927167271 started on that exact source SHA.
-It failed in R231 CI identity checking (not in Rust/native workload).
-R273 is the bounded fix; the unchanged required jobs remain enforced.
+Main afbc0dbe push run 46923351380 passed both hosted jobs.
+The first manual run on fb2bf70 (46927167271) failed CI event identity.
+R273 on main repairs this specific dispatch boundary. Manual checks
+remain distinct from required pull_request checks.
 [R271 exact-main replay boundary](docs/R271-EXACT-MAIN-CI-REPLAY.md).
 
 **R269 exact native CI witness (2026-12-02, INVESTIGATION):**
