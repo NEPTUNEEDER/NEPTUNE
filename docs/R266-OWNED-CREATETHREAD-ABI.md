@@ -2,8 +2,9 @@
 
 Date: 2026-12-02
 Repository: NEPTUNEEDER/NEPTUNE
-Parent: b83df9e79f6eb3074e2a7a650b7d5eeb35694d4d55ae645e868fa81e8c3104f2
-Branch: investigation/r266-owned-createthread-20261202
+Original RED baseline: b83df9e79f6eb3074e2a7a650b7d5eeb35694d4d55ae645e868fa81e8c3104f2
+Integrated parent after rebase: 1d7aed9588f662955b9fec13df5df6dc5c53b89671f97a21b9d9f2d0f81cb8fa
+Branch: integration/r266-host-thread-sparse-main-20261202
 Target: Windows x86-64, Rust 1.100.0, GPL-3.0-only
 Class: HOST-ONLY NATIVE PROBE, NOT Xbox/guest thread dispatch
 Title boot: BLOCKED
@@ -83,6 +84,11 @@ pwsh -NoProfile -NonInteractive -File ./tests/source-policy.ps1 -RepoRoot .
 
 All commands completed with exit zero in one fail-fast command chain:
 R266_FULL_LOCAL_GATE_PASS.
+After team R266 sparse-raw-pages main moved to 1d7aed9, preserved both
+native CI steps across a manual workflow conflict resolution.
+The complete suite was rerun on the new main base and passed, 212 Rust
+tests green, five owner-only tests ignored, zero Rust test failures:
+R266_SPARSERAW_REBASED_GATE_PASS.
 Some owner-only hardware and MSVC-dependent Rust tests were ignored,
 not counted as validated. The CI workflow now has an exact marker-gated
 R266 native Windows test step; hosted exact-source CI remains to verify.
