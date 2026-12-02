@@ -227,6 +227,14 @@ pub struct ImportSymbolCounts {
     pub ordinal: usize,
 }
 
+/// Read-only name candidates for the two original R251 Win32 fixtures.
+/// No guest ABI, export loading, or title entry has been verified.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct FirstHopCoverage {
+    pub imports: ImportSymbolCounts,
+    pub host_candidates: usize,
+}
+
 const MAX_THUNKS_PER_MODULE: usize = 4096;
 const MAX_TOTAL_SYMBOLS: usize = 8192;
 const MAX_SYMBOL_NAME: usize = 256;
@@ -436,4 +444,28 @@ pub fn scan_import_symbols<R: Read + Seek>(
     file_size: u64,
 ) -> Result<ImportSymbolCounts, InspectError> {
     scan_import_symbols_with(reader, file_size, |_, _, _, _| {})
+}
+
+/// Preserve the teammate R253 first-hop CLI contract without duplicating
+/// descriptor/thunk parsing. This reuses the same strict streaming visitor
+/// that audits the first unsupported import contract.
+pub fn scan_first_hop_coverage<R: Read + Seek>(
+    reader: &mut R,
+    file_size: u64,
+) -> Result<FirstHopCoverage, InspectError> {
+    let mut host_candidates = 0;
+    let imports = scan_import_symbols_with(reader, file_size, |_, _, module, identity| {
+        if module.eq_ignore_ascii_case("kernel32.dll")
+            && matches!(
+                identity,
+                ImportIdentity::Name("GetCurrentProcessId" | "GetCurrentThreadId")
+            )
+        {
+            host_candidates += 1;
+        }
+    })?;
+    Ok(FirstHopCoverage {
+        imports,
+        host_candidates,
+    })
 }

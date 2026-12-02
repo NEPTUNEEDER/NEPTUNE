@@ -49,6 +49,8 @@ function Assert-NativeCi([string]$Workflow) {
     $required = @(
         '(?m)^      - name: R253 read-only import contract first gap$'
         '(?m)^          \$audit = @\(& cargo\.exe test --locked --offline --test import_contracts -- --nocapture --test-threads=1\)$'
+        '(?m)^      - name: R253 first-hop redacted import coverage differential$'
+        '(?m)^          \$firstHop = @\(& cargo\.exe test --locked --offline --test import_symbols r253_first_hop_coverage_is_redacted_and_never_admits_guest_execution -- --exact --nocapture --test-threads=1\)$'
         '(?m)^      - name: R250 native Win64 virtual unwind and SDK layout oracle$',
         '(?m)^          \$layout = @\(& pwsh -NoProfile -NonInteractive -File \./tests/r250-win64-context-layout\.ps1 -RepoRoot \$env:GITHUB_WORKSPACE\)$',
         '(?m)^          \$native = @\(& cargo\.exe test --locked --offline --test import_bridge r250_cli_reconstructs_native_prolog_body_and_epilog -- --nocapture --test-threads=1\)$',
@@ -106,6 +108,7 @@ function Assert-NativeCi([string]$Workflow) {
         @{ Name = 'R250 native Win64 virtual unwind and SDK layout oracle'; Run = '          $layout = @(& pwsh -NoProfile -NonInteractive -File ./tests/r250-win64-context-layout.ps1 -RepoRoot $env:GITHUB_WORKSPACE)' }
         @{ Name = 'R250 native Win64 virtual unwind and SDK layout oracle'; Run = '          $native = @(& cargo.exe test --locked --offline --test import_bridge r250_cli_reconstructs_native_prolog_body_and_epilog -- --nocapture --test-threads=1)' }
         @{ Name = 'R253 read-only import contract first gap'; Run = '          $audit = @(& cargo.exe test --locked --offline --test import_contracts -- --nocapture --test-threads=1)' }
+        @{ Name = 'R253 first-hop redacted import coverage differential'; Run = '          $firstHop = @(& cargo.exe test --locked --offline --test import_symbols r253_first_hop_coverage_is_redacted_and_never_admits_guest_execution -- --exact --nocapture --test-threads=1)' }
     )) {
         $stepPattern = '(?ms)^      - name: ' + [regex]::Escape($gate.Name) + '\n.*?(?=^      - name:|\z)'
         $step = [regex]::Match($nativeJob.Value, $stepPattern)
@@ -217,6 +220,24 @@ function Assert-NativeCi([string]$Workflow) {
                 $markerIf.Clauses[0].Item2.Statements[0] -isnot [System.Management.Automation.Language.ThrowStatementAst] -or
                 -not $markerIf.Clauses[0].Item2.Statements[0].Extent.Text.Contains('R253_IMPORT_CONTRACT_WITNESS_MISSING')) {
                 throw 'R253_MARKER_FAILURE_NOT_FAIL_CLOSED'
+            }
+        }
+        if ($gate.Name -ceq 'R253 first-hop redacted import coverage differential') {
+            $marker = 'R253_FIRST_HOP_REDACTED_CANDIDATE_PASS positives=1 negatives=2'
+            $conditions = @($scriptAst.EndBlock.Statements | Where-Object {
+                ($_ -is [System.Management.Automation.Language.IfStatementAst]) -and
+                ($_.Extent.Text.Contains($marker))
+            })
+            if ($conditions.Count -ne 1 -or
+                -not $conditions[0].Clauses[0].Item1.Extent.Text.Contains('$LASTEXITCODE') -or
+                -not $conditions[0].Clauses[0].Item1.Extent.Text.Contains('-notlike') -or
+                $conditions[0].Clauses[0].Item2.Statements.Count -ne 1 -or
+                $conditions[0].Clauses[0].Item2.Statements[0] -isnot [System.Management.Automation.Language.ThrowStatementAst] -or
+                -not $conditions[0].Clauses[0].Item2.Statements[0].Extent.Text.Contains('R253_NATIVE_FIRST_HOP_ORACLE_FAILED')) {
+                throw 'R253_NATIVE_WITNESS_NOT_FAIL_CLOSED'
+            }
+            if ($step.Value -cnotmatch "(?m)^          Write-Output 'R253_FIRST_HOP_NATIVE_CI_PASS'$") {
+                throw 'R253_NATIVE_SUCCESS_MARKER_MISSING'
             }
         }
         # R252: the R250 marker check must run at the top level of the
@@ -416,6 +437,15 @@ if ($SelfTest) {
         '            }'
         '          }'
         '          Write-Output ''R253_IMPORT_CONTRACT_NATIVE_CI_PASS cases=4'''
+        '      - name: R253 first-hop redacted import coverage differential'
+        '        shell: pwsh'
+        '        run: |'
+        '          $ErrorActionPreference = ''Stop'''
+        '          $firstHop = @(& cargo.exe test --locked --offline --test import_symbols r253_first_hop_coverage_is_redacted_and_never_admits_guest_execution -- --exact --nocapture --test-threads=1)'
+        '          if ($LASTEXITCODE -ne 0 -or (($firstHop -join "`n") -notlike ''*R253_FIRST_HOP_REDACTED_CANDIDATE_PASS positives=1 negatives=2*'')) {'
+        '            throw ''R253_NATIVE_FIRST_HOP_ORACLE_FAILED'''
+        '          }'
+        '          Write-Output ''R253_FIRST_HOP_NATIVE_CI_PASS'''
     ) -join [Environment]::NewLine
     Assert-NativeCi $nativeFixture
     # R253 RED: the selftest must detect removal of the entire new CI step.
@@ -603,6 +633,21 @@ if ($SelfTest) {
     try { Assert-NativeCi $withoutMarker } catch { $caught = $true }
     if (-not $caught) { throw 'R250_NATIVE_WITNESS_REMOVAL_ACCEPTED' }
     Write-Output 'R250_NATIVE_CI_CONTRACT_NEGATIVES_PASS cases=6'
+    $r253Step = '      - name: R253 first-hop redacted import coverage differential'
+    $r253Cmd = '          $firstHop = @(& cargo.exe test --locked --offline --test import_symbols r253_first_hop_coverage_is_redacted_and_never_admits_guest_execution -- --exact --nocapture --test-threads=1)'
+    $r253Throw = '            throw ''R253_NATIVE_FIRST_HOP_ORACLE_FAILED'''
+    foreach ($drop in @($r253Step, $r253Cmd, $r253Throw)) {
+        if (-not $nativeFixture.Contains($drop)) { throw 'R253_SELFTEST_FIXTURE_DRIFT' }
+        $mutant = $nativeFixture.Replace($drop, '')
+        $caught = $false
+        try { Assert-NativeCi $mutant } catch { $caught = $true }
+        if (-not $caught) { throw ('R253_MANDATORY_CI_CONTRACT_BYPASSED ' + $drop) }
+    }
+    $skipped = $nativeFixture.Replace($r253Step, ($r253Step + [Environment]::NewLine + '        if: false'))
+    $caught = $false
+    try { Assert-NativeCi $skipped } catch { $caught = $true }
+    if (-not $caught) { throw 'R253_SKIPPED_CI_STEP_ACCEPTED' }
+    Write-Output 'R253_NATIVE_CI_CONTRACT_NEGATIVES_PASS cases=4'
     # R242 test-first: static native CI gates must reject PowerShell early success
     # even when the required command remains as source text in its named step.
     $r242Transfers = @(

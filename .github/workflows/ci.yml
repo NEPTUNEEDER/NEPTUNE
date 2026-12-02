@@ -139,6 +139,19 @@ jobs:
           }
           $audit | ForEach-Object { Write-Output $_ }
           Write-Output 'R253_IMPORT_CONTRACT_NATIVE_CI_PASS cases=4'
+      # Preserve the teammate R253 first-hop CLI test with an independent
+      # source-bound native witness. Both CLIs share the single parser.
+      - name: R253 first-hop redacted import coverage differential
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $false
+          $firstHop = @(& cargo.exe test --locked --offline --test import_symbols r253_first_hop_coverage_is_redacted_and_never_admits_guest_execution -- --exact --nocapture --test-threads=1)
+          if ($LASTEXITCODE -ne 0 -or (($firstHop -join "`n") -notlike '*R253_FIRST_HOP_REDACTED_CANDIDATE_PASS positives=1 negatives=2*')) {
+            throw 'R253_NATIVE_FIRST_HOP_ORACLE_FAILED'
+          }
+          $firstHop | ForEach-Object { Write-Output $_ }
+          Write-Output 'R253_FIRST_HOP_NATIVE_CI_PASS'
       # R222 is mandatory: native Windows loader and NEPTUNE inspect the same
       # newly built synthetic MSVC DLL. A C mutation must be rejected.
       - name: R222 native Windows import TLS differential

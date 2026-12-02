@@ -103,6 +103,53 @@ To undo its additions after integrating, revert the reviewed R253 commits
 and rerun exact-source native CI. Never reset/force-push main or remove
 R50, GAME, ref or teammate worktrees.
 
+## Concurrent main reconciliation and second admission boundary
+
+Team main advanced concurrently from 6d2d953 to
+93404fbf18d7010ca8e7a273297dbd944809734f2f353f77d732d8f0aa08541c.
+Non-fast-forward main push was correctly rejected without force.
+The new upstream preserves `neptune-pe first-hop` candidate counting and
+its mandatory Windows CI witness, as documented independently in
+[R253-FIRST-HOP-COVERAGE.md](R253-FIRST-HOP-COVERAGE.md).
+
+Reconciliation retains BOTH diagnostic CLI contracts and BOTH native CI
+steps. One original validated thunk visitor in src/import_scan.rs now
+drives import_contract::audit_import_contracts and
+scan_first_hop_coverage. The latter recognizes the same exact two names
+and module as the original teammate source; no second parser or
+guest loader is introduced.
+
+Owner Windows re-verification against the actual reconciled worktree:
+- R253 contract tests 7/7 PASS.
+- Teammate R253 first-hop redacted differential 1/1 PASS, two negative
+  controls, unchanged source, zero title instructions.
+- Both CI policy suites PASS, including R253 contract negatives=5,
+  R253 first-hop negatives=4 and inherited R252 negatives=4.
+- Full offline Rust tests, Rustfmt, Clippy -D warnings and native build PASS.
+  Existing ignored tests remain explicitly ignored.
+- Owner physical D3D12: 4 x 4096-byte exact GPU fence/readback, mutation
+  rejection and resource-owner cleanup PASS.
+- Same private title bytes were scanned read-only through BOTH commands;
+  each reported 68/563/24, zero name candidates and blocked title entry.
+  The title's SHA-256 before/after matched.
+
+Another independent obstacle was confirmed by the read-only PE header:
+```text
+R253_IMAGE_SIZE_BYTES=184995840
+R253_SYNTHETIC_MAPPER_MAX_BYTES=16777216
+R253_IMAGE_EXCEEDS_SYNTHETIC_MAPPER=True
+R253_HEADER_INPUT_UNCHANGED=True
+```
+The 16 MiB mapper is deliberately restricted to original synthetic
+fixtures. Increasing this constant does not make a general game image
+loader correct. Actual guest virtual memory, imports, relocation and
+lifetime must be independently specified and verified.
+
+Title execution remains BLOCKED. Gameplay, FPS and game long soak remain
+NOT TESTED. The finish date remains UNKNOWN. CI on the exact reconciled
+Git SHA and then the post-main Git SHA must succeed before integration
+can be reported PASS.
+
 Next safe action: obtain a legal, independently specified service contract
 for the first unsupported import, then implement a small synthetic typed ABI
 differential with a negative mismatch case before any executable guest entry.
