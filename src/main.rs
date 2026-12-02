@@ -8,7 +8,8 @@ use neptune_pe::{
 
 fn usage() {
     println!(
-        "neptune-pe 0.1.0\nusage: neptune-pe inspect <path>\n       neptune-pe imports <path>\n       neptune-pe run-verified <path> (reviewed synthetic PE only)\n       neptune-pe run-import-verified <path> <a> <b> (reviewed synthetic IAT only)\n       neptune-pe run-ordinal-verified <path> <a> <b> (reviewed ordinal #77 only)\n       neptune-pe run-dual-verified <path> <a> <b> (two original synthetic imports)\n       neptune-pe run-pid-verified <path> <a> <b> (typed guest-to-host PID service)\n       neptune-pe run-win32-import-verified <path> (fixed kernel32 IAT only)\n       neptune-pe run-win32-two-verified <path> (two fixed kernel32 IAT entries)\n       neptune-pe symbols <path>\n       neptune-pe contracts <path> (read-only, never admits title execution)\n       neptune-pe first-hop <path> (redacted metadata; NEVER executes game)\n       neptune-pe probe-host-export <module> <symbol> <abi> (fixed Win32 probe)\n       neptune-pe --version\n       neptune-pe --help"
+        "neptune-pe 0.1.0\nusage: neptune-pe inspect <path>\n       neptune-pe imports <path>\n       neptune-pe run-verified <path> (reviewed synthetic PE only)\n       neptune-pe run-import-verified <path> <a> <b> (reviewed synthetic IAT only)\n       neptune-pe run-ordinal-verified <path> <a> <b> (reviewed ordinal #77 only)\n       neptune-pe run-dual-verified <path> <a> <b> (two original synthetic imports)\n       neptune-pe run-pid-verified <path> <a> <b> (typed guest-to-host PID service)\n       neptune-pe run-win32-import-verified <path> (fixed kernel32 IAT only)\n       neptune-pe run-win32-two-verified <path> (two fixed kernel32 IAT entries)
+       neptune-pe run-apiset-two-verified <path> (exact synthetic Win64 API-set PID/TID IAT only)\n       neptune-pe symbols <path>\n       neptune-pe contracts <path> (read-only, never admits title execution)\n       neptune-pe first-hop <path> (redacted metadata; NEVER executes game)\n       neptune-pe probe-host-export <module> <symbol> <abi> (fixed Win32 probe)\n       neptune-pe --version\n       neptune-pe --help"
     );
 }
 
@@ -42,14 +43,16 @@ fn main() -> ExitCode {
             return ExitCode::from(2);
         }
     }
-    if args.len() == 2 && args[0] == "run-win32-two-verified" {
+    if args.len() == 2
+        && (args[0] == "run-win32-two-verified" || args[0] == "run-apiset-two-verified")
+    {
         #[cfg(all(target_os = "windows", target_arch = "x86_64"))]
         {
-            return run_win32_two_verified(&args[1]);
+            return run_win32_two_verified(&args[1], args[0] == "run-apiset-two-verified");
         }
         #[cfg(not(all(target_os = "windows", target_arch = "x86_64")))]
         {
-            eprintln!("R251_NATIVE_PLATFORM_UNSUPPORTED");
+            eprintln!("R251_R259_NATIVE_PLATFORM_UNSUPPORTED");
             return ExitCode::from(2);
         }
     }
@@ -663,7 +666,7 @@ fn run_win32_import_verified(path: &std::ffi::OsStr) -> ExitCode {
 }
 
 #[cfg(all(target_os = "windows", target_arch = "x86_64"))]
-fn run_win32_two_verified(path: &std::ffi::OsStr) -> ExitCode {
+fn run_win32_two_verified(path: &std::ffi::OsStr, api_set: bool) -> ExitCode {
     use std::io::Read;
 
     let mut file = match File::open(std::path::Path::new(path)) {
@@ -681,7 +684,14 @@ fn run_win32_two_verified(path: &std::ffi::OsStr) -> ExitCode {
         }
     };
     if length != 0x600 {
-        eprintln!("R251_UNSUPPORTED_SOURCE_LENGTH_NO_EXECUTION");
+        eprintln!(
+            "{}",
+            if api_set {
+                "R259_UNSUPPORTED_SOURCE_LENGTH_NO_EXECUTION"
+            } else {
+                "R251_UNSUPPORTED_SOURCE_LENGTH_NO_EXECUTION"
+            }
+        );
         return ExitCode::from(2);
     }
     let mut source = [0u8; 0x600];
@@ -692,7 +702,14 @@ fn run_win32_two_verified(path: &std::ffi::OsStr) -> ExitCode {
     match file.metadata() {
         Ok(metadata) if metadata.len() == length => {}
         Ok(_) => {
-            eprintln!("R251_INPUT_LENGTH_CHANGED_NO_EXECUTION");
+            eprintln!(
+                "{}",
+                if api_set {
+                    "R259_INPUT_LENGTH_CHANGED_NO_EXECUTION"
+                } else {
+                    "R251_INPUT_LENGTH_CHANGED_NO_EXECUTION"
+                }
+            );
             return ExitCode::from(2);
         }
         Err(err) => {
@@ -700,7 +717,12 @@ fn run_win32_two_verified(path: &std::ffi::OsStr) -> ExitCode {
             return ExitCode::from(1);
         }
     }
-    match neptune_pe::host_export::run_verified_two_win32_import_pe(&source) {
+    let run = if api_set {
+        neptune_pe::host_export::run_verified_two_apiset_import_pe(&source)
+    } else {
+        neptune_pe::host_export::run_verified_two_win32_import_pe(&source)
+    };
+    match run {
         Ok(obs)
             if obs.call.bound_slots == 2
                 && obs.call.code_before == neptune_pe::native_entry::PAGE_READWRITE
@@ -711,22 +733,54 @@ fn run_win32_two_verified(path: &std::ffi::OsStr) -> ExitCode {
                 && obs.call.unwind_registered
                 && obs.call.unwind_removed =>
         {
-            println!(
-                "R251_WIN32_TWO_IMPORT_PASS pid={} tid={} sum={} bound_slots={}",
-                obs.process_id, obs.thread_id, obs.call.value, obs.call.bound_slots
-            );
+            if api_set {
+                println!(
+                    "R259_APISET_TWO_IMPORT_PASS pid={} tid={} sum={} bound_slots={} unwind={}",
+                    obs.process_id,
+                    obs.thread_id,
+                    obs.call.value,
+                    obs.call.bound_slots,
+                    obs.call.unwind_registered && obs.call.unwind_removed
+                );
+            } else {
+                println!(
+                    "R251_WIN32_TWO_IMPORT_PASS pid={} tid={} sum={} bound_slots={}",
+                    obs.process_id, obs.thread_id, obs.call.value, obs.call.bound_slots
+                );
+            }
             ExitCode::SUCCESS
         }
         Ok(_) => {
-            eprintln!("R251_TWO_IMPORT_STATE_MISMATCH");
+            eprintln!(
+                "{}",
+                if api_set {
+                    "R259_APISET_TWO_IMPORT_STATE_MISMATCH"
+                } else {
+                    "R251_TWO_IMPORT_STATE_MISMATCH"
+                }
+            );
             ExitCode::from(2)
         }
         Err(err) if err.kind() == std::io::ErrorKind::PermissionDenied => {
-            eprintln!("R251_UNREVIEWED_IMPORT_NO_EXECUTION");
+            eprintln!(
+                "{}",
+                if api_set {
+                    "R259_UNREVIEWED_IMPORT_NO_EXECUTION"
+                } else {
+                    "R251_UNREVIEWED_IMPORT_NO_EXECUTION"
+                }
+            );
             ExitCode::from(2)
         }
         Err(_) => {
-            eprintln!("R251_TWO_IMPORT_FAILED_CLOSED");
+            eprintln!(
+                "{}",
+                if api_set {
+                    "R259_APISET_TWO_IMPORT_FAILED_CLOSED"
+                } else {
+                    "R251_TWO_IMPORT_FAILED_CLOSED"
+                }
+            );
             ExitCode::from(2)
         }
     }
