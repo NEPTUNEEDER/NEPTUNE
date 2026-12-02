@@ -3,6 +3,31 @@
 Snapshot: 2026-12-02. Destination: NEPTUNEEDER/NEPTUNE. Default branch: main.
 Calendar deadline: UNKNOWN.
 
+R264 (2026-12-02) first unsupported import public Win32 API-set provider:
+owner private GAME (120181760 bytes, 68 modules, 563 named, 24 ordinals,
+584 unresolved) read-only first gap module1/thunk0; exact public
+api-ms-win-core-processthreads-l1-1-0.dll, not l1-1-2. One original
+Windows loader probe uses only fixed public API-set versions V110/V112,
+LoadLibraryW and GetModuleFileNameW observed provider KERNEL32.DLL, and
+GetProcAddress reported exact export name present. R263 two-pass symbol
+TOCTOU defect caught by original read-once test and corrected with one
+bounded scan. TDD native RED exit101 absent CLI, second RED on double
+symbol read, third RED on wrong API-set version, GREEN 5/5 focused
+synthetic tests including wrong case, wrong module, unsupported version
+and ordinal, malformed late IAT. Full owner Windows Rustfmt/Clippy
+-D warnings/offline cargo test/build PASS. Mandatory native Windows CI
+step RED absent then GREEN: 10/10 fail-open mutations rejected;
+R263 8/8 and R262 9/9 inherited. Owner GAME/CLI hashes unchanged,
+verified native GAME admission rejected exit2, guest ABI verified0,
+guest bound0, guest executed0. This verifies only host Windows loader
+mapping, not Xbox platform ABI or title boot. No imported backend,
+GAME bytes or restricted proprietary data. Protected R50 preserved.
+Release / title boot BLOCKED; actual gameplay/FPS/title soak NOT TESTED.
+GitHub PR/main exact-source CI NOT TESTED at document creation.
+Completion date UNKNOWN.
+[R264 provenance and exact first difference](R264-FIRST-GAP-APISET.md).
+
+
 R264 (2026-12-02) original data-only Windows sparse reservation owner
 added on top of R262's PE32+ layout planner. Native RED E0432 exit101,
 GREEN four integration tests: 192 MiB private virtual address

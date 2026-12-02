@@ -1,6 +1,35 @@
 NEPTUNE TASK LEDGER
 ===================
 
+Revision ID: R264-FIRST-GAP-APISET-LOADER
+Classification: INVESTIGATION -> INTEGRATION
+Status: PASS owner Windows fixed public OS loader-name probe only
+Base Git Commit: 7023d2f6eea61e5be0621daffef03436809a7e66eb53b7d3e392eb1e77ae2e2e
+Source: src/host_export.rs, src/import_contract.rs, src/main.rs
+CI: tests/import_contracts.rs, tests/source-policy.ps1, .github/workflows/ci.yml
+Docs: docs/R264-FIRST-GAP-APISET.md, README.md, docs/ENGINEERING-TIMELINE.md
+Host: fixed public API-set V110/V112 LoadLibraryW -> KERNEL32.DLL
+Owner: first GAME import module1/thunk0 under public API-set V110
+Regression: original RED exit101, double-symbol-scan RED, wrong-version RED
+Native focused: GREEN 5/5, including 4 negatives and malformed-IAT refusal
+Windows full Rust/fmt/Clippy/build: PASS
+CI: missing-step RED -> GREEN 10 negative mutants
+Preserved inherited: R263 8 negatives / R262 9 negatives
+GAME/CLI SHA256 before/after: identical
+Guest ABI verified 0, guest imports bound 0, title code executed 0
+Game executable admission: refused exit 2; boot/release BLOCKED
+Gameplay/FPS/title long soak: NOT TESTED
+GitHub exact-source PR/main CI: NOT TESTED pending publication
+Finish date: UNKNOWN
+License/provenance: no external backend, private GAME bytes, BCPack imported
+Protected R50/GAME/ref/dev and concurrent team worktrees unchanged
+Rollback: revert only R264 integration in successor branch; reverify native CI
+Next: independently verify exact guest ABI before any title service binding
+
+----------------------------------------
+
+
+
 Revision ID: R264-SPARSE-VM-OWNERSHIP
 Classification: EXPERIMENTAL Win64 virtual memory ownership
 Base Git SHA256: 7023d2f6eea61e5be0621daffef03436809a7e66eb53b7d3e392eb1e77ae2e2e
