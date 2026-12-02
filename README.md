@@ -19,7 +19,7 @@ runs reuse validated DXIL rather than compiling HLSL each time.
 Owner tests: HIT/MISS 2/2, invalidations 3/3, malformed/path negatives
 4/4, native GPU 256/256 readback words on RTX 4060 for both cold and
 warm runs. Full Rust 219 PASS, 0 FAIL, 5 ignored. CI source-policy
-rejects 9 native gate mutations. No NVIDIA binaries or GAME bytes
+rejects 10 native gate mutations. No NVIDIA binaries or GAME bytes
 included; no title shader ISA lifting or PSO caching yet. **Title boot
 BLOCKED, gameplay/FPS/title soak NOT TESTED, ETA UNKNOWN.**
 [Commands, hashes and scope](docs/R271-DXIL-PRECOMPILE-CACHE.md).

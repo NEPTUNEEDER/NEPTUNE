@@ -30,7 +30,7 @@ mutation 3 PASS, invalid/missing/oversized/outside-TEMP 4 rejected.
 Both cold and warm RTX 4060 D3D12 compute runs matched 256-word
 scalar oracle and released original owned scratch. Full Rust suite
 219 PASS, 0 FAIL, 5 ignored; build/fmt/Clippy PASS, required CI
-source-policy 9 mutation negatives PASS. This does NOT persist a GPU
+source-policy 10 mutation negatives PASS. This does NOT persist a GPU
 PSO or support title shaders. GAME read-only probe: KERNEL32 host
 export present, guest ABI/bound/executed 0; run-verified exit2;
 GAME SHA-256 unchanged. Title boot/release BLOCKED; gameplay/FPS/title

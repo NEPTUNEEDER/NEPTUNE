@@ -223,6 +223,7 @@ function Assert-NativeCi([string]$Workflow) {
             $condition = $guards[0].Clauses[0].Item1.Extent.Text
             foreach ($token in @('$LASTEXITCODE', '$cacheResults', '-cnotcontains',
                 'R271_DXIL_PRECOMPILE_HIT_MISS_PASS cases=2',
+                'R271_DXIL_PRECOMPILE_NO_REWRITE_PASS',
                 'R271_DXIL_PRECOMPILE_INVALIDATION_PASS cases=3',
                 'R271_DXIL_PRECOMPILE_NEGATIVES_PASS cases=4',
                 'R271_OWNED_TEST_SCRATCH_CLEANED')) {
@@ -878,7 +879,7 @@ if ($SelfTest) {
         '        run: |'
         '          $ErrorActionPreference = ''Stop'''
         '          $cacheResults = @(& pwsh -NoProfile -NonInteractive -File ./tests/r271-precompile-cache.ps1 -RepoRoot $env:GITHUB_WORKSPACE)'
-        '          if ($LASTEXITCODE -ne 0 -or $cacheResults -cnotcontains ''R271_DXIL_PRECOMPILE_HIT_MISS_PASS cases=2'' -or $cacheResults -cnotcontains ''R271_DXIL_PRECOMPILE_INVALIDATION_PASS cases=3'' -or $cacheResults -cnotcontains ''R271_DXIL_PRECOMPILE_NEGATIVES_PASS cases=4'' -or $cacheResults -cnotcontains ''R271_OWNED_TEST_SCRATCH_CLEANED'') {'
+        '          if ($LASTEXITCODE -ne 0 -or $cacheResults -cnotcontains ''R271_DXIL_PRECOMPILE_HIT_MISS_PASS cases=2'' -or $cacheResults -cnotcontains ''R271_DXIL_PRECOMPILE_NO_REWRITE_PASS'' -or $cacheResults -cnotcontains ''R271_DXIL_PRECOMPILE_INVALIDATION_PASS cases=3'' -or $cacheResults -cnotcontains ''R271_DXIL_PRECOMPILE_NEGATIVES_PASS cases=4'' -or $cacheResults -cnotcontains ''R271_OWNED_TEST_SCRATCH_CLEANED'') {'
         '            throw ''R271_PRECOMPILE_NATIVE_CI_FAILED'''
         '          }'
         '          $cacheResults | ForEach-Object { Write-Output $_ }'
@@ -1214,6 +1215,7 @@ if ($SelfTest) {
         $r271Step
         '          $cacheResults = @(& pwsh -NoProfile -NonInteractive -File ./tests/r271-precompile-cache.ps1 -RepoRoot $env:GITHUB_WORKSPACE)'
         'R271_DXIL_PRECOMPILE_HIT_MISS_PASS cases=2'
+        'R271_DXIL_PRECOMPILE_NO_REWRITE_PASS'
         'R271_DXIL_PRECOMPILE_INVALIDATION_PASS cases=3'
         'R271_DXIL_PRECOMPILE_NEGATIVES_PASS cases=4'
         'R271_OWNED_TEST_SCRATCH_CLEANED'
@@ -1231,7 +1233,7 @@ if ($SelfTest) {
     $caught = $false
     try { Assert-NativeCi $disabled271 } catch { $caught = $true }
     if (-not $caught) { throw 'R271_NATIVE_CI_DISABLED_ACCEPTED' }
-    Write-Output 'R271_NATIVE_CI_NEGATIVES_PASS cases=9'
+    Write-Output 'R271_NATIVE_CI_NEGATIVES_PASS cases=10'
     # R250 RED: removing, relocating or disabling the SDK/Rust oracle
     # must make publication policy reject the workflow.
     $r250Step = '      - name: R250 native Win64 virtual unwind and SDK layout oracle'

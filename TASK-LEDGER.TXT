@@ -12,7 +12,7 @@ HLSL/DXC identity: SHA-256 + cs_6_0/main, artifact bounded to 1 MiB
 Owner test: cache hit/miss 2 PASS, invalidation 3 PASS, negatives 4 rejected
 GPU physical: RTX 4060 original R259 dispatch two runs; both 256/256 PASS
 Full Rust: 219 passed, 0 failed, 5 ignored
-Source-policy: 9 negative controls rejected; RepoRoot PASS
+Source-policy: 10 negative controls rejected; RepoRoot PASS
 Owner GAME: read-only import probe exit0, run-verified exit2
 Guest ABI/bound/executed=0; owner GAME SHA256 before/after identical
 Title boot/release BLOCKED; gameplay/FPS/title soak NOT TESTED

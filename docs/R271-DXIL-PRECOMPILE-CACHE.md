@@ -61,7 +61,8 @@ cargo fmt --all -- --check
 ```
 
 Owner Windows R271 original synthetic fixture:
-- HIT/MISS: 2 cases PASS
+- HIT/MISS: 2 cases PASS, including an owner-controlled last-write
+  timestamp proving the second invocation did not rewrite cached DXIL
 - Cache corruption, manifest corruption, source mutation: 3 cases PASS
 - Invalid HLSL, oversized HLSL, missing source, cache outside TEMP:
   4 negative cases rejected
@@ -73,7 +74,7 @@ Owner Windows R271 original synthetic fixture:
   7A1F135C20FBFC157AD4B992825D10454F9D1AB0D1F0ECBC92B817454EABEDB5
 - Full Rust regression: 219 passed, 0 failed, 5 ignored across 30
   test harnesses; strict Clippy, fmt and offline build exit 0.
-- Required Windows CI source-policy selftest rejects nine distinct
+- Required Windows CI source-policy selftest rejects ten distinct
   removed/disabled/mutated commands, throw and evidence markers.
   Source-policy RepoRoot final exit 0. Before adding the CI step it
   failed with R211_NATIVE_CI_INCOMPLETE (expected RED).

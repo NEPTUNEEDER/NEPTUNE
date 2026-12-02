@@ -25,11 +25,19 @@ try {
     }
     $first = Compile $source
     if ($first.Output -cnotcontains 'R271_DXIL_PRECOMPILE_MISS_PASS') { throw 'R271_MISS_NOT_OBSERVED' }
+    # Force a known timestamp. A disguised rebuild may yield identical SHA256
+    # but changes the artifact's last-write time. A real cache hit does not.
+    $sentinelUtc = [DateTime]::SpecifyKind([DateTime]'2003-01-02T03:04:05', [DateTimeKind]::Utc)
+    [IO.File]::SetLastWriteTimeUtc($first.Path, $sentinelUtc)
     $second = Compile $source
     if ($second.Output -cnotcontains 'R271_DXIL_PRECOMPILE_HIT_PASS' -or $second.Hash -cne $first.Hash -or $second.Path -cne $first.Path) {
         throw 'R271_REUSE_OR_HASH_DIVERGENCE'
     }
+    if ([IO.File]::GetLastWriteTimeUtc($second.Path) -ne $sentinelUtc) {
+        throw 'R271_HIT_REWROTE_CACHE_OBJECT'
+    }
     Write-Output 'R271_DXIL_PRECOMPILE_HIT_MISS_PASS cases=2'
+    Write-Output 'R271_DXIL_PRECOMPILE_NO_REWRITE_PASS'
 
     # Attack cache bytes while leaving the claimed digest untouched.
     [IO.File]::WriteAllBytes($second.Path, [byte[]](0..31))
