@@ -69,6 +69,26 @@ impl FrameRing {
         self.next = 0;
     }
 
+    /// Copy the newest intervals, oldest to newest, into caller-owned storage.
+    ///
+    /// The return value is the initialized prefix length. A short destination
+    /// drops older samples; an oversized one keeps its unused tail unchanged.
+    /// No heap allocation, sorting or clock access. Single-owner use only.
+    pub fn copy_recent_into(&self, output: &mut [u32]) -> usize {
+        let count = self.count.min(output.len());
+        if count == 0 {
+            return 0;
+        }
+        // 'next' points just after the newest sample, even after rollover.
+        let start = (self.next + FRAME_CAPACITY - count) % FRAME_CAPACITY;
+        let first = (FRAME_CAPACITY - start).min(count);
+        output[..first].copy_from_slice(&self.intervals_us[start..start + first]);
+        if first < count {
+            output[first..count].copy_from_slice(&self.intervals_us[..count - first]);
+        }
+        count
+    }
+
     /// Take a bounded, allocation-free snapshot. Sorting is NOT the record path.
     ///
     /// p50/p95/p99 use nearest-rank order statistics. Low FPS uses the
