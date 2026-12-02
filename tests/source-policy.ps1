@@ -106,6 +106,38 @@ function Assert-NativeCi([string]$Workflow) {
         if (-not $step.Success -or $step.Value -cnotmatch $runPattern -or $step.Value -cnotmatch $commandPattern) {
             throw ('R235_NATIVE_STEP_COMMAND_MISPLACED ' + $gate.Name)
         }
+        # R242: parse the actual PowerShell run block, not YAML text. A required
+        # command being present does not imply it will execute before an exit.
+        $marker = "        run: |`n"
+        $markerAt = $step.Value.IndexOf($marker, [StringComparison]::Ordinal)
+        if ($markerAt -lt 0) { throw ('R242_NATIVE_RUN_BLOCK_MISSING ' + $gate.Name) }
+        $payload = $step.Value.Substring($markerAt + $marker.Length)
+        $body = [System.Collections.Generic.List[string]]::new()
+        foreach ($line in ($payload -split "`n")) {
+            if ($line.StartsWith('          ')) {
+                [void]$body.Add($line.Substring(10))
+            } elseif ([string]::IsNullOrWhiteSpace($line)) {
+                [void]$body.Add('')
+            } else {
+                break # A dedented YAML comment or next property ends the script.
+            }
+        }
+        $tokens = $null
+        $parseErrors = $null
+        $scriptAst = [System.Management.Automation.Language.Parser]::ParseInput(
+            ($body -join "`n"), [ref]$tokens, [ref]$parseErrors)
+        if (@($parseErrors).Count -ne 0) {
+            throw ('R242_NATIVE_RUN_SCRIPT_UNPARSEABLE ' + $gate.Name)
+        }
+        $transfers = @($scriptAst.FindAll({
+            param($node)
+            ($node -is [System.Management.Automation.Language.ExitStatementAst]) -or
+            ($node -is [System.Management.Automation.Language.ReturnStatementAst])
+        }, $true))
+        if ($transfers.Count -ne 0) {
+            throw ('R242_NATIVE_SCRIPT_EARLY_SUCCESS ' + $gate.Name +
+                   ' line=' + $transfers[0].Extent.StartLineNumber)
+        }
     }
 }
 if ($SelfTest) {
