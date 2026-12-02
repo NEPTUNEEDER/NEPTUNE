@@ -14,6 +14,7 @@ R216 main integration (2026-12-02): PR #3 merged through the repository's allowe
 
 | Milestone | Exit criterion | Status |
 | --- | --- | --- |
+| R235 native CI step ownership | Required cargo commands cannot be no-ops; R222/R230/R233/R234 commands belong to their named Windows job steps; skip/shadow mutants fail closed | PASS owner Windows RED/GREEN, 14/14 original controls plus 1 bounded-work wrong-step RED/GREEN control = 15/15 after concurrent main reconciliation; 4/4 real-workflow negative controls, 97/97 earlier Rust, explicit MSVC 2/2; PR #38 old-base Windows CI 46835667553 PASS, reconciled PR/main CI pending |
 | R211 repository bootstrap | New repo branch, current README, source-provenance policy, signed local negative checks and real GitHub CI | PASS |
 | Source rights and history boundary | Source/component ownership and attribution reviewed; restricted blobs excluded without rewriting protected local original | BLOCKED |
 | R216 independent PE foundation | Native x86-64 PE32+ inspector and CLI, strict Clippy, 13 bounded tests | PASS — owner-local and source-bound GitHub Windows CI |
