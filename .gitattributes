@@ -2,8 +2,8 @@
 * text=auto eol=lf
 *.cmd text eol=crlf
 *.ps1 text eol=crlf
-# GitHub Languages shows the Rust runtime, not supporting test harnesses.
-# PowerShell/C/C++ sources remain tracked, audited and compiled or executed.
-*.ps1 -linguist-detectable
-*.c -linguist-detectable
-*.cpp -linguist-detectable
+# GitHub Languages is a Rust-only presentation filter, not a source census.
+# Keep all actual native/CI source code tracked, reviewable, compiled and tested.
+# Fail closed for every non-Rust extension, including future additions.
+* -linguist-detectable
+*.rs linguist-detectable

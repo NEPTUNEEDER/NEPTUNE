@@ -38,6 +38,26 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'R211_PUBLICATION_POLICY_FAILED' }
           Write-Output 'R211_PUBLICATION_POLICY_CI_PASS'
 
+
+      # Must validate the exact Git attributes, not an inferred README claim.
+      - name: Rust-only GitHub Languages attributes
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $languageResults = @(& pwsh -NoProfile -NonInteractive -File ./tests/rust-language-policy.ps1 -RepoRoot $env:GITHUB_WORKSPACE)
+          if ($LASTEXITCODE -ne 0) { throw 'RUST_ONLY_GITHUB_LANGUAGES_CONTRACT_FAILED' }
+          foreach ($marker in @(
+              'RUST_ONLY_LINGUIST_NEGATIVES_PASS cases=3',
+              'RUST_ONLY_GIT_ATTRIBUTES_PASS rust=set non_rust=unset',
+              'RUST_ONLY_PRESENTATION_POLICY_PASS'
+          )) {
+            if ($languageResults -cnotcontains $marker) {
+              throw ('RUST_ONLY_GITHUB_LANGUAGES_MARKER_MISSING ' + $marker)
+            }
+          }
+          $languageResults | ForEach-Object { Write-Output $_ }
+          Write-Output 'RUST_ONLY_LANGUAGES_CI_PASS'
+
   windows-native:
     needs: publication-policy
     runs-on: windows-2022
