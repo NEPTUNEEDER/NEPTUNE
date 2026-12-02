@@ -18,6 +18,8 @@ unsafe extern "system" {
 const MODULE: [u16; 13] = [107, 101, 114, 110, 101, 108, 51, 50, 46, 100, 108, 108, 0];
 const EXPORT: &[u8] = b"GetCurrentProcessId\0";
 const EXPORT_THREAD: &[u8] = b"GetCurrentThreadId\0";
+const EXPORT_CURRENT_PROCESS: &[u8] = b"GetCurrentProcess\0";
+const EXPORT_PROCESS_ID: &[u8] = b"GetProcessId\0";
 // Literal, public OS contract. Never derived from a PE import table.
 const PROCESSTHREADS_APISET: [u16; 42] = [
     97, 112, 105, 45, 109, 115, 45, 119, 105, 110, 45, 99, 111, 114, 101, 45, 112, 114, 111, 99,
@@ -240,6 +242,37 @@ pub fn run_verified_two_win32_import_pe(source: &[u8]) -> io::Result<DualWin32Ob
 /// arbitrary executable image is admitted.
 pub fn run_verified_two_apiset_win32_import_pe(source: &[u8]) -> io::Result<DualWin32Observation> {
     run_fixed_two_win32_imports(source, true)
+}
+
+/// R290: the original fixed PE caller forwards a full Win64 HANDLE from
+/// GetCurrentProcess to GetProcessId. The process-local pseudo handle is
+/// consumed while its provider is pinned and never closed or persisted.
+pub fn run_verified_process_handle_roundtrip_pe(
+    source: &[u8],
+) -> io::Result<crate::native_entry::SyntheticImportObservation> {
+    if !crate::native_entry::r290_process_handle_image_matches(source) {
+        return Err(io::Error::new(
+            io::ErrorKind::PermissionDenied,
+            "R290_UNREVIEWED_PROCESS_HANDLE_IMAGE_NO_EXECUTION",
+        ));
+    }
+    let pin = PinnedModule::acquire()?;
+    // SAFETY: both names are fixed public exports in one pinned provider.
+    let current_process = unsafe { GetProcAddress(pin.0, EXPORT_CURRENT_PROCESS.as_ptr()) };
+    let process_id = unsafe { GetProcAddress(pin.0, EXPORT_PROCESS_ID.as_ptr()) };
+    if current_process.is_null() || process_id.is_null() {
+        return Err(io::Error::other("R290_INCOMPLETE_PROVIDER_NO_BIND"));
+    }
+    let call = crate::native_entry::run_verified_synthetic_process_handle_pe(
+        source,
+        current_process,
+        process_id,
+    )?;
+    pin.release()?;
+    if call.value == 0 || call.value != std::process::id() || call.bound_slots != 2 {
+        return Err(io::Error::other("R290_PROCESS_HANDLE_ROUNDTRIP_MISMATCH"));
+    }
+    Ok(call)
 }
 
 fn run_fixed_two_win32_imports(

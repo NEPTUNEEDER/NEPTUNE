@@ -358,6 +358,16 @@ jobs:
             }
           }
           Write-Output 'R259_APISET_NATIVE_CI_PASS cases=3'
+          foreach ($marker in @(
+              'R290_NATIVE_PROCESS_HANDLE_ROUNDTRIP_PASS',
+              'R290_PROCESS_HANDLE_NEGATIVES_PASS mutants=5',
+              'R290_PROCESS_HANDLE_LIFETIMES_PASS serial=128 parallel=128'
+          )) {
+            if (($bridgeResults -join [Environment]::NewLine) -notlike ('*' + $marker + '*')) {
+              throw ('R290_REQUIRED_MARKER_MISSING ' + $marker)
+            }
+          }
+          Write-Output 'R290_PROCESS_HANDLE_NATIVE_CI_PASS cases=3'
           Write-Output 'R234_REAL_WIN64_SYNTHETIC_IMPORT_CI_PASS'
           Write-Output 'R252_R250_NATIVE_IMPORT_MARKERS_PASS cases=8'
       # R235: independent original host-work admission accounting only.

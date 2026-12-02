@@ -637,3 +637,56 @@ R289 GitHub Verification Addendum (2026-12-03):
 - GAME SHA-256 after merge still
   E95020B2FA4A721DB3DF59FDECF75621730AC559D8835252F6C3B658D5A08993.
 - This addendum is a remote execution receipt; signed receipt NOT GENERATED.
+
+=== R290 NATIVE PROCESS HANDLE IAT ROUNDTRIP (2026-12-03) ===
+Revision ID: R290
+Git Commit: b2f87a7e01f551a69312cb036c408ee61d68f9ba389c5fe4dbbb1d4d47d13825
+Base: origin/main 2d8861fee1f6b98ea83a06f150a22edfdc4d046e7382253a92967d7ef89bdb15
+Source Changes: original byte-exact PE32+ Win64 caller invokes two API-set
+  imports through private IAT: GetCurrentProcess HANDLE(void), then forwards
+  the full RAX handle in RCX to GetProcessId DWORD(HANDLE). Pinned kernel32
+  supplies both fixed public exports; W^X, shadow space, unwind and private
+  IAT ownership use the existing verified runner. Unknown images fail before
+  provider lookup or execution. No GAME bytes enter the fixture or repository.
+Files Modified: src/native_entry.rs, src/host_export.rs,
+  tests/import_bridge.rs, .github/workflows/ci.yml, TASK-LEDGER.TXT.
+Source SHA-256:
+  src/native_entry.rs DC647243D7C3D11BB06900A817155DF63F85235B4E9727983054B49F5808779D
+  src/host_export.rs 6ADBA0775433EE5231D870B2E327792BD5C7FC0FBE0400F01985FC395F87F7B6
+  tests/import_bridge.rs CEC6ED9B965544759B8E56EE36B9C74B4D6D3B8ED1E2AB8DBFD35DF9A9C35687
+  .github/workflows/ci.yml 8CA7ACFE6CF21949B164580F2663538249D439E3039480DA5E6086371B70176A
+Build Configuration: Windows 11 Pro 10.0.26300 build 26300,
+  rustc 1.100.0 x86_64-pc-windows-msvc, Cargo --locked --offline,
+  isolated C: CARGO_TARGET_DIR, release optimized.
+Artifact SHA-256: owner-local release neptune-pe.exe (297472 bytes)
+  D2AA95D5772565434B3827BE6913FAA535062A96866317323CC6329DC3D88B29.
+Test Commands / Results:
+  cargo test --locked --offline --test import_bridge r290_ -- --nocapture:
+    PASS 3, FAIL 0; process PID oracle, five image mutants, 128 serial
+    plus 128 parallel native calls. W^X/unwind/release assertions PASS.
+  cargo test --workspace --locked --offline -- --test-threads=1 on clean
+    b2f87a7: PASS 251, FAIL 0, ignored 5 in 32 result summaries.
+    Raw log C:\Users\DEADBYTE\AppData\Local\Temp\NEPTUNE-R290-fulltest-20261203.txt
+    SHA-256 8DB0016B518D274289BEAFDFCC5B6A473E43BA52C1F8801E2A56A114D61E3F87.
+  cargo fmt --all -- --check, cargo clippy --workspace --all-targets
+    --locked --offline -- -D warnings, source-policy.ps1 -RepoRoot .
+    and -SelfTest, cargo build --workspace --release --locked --offline: PASS.
+  Release neptune-pe run-verified owner GAME: exit 2,
+    R247_UNSUPPORTED_TITLE_NO_EXECUTION; title executed 0.
+Failed Tests: initial dirty-tree full suite had 4 r273_dispatch_identity
+  failures due to R214_TRACKED_SOURCE_MODIFIED; replay on clean b2f87a7 PASS.
+Ignored Tests: 5, not counted as passing.
+Hardware / Driver: Intel Core i5-12400F; NVIDIA GeForce RTX 4060,
+  driver 32.0.16.2101. Physical GPU execution for R290 NOT TESTED.
+Benchmark Raw Data: NOT APPLICABLE; no optimization, FPS or speed claim.
+Runtime Logs: native test stdout in raw test log above; GAME runtime NOT RUN.
+GAME SHA-256 before/after read-only admission:
+  E95020B2FA4A721DB3DF59FDECF75621730AC559D8835252F6C3B658D5A08993.
+Known Limitations: synthetic host Win64 fixture only. Xbox handle ownership,
+  title ABI, game execution, graphics/pipelines, world rendering, FPS,
+  shutdown and long-session stability remain BLOCKED or NOT TESTED.
+  Inherited GPL-3.0-only still blocks a CC0-only whole-repository release.
+Rollback: revert scoped R290 implementation and CI commits from clean main;
+  preserve GAME, refs, logs, R50 and all historical rollback points.
+Execution Receipts: local commands, raw log and hashes above. Hosted PR/main
+  CI PENDING at this snapshot; signed receipt NOT GENERATED.
