@@ -18,6 +18,27 @@ Next: synthetic exact ABI test for first unsupported guest import
 
 ----------------------------------------
 
+
+Revision ID: R266-SPARSE-RAW-PAGES
+Classification: EXPERIMENTAL native Win64 data-only PE page backing
+Initial Git HEAD: b83df9e79f6eb3074e2a7a650b7d5eeb35694d4d55ae645e868fa81e8c3104f2
+Code: src/sparse_vm.rs, tests/sparse_raw_pages.rs
+CI: .github/workflows/ci.yml, tests/source-policy.ps1
+Virtual reservation: 192 MiB, committed: 3 x 4096 bytes
+File: original synthetic 1024-byte PE32+, byte-exact header/raw pages
+BSS: full zero page, untouched gaps remain MEM_RESERVE
+Native tests: four passed, five file negatives, seven page negatives
+Lifetime: 64 private reserve/copy/release cycles
+CI policy: nine deleted/disabled/guard mutation cases rejected
+No executable page and no guest instructions run
+GAME boot BLOCKED, gameplay/FPS/long title soak NOT TESTED
+Release BLOCKED; ETA UNKNOWN; no RAM savings measurement
+Rollback: revert only R266 after hosted main CI
+Evidence: docs/R266-SPARSE-RAW-PAGES.md
+
+----------------------------------------
+
+
 Revision ID: R264-FIRST-GAP-APISET-LOADER
 Classification: INVESTIGATION -> INTEGRATION
 Status: PASS owner Windows fixed public OS loader-name probe only
