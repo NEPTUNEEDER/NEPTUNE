@@ -15,29 +15,44 @@ run-verified exit 2. Boot BLOCKED; title gameplay/FPS/soak NOT TESTED.
 No game code, leaked GDK or GPL reference code imported.
 [Reproduction and rollback](R288-OWNER-TITLE-ADMISSION.md).
 
+R288 (2026-12-03): exactly 120.729 seconds of repeated owner
+Windows RTX 4060 physical **synthetic** DXIL compute on clean
+main 2fd8cc1. 38/38 sequential probes exit0; each observed
+256-word readback scalar oracle and completed GPU fence. Failures=0.
+Raw private CSV SHA256:
+D1C022B070AE33A71B9777BED97EA89842D4E3BBC4685D7D97570E459CD99E27.
+This is NOT frame time, GPU-residency stability or gameplay soak.
+Game file SHA256 unchanged; no title code executed.
+[R288 receipt](R288-OWNER-PHYSICAL-GPU-SOAK.md).
+
+R288 (2026-12-03): owner Windows isolated rebuild and GAME admission.
+Old R287 output artifact SHA disagreed with recorded prior SHA; provenance
+guard stopped before title inspection. Clean R287 source was rebuilt into
+a distinct target directory, exit0, EXE SHA256 892C313D...6B1DBDC8.
+Read-only GAME triage: 68 modules, 587 total imports, 583 unresolved,
+0 bindings. run-verified exit2, R247_UNSUPPORTED_TITLE_NO_EXECUTION,
+GAME hash unchanged. Gameplay/FPS/long title soak still NOT TESTED.
+[Evidence and exact reproduction](R288-ISOLATED-TITLE-GATE.md).
+
 R287 (2026-12-03): source-bound native metadata CLI gate.
-Existing main already contains R283 coverage, R284 HLE-family
-triage and R285 strict DXBC overlap rejection. The new native
-Windows CI step tests the actual produced executable, not merely
-cargo build success, with malformed-input rejection. Source-policy
-deletion mutants reject removal of its name and witnesses.
-PR #145 pull_request CI run 46953723537 completed SUCCESS for both
-publication-policy and windows-native. GitHub merged the PR into main
-as commit 2fd8cc1. Title boot BLOCKED, gameplay/FPS/soak NOT TESTED.
-ETA UNKNOWN.
-[Evidence](R285-IMPORT-DXBC-RECONCILIATION.md).
+PR #145 exact head 0dc015fd passed hosted pull_request CI
+run 46953723537 (publication-policy and windows-native SUCCESS).
+Squash merge 2fd8cc13 confirmed on main by GitHub readback.
+No guest execution implied; title boot remains BLOCKED.
 
 ## Active engineering gates
 
 | Milestone | Evidence needed | Status |
 | --- | --- | --- |
-| R286 import scanner | overlapping-IAT negatives, full local and PR merge | Local PASS; PR #143 merged |
+| R286 import scanner | overlapping-IAT negatives, full local and exact PR CI | PASS (merged PR #143) |
 | Migrate audited Victory backend | source map, GPL attribution, clean nine-crate integration | BLOCKED |
 | First title entry | verified guest service ABI, TLS, unwind and IAT bindings | BLOCKED |
 | D3D12x command and residency translation | actual guest-vs-host differential GPU trace | NOT TESTED |
 | Title shader translation | authorized shader semantic differential | NOT TESTED |
 | First gameplay frame | direct title execution and frame capture receipt | BLOCKED |
 | 120-second gameplay soak | frame-time distribution, resource high-water, fault record | NOT TESTED |
+| R288 synthetic physical GPU soak | 38 DXIL probes / 120.729 s / GPU oracle/fence / private CSV SHA-256 | PASS (synthetic only) |
+| R287 native CLI source-bound CI | actual built native binary and malformed-input negatives | PASS (main Actions 46954361441) |
 
 Release date remains UNKNOWN until title entry and frame evidence exist.
 Owner synthetic GPU tests are not title performance evidence.

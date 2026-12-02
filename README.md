@@ -27,17 +27,36 @@ requires this test and four deletion mutants.
 [Commands, evidence limits and rollback](docs/R288-OWNER-TITLE-ADMISSION.md).
 This is not title boot, gameplay, render parity, shader translation or FPS.
 
-**R287 source-bound native CLI admission (2026-12-03, EXPERIMENTAL):**
-Current main already integrates read-only module coverage, family triage
-and strict DXBC cache checks. The new native CI admission verifies
-the built executable exposes and executes coverage/triage, rejects
-malformed non-PE inputs, and preserves boot BLOCKED.
-Earlier shared target binary differed from source; isolated build
-verified the actual CLI. PR #145 exact-source GitHub Actions
-run 46953723537: publication-policy SUCCESS, windows-native SUCCESS;
-squash-merged into main at 2fd8cc1.
-[Evidence](docs/R285-IMPORT-DXBC-RECONCILIATION.md).
-GAME guest execution, rendering and title soak remain NOT TESTED.
+**R288 120-second owner GPU soak (2026-12-03, synthetic):**
+On exact main 2fd8cc1, Windows / RTX 4060 completed 38/38
+physical DXIL compute probes with correct 256-word readback and
+GPU fence. Total measured process-loop duration: 120.729 seconds;
+all 38 exits 0, no guard trip, original GAME SHA-256 unchanged.
+This measures **synthetic repeated GPU invocation**, NOT gameplay,
+frame time, title shader compatibility, native FPS, or production
+long-session stability. Raw owner CSV SHA-256
+D1C022B070AE33A71B9777BED97EA89842D4E3BBC4685D7D97570E459CD99E27.
+Post-merge main CI run 46954361441 publication-policy and
+windows-native: SUCCESS. [R288 evidence](docs/R288-OWNER-PHYSICAL-GPU-SOAK.md).
+Title entry BLOCKED; gameplay/FPS/title soak NOT TESTED.
+
+**R288 isolated binary provenance and GAME admission (2026-12-03, INVESTIGATION):**
+A previously reused R287 target EXE did not match the recorded SHA-256.
+A new build from clean exact source `0dc015fd` in a separate Cargo target
+passed on Windows x86-64. Owner GAME triage returned 68 modules and
+587 imports (583 unresolved), with 0 verified guest bindings.
+`run-verified` returned exit 2 with `R247_UNSUPPORTED_TITLE_NO_EXECUTION`;
+GAME SHA-256 remained unchanged. No title instructions executed.
+[Owner investigation and reproduction](docs/R288-ISOLATED-TITLE-GATE.md).
+
+**R287 native CI admission (2026-12-03, INTEGRATED):**
+PR [#145](https://github.com/NEPTUNEEDER/NEPTUNE/pull/145) head
+`0dc015fd` passed GitHub Actions `pull_request` run
+[46953723537](https://github.com/NEPTUNEEDER/NEPTUNE/actions/runs/46953723537)
+with both publication-policy and windows-native SUCCESS.
+Squash merge `2fd8cc13` was read back on `main`.
+The CI now executes the produced native metadata CLI and checks both
+positive and negative admission behavior. It does not run title code.
 
 **R286 Win64 IAT ownership (2026-12-03, EXPERIMENTAL):**
 A synthetic two-DLL PE reused writable IAT cells and was incorrectly

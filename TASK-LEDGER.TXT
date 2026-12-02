@@ -15,6 +15,21 @@ Evidence: docs/R288-OWNER-TITLE-ADMISSION.md
 Rollback: revert R288 changes, preserve R50/GAME/ref/dev
 ----------------------------------------
 
+Revision ID: R288-MAIN-GPU-120S-SYNTHETIC
+Class: INVESTIGATION (physical native synthetic compute only)
+Main source SHA: 2fd8cc133dabb7799768907040b889761479d7f13c8d9540ffdda3b4cf60b5a5
+Owner Windows RTX 4060 repeated DXIL compute 38/38 exit0
+Duration: 120.729s; physical GPU oracle and fence 38/38 PASS
+Guard: available RAM >= 2048MiB; never tripped
+GAME source hash unchanged; zero guest code executed
+Raw private CSV SHA256: D1C022B070AE33A71B9777BED97EA89842D4E3BBC4685D7D97570E459CD99E27
+No title gameplay, FPS, graphics parity or production soak evidence
+Post-merge main hosted CI 46954361441 SUCCESS on source 2fd8cc1
+Source and rollback: docs/R288-OWNER-PHYSICAL-GPU-SOAK.md
+ETA: UNKNOWN; next: one exact synthetic guest IAT binding with ABI tests
+----------------------------------------
+
+
 Revision ID: R287-NATIVE-CLI-SOURCE-BOUND
 Classification: INTEGRATION
 Main baseline 512ef1a0701dee9b55248f4e94d51907ec38bacb6117cb51c16234482c842e54
