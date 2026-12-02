@@ -97,7 +97,7 @@ The 1 MiB outstanding amount is synthetic CPU accounting, not allocated VRAM.
 
 ## Integration and limitations
 
-CI runner will execute the new three tests via the existing mandatory
+GitHub PR #51 CI on exact source head `30b105cc0896603975d439c0e025e188d8ad7f722ff7c0b3f47b15636052e0b9`: run 46843880548, publication-policy job 143331108054 and windows-native job 143331253571 both SUCCESS; decoded Windows log contains all three R239 test PASS names, R236 DXGI and R231 exact-source markers, and all 17 listed Windows steps completed successfully. This is a prior exact-head proof before the independently merged main R237 documentation update f6ab102; final reconciled-head CI needs its own verification.\n\nCI runner will execute the new three tests via the existing mandatory
 `cargo test --locked --offline -- --test-threads=1` step. PR exact-head
 CI and independent code review are distinct gates and MUST be checked
 after publishing; do not mark them PASS from owner-local results.
