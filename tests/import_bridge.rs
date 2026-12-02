@@ -332,3 +332,79 @@ fn r248_cli_import_boundary_runs_only_reviewed_win64_service() {
     );
     println!("R248_CLI_WIN64_IMPORT_ABI_PASS cases=6 negatives=4");
 }
+
+const R249_ORDINAL_77: u64 = 0x8000_0000_0000_004d;
+
+fn r249_original_ordinal_pe() -> Vec<u8> {
+    let mut pe = original_pe();
+    // PE32+ import-by-ordinal uses bit 63 and the low 16 bits for #77.
+    // These are authored synthetic ILT and IAT values, not title data.
+    qword(&mut pe, 0x400, R249_ORDINAL_77);
+    qword(&mut pe, 0x4b0, R249_ORDINAL_77);
+    pe
+}
+
+#[test]
+fn r249_ordinal77_calls_owned_win64_host_callback() {
+    use neptune_pe::native_entry::run_verified_synthetic_ordinal_import_pe;
+    let source = r249_original_ordinal_pe();
+    let pristine = source.clone();
+    let cases = [
+        (0, 0),
+        (1, 2),
+        (u32::MAX, 0),
+        (0, u32::MAX),
+        (0x1234_5678, 0xfedc_ba98),
+        (0x8000_0000, 0x7fff_ffff),
+    ];
+    for (a, b) in cases {
+        let observed = run_verified_synthetic_ordinal_import_pe(&source, a, b)
+            .expect("R249 known original ordinal-77 image must execute on Windows");
+        let expected = (a ^ b).wrapping_add(0x1357_9bdf);
+        assert_eq!(
+            observed.value, expected,
+            "R249_ORDINAL_ABI_FIRST_DIFFERENCE a={a:x} b={b:x}"
+        );
+        assert_eq!(observed.code_before, PAGE_READWRITE);
+        assert_eq!(observed.code_after, PAGE_EXECUTE_READ);
+        assert_eq!(observed.data_after, PAGE_READWRITE);
+        assert!(observed.bound_iat_nonzero);
+        assert!(observed.released);
+    }
+    assert_eq!(source, pristine, "R249_ORDINAL_INPUT_MUTATED");
+    println!("R249_NATIVE_ORDINAL_77_ABI_PASS cases={}", cases.len());
+}
+
+#[test]
+fn r249_unregistered_ordinals_and_wrong_imports_fail_closed() {
+    use neptune_pe::native_entry::run_verified_synthetic_ordinal_import_pe;
+    let original = r249_original_ordinal_pe();
+    let mut invalid = Vec::new();
+    let mut pe = original.clone();
+    qword(&mut pe, 0x400, 0x8000_0000_0000_004e);
+    invalid.push(("iat-ordinal-78", pe));
+    let mut pe = original.clone();
+    qword(&mut pe, 0x4b0, 0x8000_0000_0000_004e);
+    invalid.push(("ilt-ordinal-78", pe));
+    let mut pe = original.clone();
+    qword(&mut pe, 0x400, 0x8000_0001_0000_004d);
+    invalid.push(("reserved-ordinal-bits", pe));
+    let mut pe = original.clone();
+    pe[0x490] ^= 1;
+    invalid.push(("unregistered-provider", pe));
+    let mut pe = original.clone();
+    pe[0x200 + 14] ^= 1;
+    invalid.push(("modified-machine-code", pe));
+    let mut pe = original.clone();
+    pe.push(0);
+    invalid.push(("unexpected-overlay", pe));
+    invalid.push(("name-import-is-not-ordinal", original_pe()));
+    for (label, source) in &invalid {
+        assert!(
+            run_verified_synthetic_ordinal_import_pe(source, 19, 5).is_err(),
+            "R249_UNREGISTERED_ORDINAL_ACCEPTED {label}"
+        );
+    }
+    assert_eq!(original, r249_original_ordinal_pe());
+    println!("R249_ORDINAL_MUTANTS_REJECTED cases={}", invalid.len());
+}
