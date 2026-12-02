@@ -154,6 +154,7 @@ fn r261_rejects_missing_non_numeric_overflow_and_duplicate_live_dxgi_fields() {
             "malformed live DXGI snapshot",
         );
     }
+    println!("R261_LIVE_DXGI_FIELDS_REJECTED cases=4");
 }
 
 #[test]
@@ -169,6 +170,7 @@ fn r261_accepts_transient_live_dxgi_over_budget_without_fabricating_headroom() {
     let report = verify_r240_gpu_trace(&over_budget).expect("WDDM may temporarily exceed budget");
     assert_eq!(report.jobs, 4);
     assert_eq!(report.remaining_bytes, 0);
+    println!("R261_LIVE_OVERBUDGET_ALLOWED cases=1");
 }
 
 #[test]
