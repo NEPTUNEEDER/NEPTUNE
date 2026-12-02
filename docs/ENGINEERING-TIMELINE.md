@@ -3,6 +3,17 @@
 Snapshot: 2026-12-03. Destination: NEPTUNEEDER/NEPTUNE. Default branch: main.
 Calendar deadline: UNKNOWN. No gameplay ETA is supported by current evidence.
 
+
+R292 (2026-12-03): FPSBox telemetry ring experiment. Original
+4096-frame fixed u32 ring; zero rejected, no allocations/timer/GPU/title call
+in record path. Snapshot computes p50/p95/p99 and slowest-mean
+1%/0.1% low. Tests authored before implementation but pre-fix RED execution
+was NOT OBSERVED. Exact-HEAD hosted CI required.
+Present hook, F1 HUD, native FPS and title soak NOT TESTED.
+Title boot BLOCKED. ETA UNKNOWN.
+[Commands and scope](R292-FPSBOX-FRAME-TELEMETRY.md).
+
+
 R288 (2026-12-03): owner-local source-pinned title metadata admission.
 Fresh Windows positive script exit 0 with five bounded probes and unchanged
 title SHA-256; wrong runner SHA, missing title and reused evidence path
