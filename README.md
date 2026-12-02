@@ -12,6 +12,16 @@ GPU translation or gameplay.
 
 **development workspace, not a playable release.**
 
+**R274 required GitHub status check boundary (2026-12-03):**
+Both hosted manual exact-head CI jobs on 81afbf7 passed in run
+46933178121, but PR #131 and duplicate exact-source PR #135 still
+show no required pull_request checks. Protected normal squash attempt
+returned HTTP 405 `2 of 2 required status checks are expected`.
+Main stayed at 85d8d45. No policy bypass. This CI scheduling/PR
+admission defect is tracked in [R274 PR check evidence](docs/R274-PR-CHECK-ADMISSION.md)
+and [GitHub issue #136](https://github.com/NEPTUNEEDER/NEPTUNE/issues/136).
+Root cause UNKNOWN. GAME boot remains BLOCKED.
+
 **R274 checkout-bound native CI and DXIL integration (2026-12-03):**
 After merging current main 85d8d45 into the R271 DXIL source-cache
 branch, owner Windows found a shared-Cargo-target false worktree
