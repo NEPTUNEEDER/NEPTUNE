@@ -281,15 +281,13 @@ extern "system" fn original_host_ordinal77(a: u32, b: u32) -> u32 {
     (a ^ b).wrapping_add(0x1357_9bdf)
 }
 
-// The original synthetic guest ABI takes two u32 arguments. Only this
-// dedicated service adapter lowers it to the documented Win32 u32(void)
-// signature; no guest function pointer is cast to an unrelated ABI.
+// Original synthetic guest ABI takes u32,u32; this one fixed service
+// adapter lowers that call to the Win32 GetCurrentProcessId u32(void)
+// contract via the R249 bounded pinned export. No title service.
 extern "system" fn original_host_pid_u32(_a: u32, _b: u32) -> u32 {
     match crate::host_export::probe_host_export("kernel32.dll", "GetCurrentProcessId", "u32-void") {
         Ok(observed) if observed.module_pinned && observed.module_released => observed.process_id,
-        // The caller treats 0 as a hard failure after unregistering unwind
-        // metadata and freeing both private pages. Never report a false PID.
-        _ => 0,
+        _ => 0, // Outer caller rejects zero after its own unwind/alloc cleanup.
     }
 }
 
@@ -357,19 +355,26 @@ fn r249_fixed_ordinal_source() -> [u8; 0x600] {
     b
 }
 
-// R250 original synthetic named guest import. The only changed source
-// bytes from R234 are the fixed 13-character import symbol plus NUL.
+// Original second R250 synthetic guest service: all bytes match R234
+// except the single fixed import name. No arbitrary module or code.
 fn r250_fixed_pid_source() -> [u8; 0x600] {
     let mut b = r234_fixed_source();
     b[0x4d2..0x4e0].copy_from_slice(b"NeptunePidU32\0");
     b
 }
 
-#[derive(Clone, Copy, PartialEq, Eq)]
-enum FixedService {
-    SubU32,
-    Ordinal77,
-    PidU32,
+// R250: independent original PE metadata for one real Win32 no-argument API.
+// Executable bytes remain the fixed R234 21-byte Win64 indirect caller.
+fn r250_fixed_win32_source() -> [u8; 0x600] {
+    let mut b = r234_fixed_source();
+    b[0x490..0x4a1].fill(0);
+    b[0x490..0x49d].copy_from_slice(b"KERNEL32.DLL\0");
+    b[0x4d2..0x4e6].copy_from_slice(b"GetCurrentProcessId\0");
+    b
+}
+
+pub(crate) fn r250_win32_image_matches(source: &[u8]) -> bool {
+    source == r250_fixed_win32_source()
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -397,7 +402,7 @@ pub fn run_verified_synthetic_import_pe(
     a: u32,
     b: u32,
 ) -> io::Result<SyntheticImportObservation> {
-    run_fixed_synthetic_import_pe(source, a, b, FixedService::SubU32)
+    run_fixed_synthetic_import_pe(source, a, b, FixedImport::OriginalSub)
 }
 
 /// Bind only the exact synthetic PE import-by-ordinal #77 to our typed
@@ -407,30 +412,56 @@ pub fn run_verified_synthetic_ordinal_import_pe(
     a: u32,
     b: u32,
 ) -> io::Result<SyntheticImportObservation> {
-    run_fixed_synthetic_import_pe(source, a, b, FixedService::Ordinal77)
+    run_fixed_synthetic_import_pe(source, a, b, FixedImport::OriginalOrdinal77)
 }
 
-/// R250: one original synthetic named guest service mapped through a typed
-/// in-process adapter to the R249 fixed Windows host export probe.
-/// No Xbox import, arbitrary PE image, module search or general HLE resolver.
+/// One byte-verified synthetic guest import via a typed in-process adapter
+/// to the R249 pinned GetCurrentProcessId Win32 host API. No Xbox imports.
 pub fn run_verified_synthetic_pid_import_pe(
     source: &[u8],
     a: u32,
     b: u32,
 ) -> io::Result<SyntheticImportObservation> {
-    run_fixed_synthetic_import_pe(source, a, b, FixedService::PidU32)
+    run_fixed_synthetic_import_pe(source, a, b, FixedImport::NamedPidAdapter)
+}
+
+#[derive(Clone, Copy)]
+enum FixedImport {
+    OriginalSub,
+    OriginalOrdinal77,
+    NamedPidAdapter,
+    // Caller owns the strong kernel32 reference for the complete nested call.
+    Win32ProcessId(usize),
+}
+
+/// The only external host pointer accepted is a fixed, already resolved
+/// GetCurrentProcessId export. The caller keeps its module reference live.
+pub(crate) fn run_verified_synthetic_win32_import_pe(
+    source: &[u8],
+    host_pointer: *const c_void,
+) -> io::Result<SyntheticImportObservation> {
+    if host_pointer.is_null() {
+        return Err(io::Error::other("R250_NULL_HOST_EXPORT_NO_EXECUTION"));
+    }
+    run_fixed_synthetic_import_pe(
+        source,
+        0,
+        0,
+        FixedImport::Win32ProcessId(host_pointer as usize),
+    )
 }
 
 fn run_fixed_synthetic_import_pe(
     source: &[u8],
     a: u32,
     b: u32,
-    service: FixedService,
+    service: FixedImport,
 ) -> io::Result<SyntheticImportObservation> {
     let expected = match service {
-        FixedService::SubU32 => r234_fixed_source(),
-        FixedService::Ordinal77 => r249_fixed_ordinal_source(),
-        FixedService::PidU32 => r250_fixed_pid_source(),
+        FixedImport::OriginalSub => r234_fixed_source(),
+        FixedImport::OriginalOrdinal77 => r249_fixed_ordinal_source(),
+        FixedImport::NamedPidAdapter => r250_fixed_pid_source(),
+        FixedImport::Win32ProcessId(_) => r250_fixed_win32_source(),
     };
     if source != expected {
         return Err(io::Error::other("R249_NOT_EXACT_REGISTERED_IMPORT_IMAGE"));
@@ -450,34 +481,37 @@ fn run_fixed_synthetic_import_pe(
         source.len() as u64,
     )
     .map_err(|_| io::Error::other("R234_IMPORT_DESCRIPTOR_REJECTED"))?;
-    if imports.len() != 1 || imports[0] != "NEPTUNE_HOST.DLL" {
-        return Err(io::Error::other("R234_IMPORT_NAME_REJECTED"));
+    let expected_module = match service {
+        FixedImport::Win32ProcessId(_) => "KERNEL32.DLL",
+        FixedImport::OriginalSub
+        | FixedImport::OriginalOrdinal77
+        | FixedImport::NamedPidAdapter => "NEPTUNE_HOST.DLL",
+    };
+    if imports.len() != 1 || imports[0] != expected_module {
+        return Err(io::Error::other("R250_IMPORT_NAME_REJECTED"));
     }
-    if service != FixedService::SubU32 {
-        // The real PE thunk walker must distinguish the reviewed named and
-        // ordinal contracts before any private IAT gets an executable target.
-        let symbols = crate::import_scan::scan_import_symbols(
-            &mut std::io::Cursor::new(source),
-            source.len() as u64,
-        )
-        .map_err(|_| io::Error::other("R250_SERVICE_SYMBOL_SCAN_REJECTED"))?;
-        let (expected_named, expected_ordinal) = match service {
-            FixedService::Ordinal77 => (0, 1),
-            FixedService::PidU32 => (1, 0),
-            FixedService::SubU32 => unreachable!(),
-        };
-        if symbols.modules != 1
-            || symbols.named != expected_named
-            || symbols.ordinal != expected_ordinal
-        {
-            return Err(io::Error::other("R250_SERVICE_IMPORT_COUNT_MISMATCH"));
-        }
+    // Verify actual import thunk metadata before any code is made executable.
+    let symbols = crate::import_scan::scan_import_symbols(
+        &mut std::io::Cursor::new(source),
+        source.len() as u64,
+    )
+    .map_err(|_| io::Error::other("R250_IMPORT_SYMBOL_SCAN_REJECTED"))?;
+    let (named, ordinal) = match service {
+        FixedImport::OriginalOrdinal77 => (0, 1),
+        FixedImport::OriginalSub
+        | FixedImport::NamedPidAdapter
+        | FixedImport::Win32ProcessId(_) => (1, 0),
+    };
+    if symbols.modules != 1 || symbols.named != named || symbols.ordinal != ordinal {
+        return Err(io::Error::other("R250_IMPORT_SYMBOL_COUNT_MISMATCH"));
     }
     let mapped = crate::image_map::map_synthetic(source, info.image_base)
         .map_err(|_| io::Error::other("R234_IMAGE_MAPPING_REJECTED"))?;
     let original_thunk = match service {
-        FixedService::Ordinal77 => R249_ORDINAL_77,
-        FixedService::SubU32 | FixedService::PidU32 => 0x20d0,
+        FixedImport::OriginalOrdinal77 => R249_ORDINAL_77,
+        FixedImport::OriginalSub
+        | FixedImport::NamedPidAdapter
+        | FixedImport::Win32ProcessId(_) => 0x20d0,
     };
     if mapped.dir64_fixups != 0
         || mapped.bytes.get(0x1000..0x1000 + IMPORT_CALL_CODE.len())
@@ -500,9 +534,10 @@ fn run_fixed_synthetic_import_pe(
     // SAFETY: first page is RW and large enough for this fixed 21-byte caller.
     unsafe { ptr::copy_nonoverlapping(IMPORT_CALL_CODE.as_ptr(), code, IMPORT_CALL_CODE.len()) };
     let host_pointer = match service {
-        FixedService::SubU32 => original_host_sub_u32 as *const () as usize,
-        FixedService::Ordinal77 => original_host_ordinal77 as *const () as usize,
-        FixedService::PidU32 => original_host_pid_u32 as *const () as usize,
+        FixedImport::OriginalOrdinal77 => original_host_ordinal77 as *const () as usize,
+        FixedImport::OriginalSub => original_host_sub_u32 as *const () as usize,
+        FixedImport::NamedPidAdapter => original_host_pid_u32 as *const () as usize,
+        FixedImport::Win32ProcessId(pointer) => pointer,
     };
     // SAFETY: the second page is owned, committed RW, and usize is 8 bytes on Win64.
     unsafe { ptr::write(data.cast::<usize>(), host_pointer) };
@@ -618,7 +653,9 @@ fn run_fixed_synthetic_import_pe(
     // Once unregistered, the table and both code/data pages may be released.
     drop(function);
     owned.release()?;
-    if service == FixedService::PidU32 && (value == 0 || value != std::process::id()) {
+    if matches!(service, FixedImport::NamedPidAdapter)
+        && (value == 0 || value != std::process::id())
+    {
         return Err(io::Error::other("R250_GUEST_PID_HOST_ORACLE_MISMATCH"));
     }
     Ok(SyntheticImportObservation {
