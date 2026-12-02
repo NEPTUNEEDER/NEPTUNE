@@ -227,6 +227,14 @@ pub struct ImportSymbolCounts {
     pub ordinal: usize,
 }
 
+/// Read-only candidate count, NOT a successful Xbox or Windows guest binding.
+/// A name-only match lacks ABI, loader and platform-service validation.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct FirstHopCoverage {
+    pub imports: ImportSymbolCounts,
+    pub host_candidates: usize,
+}
+
 const MAX_THUNKS_PER_MODULE: usize = 4096;
 const MAX_TOTAL_SYMBOLS: usize = 8192;
 const MAX_SYMBOL_NAME: usize = 256;
@@ -237,7 +245,12 @@ fn valid_symbol_name<R: Read + Seek>(
     image_size: u32,
     sections: &[Section],
     name_rva: u32,
-) -> Result<(), InspectError> {
+    module: &str,
+) -> Result<bool, InspectError> {
+    // These are the only typed Win32 no-argument exports actually exercised
+    // by NEPTUNE's R251 original native fixture. Never infer Xbox signatures.
+    let expected: [&[u8]; 2] = [b"GetCurrentProcessId", b"GetCurrentThreadId"];
+    let mut possible = [module.eq_ignore_ascii_case("kernel32.dll"); 2];
     for i in 0..MAX_SYMBOL_NAME {
         let rva = name_rva
             .checked_add(i as u32)
@@ -255,22 +268,28 @@ fn valid_symbol_name<R: Read + Seek>(
             return if i == 0 {
                 Err(malformed("empty import symbol name"))
             } else {
-                Ok(())
+                Ok(possible
+                    .iter()
+                    .zip(expected.iter())
+                    .any(|(valid, name)| *valid && name.len() == i))
             };
         }
         if !(0x21..=0x7e).contains(&byte[0]) {
             return Err(malformed("invalid import symbol name"));
         }
+        for (valid, name) in possible.iter_mut().zip(expected.iter()) {
+            *valid &= name.get(i) == Some(&byte[0]);
+        }
     }
     Err(malformed("unterminated import symbol name"))
 }
 
-/// Read-only bounded import thunk classification for unbound PE32+ imports.
-/// A positive result is a metadata observation, NOT export resolution or boot.
-pub fn scan_import_symbols<R: Read + Seek>(
+/// R253: classify only *potential* pinned Win32 host candidates.
+/// Never records input-specific strings, binds services, or executes code.
+pub fn scan_first_hop_coverage<R: Read + Seek>(
     reader: &mut R,
     file_size: u64,
-) -> Result<ImportSymbolCounts, InspectError> {
+) -> Result<FirstHopCoverage, InspectError> {
     // Reuse the validated descriptor termination, name, overlap and count gate.
     let modules = scan_import_names(reader, file_size)?;
     let mut summary = ImportSymbolCounts {
@@ -278,8 +297,12 @@ pub fn scan_import_symbols<R: Read + Seek>(
         named: 0,
         ordinal: 0,
     };
+    let mut host_candidates = 0;
     if modules.is_empty() {
-        return Ok(summary);
+        return Ok(FirstHopCoverage {
+            imports: summary,
+            host_candidates,
+        });
     }
     let info = inspect_reader(reader, file_size)?;
     let mut header = vec![0u8; info.headers_size as usize];
@@ -395,7 +418,16 @@ pub fn scan_import_symbols<R: Read + Seek>(
                 let name_rva = symbol_rva
                     .checked_add(2)
                     .ok_or_else(|| malformed("import symbol name RVA overflow"))?;
-                valid_symbol_name(reader, file_size, info.image_size, &sections, name_rva)?;
+                if valid_symbol_name(
+                    reader,
+                    file_size,
+                    info.image_size,
+                    &sections,
+                    name_rva,
+                    &modules[module],
+                )? {
+                    host_candidates += 1;
+                }
                 summary.named += 1;
             }
         }
@@ -403,5 +435,16 @@ pub fn scan_import_symbols<R: Read + Seek>(
             return Err(malformed("unterminated import thunk table"));
         }
     }
-    Ok(summary)
+    Ok(FirstHopCoverage {
+        imports: summary,
+        host_candidates,
+    })
+}
+
+/// Preserve the R246 aggregate-only interface for existing callers.
+pub fn scan_import_symbols<R: Read + Seek>(
+    reader: &mut R,
+    file_size: u64,
+) -> Result<ImportSymbolCounts, InspectError> {
+    scan_first_hop_coverage(reader, file_size).map(|coverage| coverage.imports)
 }
