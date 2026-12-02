@@ -178,6 +178,30 @@ function Assert-NativeCi([string]$Workflow) {
         if ($directCalls.Count -ne 1) {
             throw ('R244_NATIVE_REQUIRED_COMMAND_NOT_TOPLEVEL ' + $gate.Name)
         }
+        # R259: the two exact API-set ABI witnesses must be checked by the
+        # same directly executed R234 native import_bridge test command.
+        if ($gate.Name -ceq 'R234 fixed Win64 synthetic IAT callback differential') {
+            foreach ($witness in @(
+                "              'R259_APISET_NATIVE_WIN64_ABI_PASS bound_slots=2',"
+                "              'R259_APISET_NEGATIVE_ADMISSION_PASS mutants=10 controls=2'"
+            )) {
+                if (-not $step.Value.Contains($witness)) {
+                    throw ('R259_NATIVE_WITNESS_MISSING ' + $witness)
+                }
+            }
+            $guards = @($scriptAst.EndBlock.Statements | Where-Object {
+                ($_ -is [System.Management.Automation.Language.ForEachStatementAst]) -and
+                ($_.Extent.Text.Contains('$r259ExpectedMarkers')) -and
+                ($_.Extent.Text.Contains('$bridgeResults')) -and
+                ($_.Extent.Text.Contains('R259_REQUIRED_MARKER_MISSING'))
+            })
+            if ($guards.Count -ne 1) {
+                throw 'R259_NATIVE_IMPORT_WITNESS_NOT_FAIL_CLOSED'
+            }
+            if ($step.Value -cnotmatch "(?m)^          Write-Output 'R259_APISET_NATIVE_WIN64_CI_PASS cases=2'$") {
+                throw 'R259_NATIVE_IMPORT_CI_SUCCESS_MARKER_MISSING'
+            }
+        }
         if ($gate.Name -ceq 'R253 first-hop redacted import coverage differential') {
             $marker = 'R253_FIRST_HOP_REDACTED_CANDIDATE_PASS positives=1 negatives=2'
             $conditions = @($scriptAst.EndBlock.Statements | Where-Object {
@@ -447,6 +471,16 @@ if ($SelfTest) {
         '              throw (''R250_REQUIRED_MARKER_MISSING '' + $marker)'
         '            }'
         '          }'
+        '          $r259ExpectedMarkers = @('
+        '              ''R259_APISET_NATIVE_WIN64_ABI_PASS bound_slots=2'','
+        '              ''R259_APISET_NEGATIVE_ADMISSION_PASS mutants=10 controls=2'''
+        '          )'
+        '          foreach ($marker in $r259ExpectedMarkers) {'
+        '            if (($bridgeResults -join "`n") -notlike (''*'' + $marker + ''*'')) {'
+        '              throw (''R259_REQUIRED_MARKER_MISSING '' + $marker)'
+        '            }'
+        '          }'
+        '          Write-Output ''R259_APISET_NATIVE_WIN64_CI_PASS cases=2'''
         '      - name: R235 bounded host work budget differential'
         '        shell: pwsh'
         '        run: |'
@@ -766,6 +800,22 @@ if ($SelfTest) {
         if (-not $caught) { throw ('R257_APISET_CI_FAIL_OPEN ' + $removed) }
     }
     Write-Output 'R257_APISET_CI_NEGATIVES_PASS cases=3'
+    # R259: no acceptance from a missing positive/negative result,
+    # unchecked marker, or a success line alone.
+    $r259Removed = @(
+        "              'R259_APISET_NATIVE_WIN64_ABI_PASS bound_slots=2',"
+        "              'R259_APISET_NEGATIVE_ADMISSION_PASS mutants=10 controls=2'"
+        '              throw (''R259_REQUIRED_MARKER_MISSING '' + $marker)'
+        "          Write-Output 'R259_APISET_NATIVE_WIN64_CI_PASS cases=2'"
+    )
+    foreach ($removed in $r259Removed) {
+        if (-not $nativeFixture.Contains($removed)) { throw 'R259_SELFTEST_FIXTURE_DRIFT' }
+        $mutant = $nativeFixture.Replace($removed, '')
+        $caught = $false
+        try { Assert-NativeCi $mutant } catch { $caught = $true }
+        if (-not $caught) { throw ('R259_NATIVE_CI_FAIL_OPEN ' + $removed) }
+    }
+    Write-Output 'R259_NATIVE_CI_NEGATIVES_PASS cases=4'
     # R257 RED controls: command loss, marker loss, throw loss and disabled step.
     $r257Step = '      - name: R257 read-only external runtime observer selftest'
     $r257Cmd = '          $probe = @(& pwsh -NoProfile -NonInteractive -File ./tests/r257-victory-live.ps1 -RepoRoot $env:GITHUB_WORKSPACE)'
