@@ -59,6 +59,30 @@ exit /b 9
     if ($observed -match 'R288_NATIVE_OWNER_ADMISSION_PASS') { throw 'R288_FALSE_PASS_LEAKED' }
     if ($observed -notmatch 'R288_TITLE_MUTATED') { throw 'R288_MUTATION_NOT_CAUGHT' }
     Write-Output 'R288_FINAL_HASH_MUTATION_NEGATIVE_PASS'
+
+    # R297 RED: the original script hashes the runner only before the
+    # five probes. A runner replaced during the final probe must not pass.
+    $runnerMutation = $script.Replace('echo MUTATION>>"%~2"', 'echo R297_RUNNER_CHANGED>>"%~f0"')
+    if ($runnerMutation -ceq $script) { throw 'R297_MUTANT_SETUP_FAILED' }
+    [IO.File]::WriteAllText($runner, $runnerMutation, [Text.Encoding]::ASCII)
+    [IO.File]::WriteAllBytes($title, [byte[]]::new(2048))
+    $runnerBefore = (Get-FileHash -LiteralPath $runner -Algorithm SHA256).Hash
+    $titleBefore = (Get-FileHash -LiteralPath $title -Algorithm SHA256).Hash
+    $runnerLogDir = Join-Path $scratch 'runner-evidence'
+
+    $ErrorActionPreference = 'Continue'
+    $runnerOutput = @(& pwsh -NoProfile -NonInteractive -File $sourceScript -RunnerPath $runner -TitlePath $title -ExpectedRunnerSha256 $runnerBefore -ExpectedTitleSha256 $titleBefore -EvidenceDirectory $runnerLogDir 2>&1 | ForEach-Object { $_.ToString() })
+    $runnerExit = $LASTEXITCODE
+    $ErrorActionPreference = 'Stop'
+    $runnerText = $runnerOutput -join [Environment]::NewLine
+    $runnerAfter = (Get-FileHash -LiteralPath $runner -Algorithm SHA256).Hash
+    if ($runnerAfter -ieq $runnerBefore) { throw 'R297_RUNNER_MUTATION_NOT_EXERCISED' }
+    if ($runnerExit -ne 1) { throw ('R297_MUTATED_RUNNER_ACCEPTED exit=' + $runnerExit) }
+    if ($runnerText -match 'R288_NATIVE_OWNER_ADMISSION_PASS') { throw 'R297_MUTATED_RUNNER_FALSE_PASS' }
+    if ($runnerText -notmatch 'R297_RUNNER_CHANGED_DURING_ADMISSION') {
+        throw 'R297_RUNNER_MUTATION_NOT_CAUGHT'
+    }
+    Write-Output 'R297_RUNNER_MUTATION_NEGATIVE_PASS'
 }
 finally {
     Remove-Item -LiteralPath $scratch -Recurse -Force -ErrorAction Stop
