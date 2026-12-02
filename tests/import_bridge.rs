@@ -332,3 +332,39 @@ fn r248_cli_import_boundary_runs_only_reviewed_win64_service() {
     );
     println!("R248_CLI_WIN64_IMPORT_ABI_PASS cases=6 negatives=4");
 }
+
+#[test]
+fn r249_cli_has_live_unwind_metadata_and_removes_it_before_release() {
+    use std::{fs, path::PathBuf, process::Command, time::SystemTime};
+    struct Scratch(PathBuf);
+    impl Drop for Scratch {
+        fn drop(&mut self) {
+            let _ = fs::remove_file(&self.0);
+        }
+    }
+    let nonce = SystemTime::now()
+        .duration_since(SystemTime::UNIX_EPOCH)
+        .unwrap()
+        .as_nanos();
+    let path = std::env::temp_dir().join(format!(
+        "neptune-r249-unwind-{}-{nonce}.pe", std::process::id()
+    ));
+    let _scratch = Scratch(path.clone());
+    let original = original_pe();
+    fs::write(&path, &original).unwrap();
+    let run = Command::new(env!("CARGO_BIN_EXE_neptune-pe"))
+        .arg("run-import-verified")
+        .arg(&path)
+        .arg("1")
+        .arg("2")
+        .output()
+        .expect("R249 child process");
+    assert_eq!(run.status.code(), Some(0), "R249_CHILD_FAIL");
+    let output = String::from_utf8_lossy(&run.stdout);
+    assert!(
+        output.contains("unwind_registered=true unwind_removed=true"),
+        "R249_UNWIND_LOOKUP_NOT_VERIFIED: {output}"
+    );
+    assert_eq!(fs::read(&path).unwrap(), original, "R249_SOURCE_MUTATED");
+    println!("R249_NATIVE_UNWIND_REGISTRATION_PASS");
+}
