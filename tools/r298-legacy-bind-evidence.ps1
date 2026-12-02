@@ -72,6 +72,29 @@ if ($SelfTest) {
         ($base -replace '1 hle', '999999999999999999999999999 hle')
         ('not executing (pass --execute to start the title)')
     )
+    # R299 negative: the parser input must match the hash-pinned byte snapshot.
+    # Disk hashes before and after a read cannot prove what bytes were read.
+    $raw = [Text.Encoding]::UTF8.GetBytes($base)
+    $hasher = [Security.Cryptography.SHA256]::Create()
+    try {
+        $pinned = [BitConverter]::ToString($hasher.ComputeHash($raw)).Replace('-', '')
+    } finally {
+        $hasher.Dispose()
+    }
+    if ((Assert-R299PinnedBytes $raw $pinned $pinned) -cne $pinned) {
+        throw 'R299_POSITIVE_BYTE_SNAPSHOT_FAILED'
+    }
+    $forged = [byte[]]$raw.Clone()
+    $forged[0] = 88
+    $rejected = $false
+    try { $null = Assert-R299PinnedBytes $forged $pinned $pinned }
+    catch { $rejected = $true }
+    if (-not $rejected) { throw 'R299_TRANSIENT_BYTES_ACCEPTED' }
+    $rejected = $false
+    try { $null = Assert-R299PinnedBytes $raw ('0' * 64) $pinned }
+    catch { $rejected = $true }
+    if (-not $rejected) { throw 'R299_PREHASH_DRIFT_ACCEPTED' }
+    Write-Output 'R299_PINNED_READ_NEGATIVES_PASS cases=2'
     $n = 0
     foreach ($candidate in $bad) {
         $rejected = $false
