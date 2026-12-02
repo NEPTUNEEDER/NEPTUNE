@@ -525,6 +525,17 @@ jobs:
           }
           $threadAbi | ForEach-Object { Write-Output $_ }
           Write-Output 'R266_HOST_THREAD_NATIVE_CI_PASS cases=3'
+      # R268: byte-exact original PE32+ -> private IAT -> six-argument Win64 callback.
+      - name: R268 exact PE Win64 six-argument indirect IAT differential
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $sixArgs = @(& cargo.exe test --locked --offline --test six_arg_import -- --nocapture --test-threads=1)
+          if ($LASTEXITCODE -ne 0 -or (($sixArgs -join [Environment]::NewLine) -notlike '*R268_SIX_ARG_IAT_NATIVE_PASS cases=10*') -or (($sixArgs -join [Environment]::NewLine) -notlike '*R268_SIX_ARG_MUTANTS_REJECTED cases=12*') -or (($sixArgs -join [Environment]::NewLine) -notlike '*R268_SIX_ARG_LIFETIME_PASS iterations=32*')) {
+            throw 'R268_SIX_ARG_NATIVE_CI_FAILED'
+          }
+          $sixArgs | ForEach-Object { Write-Output $_ }
+          Write-Output 'R268_SIX_ARG_CI_PASS cases=3'
       # R250: validate the Rust CONTEXT memory layout against the actual
       # Win64 SDK and verify RtlVirtualUnwind with the registered live frame.
       - name: R250 native Win64 virtual unwind and SDK layout oracle

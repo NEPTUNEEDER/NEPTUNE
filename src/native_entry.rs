@@ -970,6 +970,230 @@ fn run_fixed_synthetic_import_pe(
     })
 }
 
+// R268 independently authored Win64 six-argument IAT caller.
+// Entry receives six u64 values. After sub rsp,56, stack parameters from
+// the incoming frame move from [rsp+0x60/0x68] to [rsp+0x20/0x28] for
+// a second Win64 call. RCX/RDX/R8/R9 are never altered.
+const R268_SIX_CALL: [u8; 38] = [
+    0x48, 0x83, 0xec, 0x38, // sub rsp,56
+    0x48, 0x8b, 0x44, 0x24, 0x60, // mov rax,[rsp+0x60]
+    0x48, 0x89, 0x44, 0x24, 0x20, // mov [rsp+0x20],rax
+    0x48, 0x8b, 0x44, 0x24, 0x68, // mov rax,[rsp+0x68]
+    0x48, 0x89, 0x44, 0x24, 0x28, // mov [rsp+0x28],rax
+    0x48, 0x8b, 0x05, 0xe1, 0x0f, 0, 0, // mov rax,[rip+0xfe1] => RVA 0x2000
+    0xff, 0xd0, // call rax
+    0x48, 0x83, 0xc4, 0x38, // add rsp,56
+    0xc3, // ret
+];
+const R268_SIX_UNWIND: [u8; 8] = [1, 4, 1, 0, 4, 0x62, 0, 0];
+
+fn r268_fixed_source() -> [u8; 0x600] {
+    let mut b = r234_fixed_source();
+    b[0x200..0x400].fill(0);
+    b[0x200..0x200 + R268_SIX_CALL.len()].copy_from_slice(&R268_SIX_CALL);
+    b[0x4d2..0x4e0].copy_from_slice(b"NeptuneSixU64\0");
+    b
+}
+
+/// Return the solely admitted original synthetic PE32+ test image.
+/// This does not admit any caller-supplied guest code.
+pub fn r268_original_fixture() -> [u8; 0x600] {
+    r268_fixed_source()
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct SixArgObservation {
+    pub value: u64,
+    pub code_before: u32,
+    pub code_after: u32,
+    pub iat_after: u32,
+    pub iat_bound: bool,
+    pub unwind_registered: bool,
+    pub unwind_removed: bool,
+    pub released: bool,
+}
+
+// This independent fixed callback is never provided by a guest.
+extern "system" fn r268_owned_six_u64(a: u64, b: u64, c: u64, d: u64, e: u64, f: u64) -> u64 {
+    a.wrapping_mul(3)
+        .wrapping_add(b.wrapping_mul(5))
+        .wrapping_add(c.wrapping_mul(7))
+        .wrapping_add(d.wrapping_mul(11))
+        .wrapping_add(e.wrapping_mul(13))
+        .wrapping_add(f.wrapping_mul(17))
+}
+
+/// Byte-exact synthetic PE32+ to one private Win64 IAT to six owned u64
+/// arguments. All non-fixture inputs are rejected before allocation.
+/// Never executes user-provided or game machine code.
+pub fn run_verified_six_arg_import_pe(
+    source: &[u8],
+    args: [u64; 6],
+) -> io::Result<SixArgObservation> {
+    if source != r268_fixed_source() {
+        return Err(io::Error::other("R268_UNREVIEWED_SOURCE_NO_EXECUTION"));
+    }
+    let info = crate::inspect(source).map_err(|_| io::Error::other("R268_PE_INVALID"))?;
+    if info.image_base != 0x1_4000_0000
+        || info.entry_rva != 0x1000
+        || info.image_size != 0x3000
+        || info.section_count != 2
+        || info.headers_size != 0x200
+    {
+        return Err(io::Error::other("R268_IMAGE_METADATA_DRIFT"));
+    }
+    let imports = crate::import_scan::scan_import_names(
+        &mut std::io::Cursor::new(source),
+        source.len() as u64,
+    )
+    .map_err(|_| io::Error::other("R268_IMPORT_SCAN_FAILED"))?;
+    let symbols = crate::import_scan::scan_import_symbols(
+        &mut std::io::Cursor::new(source),
+        source.len() as u64,
+    )
+    .map_err(|_| io::Error::other("R268_SYMBOL_SCAN_FAILED"))?;
+    if imports.as_slice() != ["NEPTUNE_HOST.DLL"]
+        || (symbols.modules, symbols.named, symbols.ordinal) != (1, 1, 0)
+    {
+        return Err(io::Error::other("R268_IMPORT_CONTRACT_DRIFT"));
+    }
+    let mapped = crate::image_map::map_synthetic(source, info.image_base)
+        .map_err(|_| io::Error::other("R268_MAP_REJECTED"))?;
+    if mapped.dir64_fixups != 0
+        || mapped.bytes.get(0x1000..0x1000 + R268_SIX_CALL.len()) != Some(R268_SIX_CALL.as_slice())
+        || mapped.bytes.get(0x2000..0x2008) != Some(0x20d0u64.to_le_bytes().as_slice())
+    {
+        return Err(io::Error::other("R268_MAPPED_MACHINE_OR_IAT_DRIFT"));
+    }
+
+    let owned = Allocation::new(0x2000)?;
+    let code = owned.address.as_ptr().cast::<u8>();
+    // SAFETY: exactly two committed private pages, code first and IAT second.
+    let data = unsafe { code.add(0x1000) };
+    let before = protection(code.cast())?;
+    if before != PAGE_READWRITE {
+        return Err(io::Error::other("R268_INITIAL_WX_DRIFT"));
+    }
+    // SAFETY: exact reviewed 38 bytes fit in the owned first RW page.
+    unsafe { ptr::copy_nonoverlapping(R268_SIX_CALL.as_ptr(), code, R268_SIX_CALL.len()) };
+    let callback = r268_owned_six_u64 as *const () as usize;
+    // SAFETY: second page is owned RW; one aligned 64-bit pointer is stored.
+    unsafe { ptr::write(data.cast::<usize>(), callback) };
+    let bound = callback != 0 && unsafe { ptr::read(data.cast::<usize>()) } == callback;
+    if !bound {
+        return Err(io::Error::other("R268_IAT_BINDING_DRIFT"));
+    }
+
+    let mut old = 0u32;
+    // SAFETY: executable protection is restricted to code page; IAT stays RW.
+    if unsafe { VirtualProtect(code.cast(), 0x1000, PAGE_EXECUTE_READ, &mut old) } == 0 {
+        return Err(io::Error::last_os_error());
+    }
+    let after = protection(code.cast())?;
+    if old != PAGE_READWRITE || after != PAGE_EXECUTE_READ {
+        return Err(io::Error::other("R268_WX_PROTECTION_DRIFT"));
+    }
+    let mut info = MaybeUninit::<MemoryBasicInformation>::uninit();
+    // SAFETY: full record output for VirtualQuery of the private IAT page.
+    let got = unsafe {
+        VirtualQuery(
+            data.cast(),
+            info.as_mut_ptr(),
+            size_of::<MemoryBasicInformation>(),
+        )
+    };
+    if got != size_of::<MemoryBasicInformation>() {
+        return Err(io::Error::last_os_error());
+    }
+    // SAFETY: VirtualQuery reported a complete record.
+    let data_state = unsafe { info.assume_init() };
+    if data_state.base_address != data.cast()
+        || data_state.allocation_base != code.cast()
+        || data_state.state != MEM_COMMIT
+        || data_state.protect != PAGE_READWRITE
+    {
+        return Err(io::Error::other("R268_PRIVATE_IAT_PROTECTION_DRIFT"));
+    }
+    // SAFETY: fixed written code only, synchronize before first execution.
+    if unsafe { FlushInstructionCache(GetCurrentProcess(), code.cast(), R268_SIX_CALL.len()) } == 0
+    {
+        return Err(io::Error::last_os_error());
+    }
+    // The unwind record lives on the RW data page and remains owned until
+    // the dynamic table is removed. UWOP_ALLOC_SMALL records 56 stack bytes.
+    // SAFETY: the 8-byte record fits in the second owned RW page at 0x100.
+    unsafe {
+        ptr::copy_nonoverlapping(
+            R268_SIX_UNWIND.as_ptr(),
+            data.add(0x100),
+            R268_SIX_UNWIND.len(),
+        )
+    };
+    let mut function = Box::new(RuntimeFunction {
+        begin_address: 0,
+        end_address: R268_SIX_CALL.len() as u32,
+        unwind_data: 0x1100,
+    });
+    let table = function.as_mut() as *mut RuntimeFunction;
+    let pc = code as u64 + 24;
+    let mut lookup_base = 0u64;
+    // SAFETY: only the known private code PC is inspected.
+    if !unsafe { RtlLookupFunctionEntry(pc, &mut lookup_base, ptr::null_mut()) }.is_null() {
+        return Err(io::Error::other("R268_UNEXPECTED_OLD_UNWIND"));
+    }
+    // SAFETY: stable boxed table and live executable/private data pages.
+    if unsafe { RtlAddFunctionTable(table, 1, code as u64) } == 0 {
+        return Err(io::Error::other("R268_REGISTER_UNWIND_FAILED"));
+    }
+    // Complete every fallible operation while registered, then unregister
+    // before either code or data can be released. No unwinding through JIT.
+    let measured = (|| -> io::Result<(u64, bool)> {
+        // SAFETY: address is inside the original 38-byte fixed caller.
+        let found = unsafe { RtlLookupFunctionEntry(pc, &mut lookup_base, ptr::null_mut()) };
+        let registered = found == table && lookup_base == code as u64;
+        if !registered {
+            return Err(io::Error::other("R268_UNWIND_LOOKUP_DRIFT"));
+        }
+        r250_verify_virtual_unwind(code, table, 3, false, 56)?;
+        r250_verify_virtual_unwind(code, table, 24, true, 56)?;
+        r250_verify_virtual_unwind(code, table, 33, true, 56)?;
+        type Entry = unsafe extern "system" fn(u64, u64, u64, u64, u64, u64) -> u64;
+        // SAFETY: only the fixed byte-exact Win64 caller runs; RCX/RDX/R8/R9
+        // and both 64-bit stack args are passed to the owned fixed callback.
+        let entry: Entry = unsafe { std::mem::transmute(code) };
+        let value = unsafe { entry(args[0], args[1], args[2], args[3], args[4], args[5]) };
+        Ok((value, registered))
+    })();
+    // SAFETY: no worker thread executes this byte sequence; unregister now.
+    if unsafe { RtlDeleteFunctionTable(table) } == 0 {
+        // Don't free a function table/code that OS unwinder may still see.
+        std::mem::forget(function);
+        std::mem::forget(owned);
+        return Err(io::Error::other("R268_UNWIND_TEARDOWN_FAILED_LEAKED"));
+    }
+    let unwind_removed =
+        unsafe { RtlLookupFunctionEntry(pc, &mut lookup_base, ptr::null_mut()) }.is_null();
+    if !unwind_removed {
+        std::mem::forget(function);
+        std::mem::forget(owned);
+        return Err(io::Error::other("R268_STALE_UNWIND_TABLE_LEAKED"));
+    }
+    drop(function);
+    // No successful report unless the private mapping is released.
+    owned.release()?;
+    let (value, registered) = measured?;
+    Ok(SixArgObservation {
+        value,
+        code_before: before,
+        code_after: after,
+        iat_after: data_state.protect,
+        iat_bound: bound,
+        unwind_registered: registered,
+        unwind_removed,
+        released: true,
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
