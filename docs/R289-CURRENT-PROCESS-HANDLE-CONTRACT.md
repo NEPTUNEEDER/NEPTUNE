@@ -49,3 +49,20 @@ Rollback: revert the scoped R289 commit and documentation from a new branch,
 then rerun source-bound Windows CI. Preserve GAME, R50, old logs and ref.
 The inherited GPL-3.0-only repository and upstream provenance do not permit
 an unqualified CC0-only project release claim.
+
+## GitHub verification addendum
+
+PR [#152](https://github.com/NEPTUNEEDER/NEPTUNE/pull/152) ran exact-head
+pull_request Actions [46958435913](https://github.com/NEPTUNEEDER/NEPTUNE/actions/runs/46958435913)
+on `dcbf8c3fb86d7dd0bf73dd3362e4e33a0f96180f6d3f5e0104aad3929c2cdb7e`.
+Both publication-policy and windows-native completed SUCCESS. The hosted
+R255 import contract step logged `R289_HANDLE_VOID_CONTRACT_ONLY_PASS` and
+`R289_HANDLE_VOID_NEGATIVES_PASS cases=3`, with 37/37 tests in that binary.
+
+GitHub squash merged #152 to main
+`2f59d01eec453178c91f4d285474fe6bcfe7066836f6f449a90128c53a4bf599`.
+The independent main push Actions
+[46959132995](https://github.com/NEPTUNEEDER/NEPTUNE/actions/runs/46959132995)
+completed SUCCESS for both required jobs on that exact main SHA. GitHub PR,
+main branch, and Actions were read back after merge. This verifies hosted
+synthetic/native CI gates, not GAME entry, world rendering or FPS.
