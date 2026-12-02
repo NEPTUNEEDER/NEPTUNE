@@ -292,6 +292,17 @@ jobs:
               throw ('R250_REQUIRED_MARKER_MISSING ' + $marker)
             }
           }
+          $r259ExpectedMarkers = @(
+              'R259_APISET_NATIVE_TWO_IMPORT_PASS',
+              'R259_APISET_NEGATIVE_PASS mutants=7 oversized=1',
+              'R259_APISET_LIFETIMES_PASS serial=256 parallel=256'
+          )
+          foreach ($marker in $r259ExpectedMarkers) {
+            if (($bridgeResults -join [Environment]::NewLine) -notlike ('*' + $marker + '*')) {
+              throw ('R259_REQUIRED_MARKER_MISSING ' + $marker)
+            }
+          }
+          Write-Output 'R259_APISET_NATIVE_CI_PASS cases=3'
           Write-Output 'R234_REAL_WIN64_SYNTHETIC_IMPORT_CI_PASS'
           Write-Output 'R252_R250_NATIVE_IMPORT_MARKERS_PASS cases=8'
       # R235: independent original host-work admission accounting only.

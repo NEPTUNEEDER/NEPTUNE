@@ -1469,3 +1469,181 @@ fn r251_synthetic_native_repeated_and_parallel_lifetimes() {
     });
     println!("R251_SYNTHETIC_LIFETIMES_PASS serial=256 parallel=256");
 }
+
+// R259: original public Win32 API-set metadata. The executable body and
+// typed host functions are the pre-existing R251 original synthetic callers.
+// No title bytes, Xbox GDK, or external runtime code are admitted.
+fn r259_api_set_two_win32_pe() -> Vec<u8> {
+    let mut pe = r251_two_win32_pe();
+    const MODULE: &[u8] = b"api-ms-win-core-processthreads-l1-1-0.dll\0";
+    pe[0x490..0x4a1].fill(0);
+    dword(&mut pe, 0x44c, 0x2120); // DLL Name RVA in descriptor
+    pe[0x520..0x520 + MODULE.len()].copy_from_slice(MODULE);
+    pe
+}
+
+#[test]
+fn r259_api_set_two_win32_imports_execute_and_preserve_source() {
+    use std::{
+        fs,
+        io::Write,
+        process::{Command, Stdio},
+        time::SystemTime,
+    };
+    let source = r259_api_set_two_win32_pe();
+    let t = SystemTime::now()
+        .duration_since(SystemTime::UNIX_EPOCH)
+        .unwrap()
+        .as_nanos();
+    let path = std::env::temp_dir().join(format!("neptune-r259-{}-{t}.pe", std::process::id()));
+    struct Cleanup(std::path::PathBuf);
+    impl Drop for Cleanup {
+        fn drop(&mut self) {
+            let _ = fs::remove_file(&self.0);
+        }
+    }
+    let _cleanup = Cleanup(path.clone());
+    let mut f = fs::OpenOptions::new()
+        .create_new(true)
+        .write(true)
+        .open(&path)
+        .unwrap();
+    f.write_all(&source).unwrap();
+    drop(f);
+
+    let child = Command::new(env!("CARGO_BIN_EXE_neptune-pe"))
+        .arg("run-win32-apiset-two-verified")
+        .arg(&path)
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .unwrap();
+    let pid = child.id();
+    let output = child.wait_with_output().unwrap();
+    assert_eq!(
+        output.status.code(),
+        Some(0),
+        "R259_APISET_NATIVE_RED exit={:?} stderr={} stdout={}",
+        output.status.code(),
+        String::from_utf8_lossy(&output.stderr),
+        String::from_utf8_lossy(&output.stdout)
+    );
+    let line = String::from_utf8_lossy(&output.stdout);
+    assert!(line.contains("R259_APISET_WIN32_TWO_IMPORT_PASS"), "{line}");
+    let field = |key: &str| -> u32 {
+        line.split_whitespace()
+            .find_map(|x| x.strip_prefix(key))
+            .unwrap()
+            .parse()
+            .unwrap()
+    };
+    let tid = field("tid=");
+    assert_eq!(field("pid="), pid, "R259_PID_FIRST_DIFFERENCE");
+    assert_ne!(tid, 0, "R259_TID_ZERO");
+    assert_eq!(
+        field("sum="),
+        pid.wrapping_add(tid),
+        "R259_ABI_SECOND_CALL_MISSING"
+    );
+    assert_eq!(field("bound_slots="), 2, "R259_NOT_ATOMIC_IAT");
+    assert_eq!(
+        fs::read(&path).unwrap(),
+        source,
+        "R259_ORIGINAL_SOURCE_MUTATED"
+    );
+    println!("R259_APISET_NATIVE_TWO_IMPORT_PASS");
+}
+
+#[test]
+fn r259_api_set_import_byte_and_oversized_mutants_fail_closed() {
+    use std::{fs, process::Command, time::SystemTime};
+    let source = r259_api_set_two_win32_pe();
+    let cases = [
+        (0x520, b'X', "api-set-module"),
+        (0x44c, 0, "module-rva"),
+        (0x4d2, b'X', "pid-name"),
+        (0x4f2, b'X', "tid-name"),
+        (0x408, 0, "second-iat"),
+        (0x216, 0xcc, "caller-code"),
+        (0x5ff, 1, "unregistered-overlay"),
+    ];
+    let t = SystemTime::now()
+        .duration_since(SystemTime::UNIX_EPOCH)
+        .unwrap()
+        .as_nanos();
+    let path = std::env::temp_dir().join(format!("neptune-r259-red-{}-{t}.pe", std::process::id()));
+    struct Cleanup(std::path::PathBuf);
+    impl Drop for Cleanup {
+        fn drop(&mut self) {
+            let _ = fs::remove_file(&self.0);
+        }
+    }
+    let _cleanup = Cleanup(path.clone());
+    for (offset, value, name) in cases {
+        let mut modified = source.clone();
+        modified[offset] = value;
+        assert_ne!(modified, source, "R259_INERT_MUTANT {name}");
+        fs::write(&path, &modified).unwrap();
+        let result = Command::new(env!("CARGO_BIN_EXE_neptune-pe"))
+            .arg("run-win32-apiset-two-verified")
+            .arg(&path)
+            .output()
+            .unwrap();
+        assert_eq!(result.status.code(), Some(2), "R259_MUTANT_ACCEPTED {name}");
+        assert!(
+            String::from_utf8_lossy(&result.stderr)
+                .contains("R259_UNREVIEWED_APISET_IMPORT_NO_EXECUTION"),
+            "R259_WRONG_REJECTION {name}: {}",
+            String::from_utf8_lossy(&result.stderr)
+        );
+        assert_eq!(
+            fs::read(&path).unwrap(),
+            modified,
+            "R259_NEGATIVE_SOURCE_MUTATED"
+        );
+    }
+    let oversized = Command::new(env!("CARGO_BIN_EXE_neptune-pe"))
+        .arg("run-win32-apiset-two-verified")
+        .arg(env!("CARGO_BIN_EXE_neptune-pe"))
+        .output()
+        .unwrap();
+    assert_eq!(oversized.status.code(), Some(2));
+    assert!(
+        String::from_utf8_lossy(&oversized.stderr)
+            .contains("R259_UNSUPPORTED_SOURCE_LENGTH_NO_EXECUTION")
+    );
+    println!("R259_APISET_NEGATIVE_PASS mutants=7 oversized=1");
+}
+
+#[test]
+fn r259_api_set_native_serial_parallel_page_and_unwind_lifetimes() {
+    let source = r259_api_set_two_win32_pe();
+    for _ in 0..256 {
+        let got = neptune_pe::host_export::run_verified_two_apiset_win32_import_pe(&source)
+            .expect("R259 native serial ABI");
+        assert_eq!(got.call.value, got.process_id.wrapping_add(got.thread_id));
+        assert_eq!(got.call.bound_slots, 2);
+        assert_eq!(got.call.code_before, PAGE_READWRITE);
+        assert_eq!(got.call.code_after, PAGE_EXECUTE_READ);
+        assert_eq!(got.call.data_after, PAGE_READWRITE);
+        assert!(got.call.bound_iat_nonzero && got.call.released);
+        assert!(got.call.unwind_registered && got.call.unwind_removed);
+    }
+    std::thread::scope(|scope| {
+        for _ in 0..4 {
+            let source = &source;
+            scope.spawn(move || {
+                for _ in 0..64 {
+                    let got =
+                        neptune_pe::host_export::run_verified_two_apiset_win32_import_pe(source)
+                            .expect("R259 native parallel ABI");
+                    assert_eq!(got.call.value, got.process_id.wrapping_add(got.thread_id));
+                    assert_eq!(got.call.bound_slots, 2);
+                    assert!(got.call.bound_iat_nonzero && got.call.released);
+                    assert!(got.call.unwind_registered && got.call.unwind_removed);
+                }
+            });
+        }
+    });
+    println!("R259_APISET_LIFETIMES_PASS serial=256 parallel=256");
+}

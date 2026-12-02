@@ -378,6 +378,47 @@ function Assert-NativeCi([string]$Workflow) {
                 -not $ifBody[0].Extent.Text.Contains('R250_REQUIRED_MARKER_MISSING')) {
                 throw 'R252_R250_THROW_MISSING'
             }
+
+            # R259: two new native execution witnesses must be produced by
+            # the direct R234 bridge command and asserted in its own script.
+            $r259Required = @(
+                'R259_APISET_NATIVE_TWO_IMPORT_PASS'
+                'R259_APISET_NEGATIVE_PASS mutants=7 oversized=1'
+                'R259_APISET_LIFETIMES_PASS serial=256 parallel=256'
+            )
+            $r259Sets = @($scriptAst.EndBlock.Statements | Where-Object {
+                ($_ -is [System.Management.Automation.Language.AssignmentStatementAst]) -and
+                ($_.Left.Extent.Text -ceq '$r259ExpectedMarkers')
+            })
+            if ($r259Sets.Count -ne 1) { throw 'R259_MARKER_ASSIGNMENT_NOT_TOPLEVEL' }
+            foreach ($marker in $r259Required) {
+                if (-not $r259Sets[0].Extent.Text.Contains("'" + $marker + "'")) {
+                    throw ('R259_REQUIRED_MARKER_NOT_IN_SET ' + $marker)
+                }
+            }
+            $r259Loops = @($scriptAst.EndBlock.Statements | Where-Object {
+                ($_ -is [System.Management.Automation.Language.ForEachStatementAst]) -and
+                ($_.Extent.Text.Contains('foreach ($marker in $r259ExpectedMarkers)'))
+            })
+            if ($r259Loops.Count -ne 1 -or
+                $r259Loops[0].Body.Statements.Count -ne 1 -or
+                $r259Loops[0].Body.Statements[0] -isnot [System.Management.Automation.Language.IfStatementAst]) {
+                throw 'R259_REQUIRED_LOOP_NOT_TOPLEVEL'
+            }
+            $r259If = $r259Loops[0].Body.Statements[0]
+            if ($r259If.Clauses.Count -ne 1 -or $null -ne $r259If.ElseClause -or
+                -not ($r259If.Clauses[0].Item1.Extent.Text.Contains('$bridgeResults') -and
+                      $r259If.Clauses[0].Item1.Extent.Text.Contains('$marker') -and
+                      $r259If.Clauses[0].Item1.Extent.Text.Contains('-notlike')) -or
+                $r259If.Clauses[0].Item2.Statements.Count -ne 1 -or
+                $r259If.Clauses[0].Item2.Statements[0] -isnot [System.Management.Automation.Language.ThrowStatementAst] -or
+                -not $r259If.Clauses[0].Item2.Statements[0].Extent.Text.Contains('R259_REQUIRED_MARKER_MISSING')) {
+                throw 'R259_MARKER_GATE_NOT_FAIL_CLOSED'
+            }
+            $r259Success = @($scriptAst.EndBlock.Statements | Where-Object {
+                ($_.Extent.Text.Trim() -ceq "Write-Output 'R259_APISET_NATIVE_CI_PASS cases=3'")
+            })
+            if ($r259Success.Count -ne 1) { throw 'R259_SUCCESS_WITNESS_NOT_TOPLEVEL' }
         }
     }
     # R244 must be checked in the same enabled R240 native compile/run step.
@@ -471,6 +512,17 @@ if ($SelfTest) {
         '              throw (''R250_REQUIRED_MARKER_MISSING '' + $marker)'
         '            }'
         '          }'
+        '          $r259ExpectedMarkers = @('
+        '              ''R259_APISET_NATIVE_TWO_IMPORT_PASS'','
+        '              ''R259_APISET_NEGATIVE_PASS mutants=7 oversized=1'','
+        '              ''R259_APISET_LIFETIMES_PASS serial=256 parallel=256'''
+        '          )'
+        '          foreach ($marker in $r259ExpectedMarkers) {'
+        '            if (($bridgeResults -join [Environment]::NewLine) -notlike (''*'' + $marker + ''*'')) {'
+        '              throw (''R259_REQUIRED_MARKER_MISSING '' + $marker)'
+        '            }'
+        '          }'
+        '          Write-Output ''R259_APISET_NATIVE_CI_PASS cases=3'''
         '      - name: R235 bounded host work budget differential'
         '        shell: pwsh'
         '        run: |'
@@ -874,6 +926,23 @@ if ($SelfTest) {
     try { Assert-NativeCi $r258Skipped } catch { $caught = $true }
     if (-not $caught) { throw 'R258_WER_DISABLED_CI_ACCEPTED' }
     Write-Output 'R258_WER_NATIVE_CI_NEGATIVES_PASS cases=5'
+    # R259: removing either native Win64 call witness, the required throw
+    # or the step-local successful assertion must be caught by the AST gate.
+    $r259Mutants = @(
+        "              'R259_APISET_NATIVE_TWO_IMPORT_PASS',"
+        "              'R259_APISET_NEGATIVE_PASS mutants=7 oversized=1',"
+        "              'R259_APISET_LIFETIMES_PASS serial=256 parallel=256'"
+        '              throw (''R259_REQUIRED_MARKER_MISSING '' + $marker)'
+        "          Write-Output 'R259_APISET_NATIVE_CI_PASS cases=3'"
+    )
+    foreach ($removed in $r259Mutants) {
+        if (-not $nativeFixture.Contains($removed)) { throw 'R259_MUTANT_NOT_APPLIED' }
+        $mutant = $nativeFixture.Replace($removed, '')
+        $caught = $false
+        try { Assert-NativeCi $mutant } catch { $caught = $true }
+        if (-not $caught) { throw ('R259_NATIVE_CI_FAIL_OPEN ' + $removed) }
+    }
+    Write-Output 'R259_NATIVE_CI_NEGATIVES_PASS cases=5'
     # R242 test-first: static native CI gates must reject PowerShell early success
     # even when the required command remains as source text in its named step.
     $r242Transfers = @(
