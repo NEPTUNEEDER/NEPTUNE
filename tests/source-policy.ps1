@@ -49,6 +49,8 @@ function Assert-NativeCi([string]$Workflow) {
     $required = @(
         '(?m)^      - name: R257 read-only external runtime observer selftest$'
         '(?m)^          \$probe = @\(& pwsh -NoProfile -NonInteractive -File \./tests/r257-victory-live\.ps1 -RepoRoot \$env:GITHUB_WORKSPACE\)$'
+        '(?m)^      - name: R264 public API-set loader first-gap differential$'
+        '(?m)^          \$apiSetProbe = @\(& cargo\.exe test --locked --offline --test import_contracts r264_ -- --nocapture --test-threads=1\)$'
         '(?m)^      - name: R263 bounded first-gap host export name differential$'
         '(?m)^          \$hostProbe = @\(& cargo\.exe test --locked --offline --test import_contracts r26 -- --nocapture --test-threads=1\)$'
         '(?m)^      - name: R261 bounded live DXGI telemetry differential$'
@@ -129,6 +131,7 @@ function Assert-NativeCi([string]$Workflow) {
         @{ Name = 'R255 first-uncovered import-coordinate differential'; Run = '          $uncovered = @(& cargo.exe test --locked --offline --test import_symbols r255_first_non_candidate_location_is_redacted_and_never_admits_guest_code -- --exact --nocapture --test-threads=1)' }
         @{ Name = 'R255 source-bound import contract audit differential'; Run = '          $audit = @(& cargo.exe test --locked --offline --test import_contracts -- --nocapture --test-threads=1)' }
         @{ Name = 'R257 read-only external runtime observer selftest'; Run = '          $probe = @(& pwsh -NoProfile -NonInteractive -File ./tests/r257-victory-live.ps1 -RepoRoot $env:GITHUB_WORKSPACE)' }
+        @{ Name = 'R264 public API-set loader first-gap differential'; Run = '          $apiSetProbe = @(& cargo.exe test --locked --offline --test import_contracts r264_ -- --nocapture --test-threads=1)' }
         @{ Name = 'R263 bounded first-gap host export name differential'; Run = '          $hostProbe = @(& cargo.exe test --locked --offline --test import_contracts r26 -- --nocapture --test-threads=1)' }
         @{ Name = 'R261 bounded live DXGI telemetry differential'; Run = '          $live = @(& cargo.exe test --locked --offline --test r256_gpu_fence_trace r261_ -- --nocapture --test-threads=1)' }
         @{ Name = 'R262 sparse PE image header-only native differential'; Run = '          $sparse = @(& cargo.exe test --locked --offline --test sparse_layout -- --nocapture --test-threads=1)' }
@@ -293,6 +296,34 @@ function Assert-NativeCi([string]$Workflow) {
             }
             if ($step.Value -cnotmatch "(?m)^          Write-Output 'R261_GPU_LIVE_NATIVE_CI_PASS'$") {
                 throw 'R261_NATIVE_SUCCESS_MARKER_MISSING'
+            }
+        }
+        # R264: public API-set lookup is advisory only. Require actual native
+        # execution, exact witnesses and a top-level fail-closed throw.
+        if ($gate.Name -ceq 'R264 public API-set loader first-gap differential') {
+            $guards = @($scriptAst.EndBlock.Statements | Where-Object {
+                ($_ -is [System.Management.Automation.Language.IfStatementAst]) -and
+                ($_.Extent.Text.Contains('R264_APISET_NATIVE_CI_FAILED'))
+            })
+            if ($guards.Count -ne 1 -or $guards[0].Clauses.Count -ne 1 -or
+                $null -ne $guards[0].ElseClause -or
+                $guards[0].Clauses[0].Item2.Statements.Count -ne 1 -or
+                $guards[0].Clauses[0].Item2.Statements[0] -isnot [System.Management.Automation.Language.ThrowStatementAst]) {
+                throw 'R264_APISET_NATIVE_CI_NOT_FAIL_CLOSED'
+            }
+            $condition = $guards[0].Clauses[0].Item1.Extent.Text
+            foreach ($requiredToken in @('$LASTEXITCODE', '$apiSetProbe', '-notlike',
+                'R264_SINGLE_SCAN_FIRST_GAP_PASS',
+                'R264_APISET_LOADER_NAME_ONLY_PASS',
+                'R264_V110_PUBLIC_APISET_LOADER_PASS',
+                'R264_APISET_CASE_MODULE_ORDINAL_NEGATIVES_PASS cases=4',
+                'R264_CORRUPT_IAT_NO_PARTIAL_OBSERVATION_PASS')) {
+                if (-not $condition.Contains($requiredToken)) {
+                    throw ('R264_APISET_NATIVE_CI_GUARD_MISSING ' + $requiredToken)
+                }
+            }
+            if ($step.Value -cnotmatch "(?m)^          Write-Output 'R264_APISET_NATIVE_CI_PASS'$") {
+                throw 'R264_APISET_NATIVE_CI_SUCCESS_MARKER_MISSING'
             }
         }
         # R263: required native host-name probe must actually execute, fail on
@@ -754,6 +785,15 @@ if ($SelfTest) {
         '          if ($LASTEXITCODE -ne 0 -or (($probe -join "`n") -notlike ''*R257_NATIVE_OBSERVER_CONTRACT_PASS cases=5*'')) {'
         '            throw ''R257_OBSERVER_CI_SELFTEST_FAILED'''
         '          }'
+        '      - name: R264 public API-set loader first-gap differential'
+        '        shell: pwsh'
+        '        run: |'
+        '          $ErrorActionPreference = ''Stop'''
+        '          $apiSetProbe = @(& cargo.exe test --locked --offline --test import_contracts r264_ -- --nocapture --test-threads=1)'
+        '          if ($LASTEXITCODE -ne 0 -or (($apiSetProbe -join [Environment]::NewLine) -notlike ''*R264_SINGLE_SCAN_FIRST_GAP_PASS*'') -or (($apiSetProbe -join [Environment]::NewLine) -notlike ''*R264_APISET_LOADER_NAME_ONLY_PASS*'') -or (($apiSetProbe -join [Environment]::NewLine) -notlike ''*R264_V110_PUBLIC_APISET_LOADER_PASS*'') -or (($apiSetProbe -join [Environment]::NewLine) -notlike ''*R264_APISET_CASE_MODULE_ORDINAL_NEGATIVES_PASS cases=4*'') -or (($apiSetProbe -join [Environment]::NewLine) -notlike ''*R264_CORRUPT_IAT_NO_PARTIAL_OBSERVATION_PASS*'')) {'
+        '            throw ''R264_APISET_NATIVE_CI_FAILED'''
+        '          }'
+        '          Write-Output ''R264_APISET_NATIVE_CI_PASS'''
         '      - name: R263 bounded first-gap host export name differential'
         '        shell: pwsh'
         '        run: |'
@@ -1151,6 +1191,30 @@ if ($SelfTest) {
     try { Assert-NativeCi $disabled } catch { $caught = $true }
     if (-not $caught) { throw 'R261_NATIVE_DISABLED_STEP_ACCEPTED' }
     Write-Output 'R261_NATIVE_CI_NEGATIVES_PASS cases=6'
+    # R264: required command, markers, throw and enabled status must fail closed.
+    $r264Step = '      - name: R264 public API-set loader first-gap differential'
+    $r264Cmd = '          $apiSetProbe = @(& cargo.exe test --locked --offline --test import_contracts r264_ -- --nocapture --test-threads=1)'
+    $r264Throw = '            throw ''R264_APISET_NATIVE_CI_FAILED'''
+    $r264Single = 'R264_SINGLE_SCAN_FIRST_GAP_PASS'
+    $r264Version2 = 'R264_APISET_LOADER_NAME_ONLY_PASS'
+    $r264Version0 = 'R264_V110_PUBLIC_APISET_LOADER_PASS'
+    $r264Negative = 'R264_APISET_CASE_MODULE_ORDINAL_NEGATIVES_PASS cases=4'
+    $r264Malformed = 'R264_CORRUPT_IAT_NO_PARTIAL_OBSERVATION_PASS'
+    $r264Success = "          Write-Output 'R264_APISET_NATIVE_CI_PASS'"
+    foreach ($removed in @($r264Step, $r264Cmd, $r264Throw, $r264Single,
+        $r264Version2, $r264Version0, $r264Negative, $r264Malformed, $r264Success)) {
+        if (-not $nativeFixture.Contains($removed)) { throw 'R264_NATIVE_FIXTURE_DRIFT' }
+        $mutant = $nativeFixture.Replace($removed, '')
+        $caught = $false
+        try { Assert-NativeCi $mutant } catch { $caught = $true }
+        if (-not $caught) { throw ('R264_NATIVE_CI_FAIL_OPEN ' + $removed) }
+    }
+    $r264Disabled = $nativeFixture.Replace($r264Step,
+        ($r264Step + [Environment]::NewLine + '        if: false'))
+    $caught = $false
+    try { Assert-NativeCi $r264Disabled } catch { $caught = $true }
+    if (-not $caught) { throw 'R264_NATIVE_CI_DISABLED_STEP_ACCEPTED' }
+    Write-Output 'R264_NATIVE_CI_NEGATIVES_PASS cases=10'
     # R263: fail-closed mutants of the real named Windows source gate.
     $r263Step = '      - name: R263 bounded first-gap host export name differential'
     $r263Cmd = '          $hostProbe = @(& cargo.exe test --locked --offline --test import_contracts r26 -- --nocapture --test-threads=1)'
