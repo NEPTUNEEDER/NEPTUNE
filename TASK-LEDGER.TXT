@@ -1,6 +1,20 @@
 NEPTUNE TASK LEDGER
 ===================
 
+Revision R284 — DXBC part bounds cache admission
+Date: 2026-12-03 Asia/Bangkok
+Class: EXPERIMENTAL correctness + CI
+Base: ef2c9198a87bf3738c3389ad3f6a95790e150acff561e26a3985fd8fd6b29cda
+RED synthetic offset forged HIT: exit1 R284_DXBC_PART_OFFSET_FORGED_ACCEPTED
+GREEN synthetic offset/length forged: 2 negatives, cache test exit0
+CI source-policy RED: missing R284 marker, exit1
+CI policy repaired: SelfTest/RepoRoot both exit0, native negative cases=14
+Hosted exact-HEAD CI: NOT TESTED at authorship
+Title entry BLOCKED; gameplay/FPS/soak NOT TESTED
+Evidence: docs/R284-DXBC-PART-BOUNDS.md
+Rollback: targeted revert R284 after fresh CI; preserve main/R50/GAME/ref
+----------------------------------------
+
 Revision ID: R284-SINGLE-PASS-IMPORT-FAMILY-TRIAGE
 Class: EXPERIMENTAL original code, no game or guest execution
 Code commit: 0498b55c6382c7304d21e2897acec16cf1b18b8a0a9978f5dd001c4ac629aca8

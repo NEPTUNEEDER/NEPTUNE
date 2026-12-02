@@ -12,6 +12,15 @@ GPU translation or gameplay.
 
 **development workspace, not a playable release.**
 
+**R284 DXBC part bounds (2026-12-03, EXPERIMENTAL):**
+A forged cache preserved DXBC magic, declared container size and matching
+SHA-256 but moved a part offset beyond its readable header. Owner test-first
+RED exit1; bounding each part header and payload then rejected both the
+offset and length mutants (two negative cases). Source policy RED then GREEN,
+14 native CI deletion mutants. Exact-HEAD hosted CI NOT TESTED at this
+checkpoint. Title boot BLOCKED; gameplay/FPS/title soak NOT TESTED.
+[R284 evidence](docs/R284-DXBC-PART-BOUNDS.md).
+
 **R284 read-only import family triage (2026-12-03, EXPERIMENTAL):**
 `neptune-pe triage` reuses the R283 single-pass bounded PE scanner and
 classifies only public module-family candidates for Windows host,
