@@ -145,11 +145,9 @@ fn r264_first_gap_name_is_read_once() {
         inner: Cursor::new(image.clone()),
         symbol_reads: 0,
     };
-    let observed = neptune_pe::import_contract::probe_first_gap_host_presence(
-        &mut reader,
-        image.len() as u64,
-    )
-    .unwrap();
+    let observed =
+        neptune_pe::import_contract::probe_first_gap_host_presence(&mut reader, image.len() as u64)
+            .unwrap();
     assert_eq!(reader.symbol_reads, 1);
     assert_eq!(observed.first_gap.unwrap().module_index, 0);
     assert!(observed.reviewed_source_module);
@@ -245,6 +243,14 @@ fn r264_fixture_public_process_threads_apiset() -> Vec<u8> {
 }
 
 #[cfg(windows)]
+fn r264_fixture_public_process_threads_apiset_v110() -> Vec<u8> {
+    let mut image = r264_fixture_public_process_threads_apiset();
+    // Public API-set contract version digit in the independent fixture.
+    image[0x340 + 36] = b'0';
+    image
+}
+
+#[cfg(windows)]
 fn r264_probe(source: &[u8]) -> (std::process::Output, TempInput) {
     let input = TempInput::new(source);
     let out = Command::new(env!("CARGO_BIN_EXE_neptune-pe"))
@@ -291,32 +297,76 @@ fn r264_public_apiset_loader_maps_host_and_only_observes_export_name() {
 
 #[cfg(windows)]
 #[test]
+fn r264_public_v110_apiset_maps_actual_owner_contract_without_guest_execution() {
+    let bytes = r264_fixture_public_process_threads_apiset_v110();
+    let (out, input) = r264_probe(&bytes);
+    assert_eq!(
+        out.status.code(),
+        Some(0),
+        "R264_V110_APISET_PROBE_FAILED stderr={}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    let stdout = String::from_utf8_lossy(&out.stdout);
+    for witness in [
+        "R264_REVIEWED_APISET=1",
+        "R264_HOST_PROVIDER_MAPPED=1",
+        "R264_HOST_EXPORT_PRESENT=1",
+        "R264_GUEST_ABI_VERIFIED=0",
+        "R264_GUEST_BOUND=0",
+        "R264_GUEST_EXECUTED=0",
+        "R264_BOOT_GATE=BLOCKED",
+    ] {
+        assert!(
+            stdout.lines().any(|line| line == witness),
+            "missing {witness}: {stdout}"
+        );
+    }
+    assert_eq!(fs::read(&input.0).unwrap(), bytes);
+    println!("R264_V110_PUBLIC_APISET_LOADER_PASS");
+}
+
+#[cfg(windows)]
+#[test]
 fn r264_invalid_export_module_and_ordinal_cannot_be_reported_as_binding() {
     let original = r264_fixture_public_process_threads_apiset();
     let mut wrong_case = original.clone();
     wrong_case[0x302] = b'g';
     let mut wrong_module = original.clone();
     wrong_module[0x340] = b'x';
+    let mut unreviewed_version = original.clone();
+    unreviewed_version[0x340 + 36] = b'9';
     let mut ordinal = original.clone();
     put64(&mut ordinal, 0x2a0, (1u64 << 63) | 7);
     put64(&mut ordinal, 0x2c0, (1u64 << 63) | 7);
     for (mutant, reviewed, host_name) in [
         (wrong_case, 1, 0),
         (wrong_module, 0, 0),
+        (unreviewed_version, 0, 0),
         (ordinal, 0, 0),
     ] {
         let (out, input) = r264_probe(&mutant);
-        assert_eq!(out.status.code(), Some(0), "stderr={}", String::from_utf8_lossy(&out.stderr));
+        assert_eq!(
+            out.status.code(),
+            Some(0),
+            "stderr={}",
+            String::from_utf8_lossy(&out.stderr)
+        );
         let text = String::from_utf8_lossy(&out.stdout);
-        assert!(text.contains(&format!("R264_REVIEWED_APISET={reviewed}")), "{text}");
-        assert!(text.contains(&format!("R264_HOST_EXPORT_PRESENT={host_name}")), "{text}");
+        assert!(
+            text.contains(&format!("R264_REVIEWED_APISET={reviewed}")),
+            "{text}"
+        );
+        assert!(
+            text.contains(&format!("R264_HOST_EXPORT_PRESENT={host_name}")),
+            "{text}"
+        );
         assert!(text.contains("R264_GUEST_ABI_VERIFIED=0"), "{text}");
         assert!(text.contains("R264_GUEST_BOUND=0"), "{text}");
         assert!(text.contains("R264_GUEST_EXECUTED=0"), "{text}");
         assert!(text.contains("R264_BOOT_GATE=BLOCKED"), "{text}");
         assert_eq!(fs::read(&input.0).unwrap(), mutant);
     }
-    println!("R264_APISET_CASE_MODULE_ORDINAL_NEGATIVES_PASS cases=3");
+    println!("R264_APISET_CASE_MODULE_ORDINAL_NEGATIVES_PASS cases=4");
 }
 
 #[cfg(windows)]
