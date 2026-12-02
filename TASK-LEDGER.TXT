@@ -8,7 +8,12 @@ No source code conflicts, two existing documentation conflicts.
 Bounded DXBC size/part table checks imported with CI negatives.
 Focused owner source-policy selftest/reporoot PASS.
 Focused R271/R272/R279/R280 DXIL cache negatives PASS.
-Fresh exact merged Rust/GPU/hosted PR checks NOT TESTED yet.
+Exact R281 merge 716ce4b clean Rust 228 PASS/0 FAIL/5 ignored.
+Clippy/fmt/offline build and source-policy PASS.
+Physical RTX4060 D3D12 synthetic oracle 256/256 PASS.
+Owner GAME source SHA unchanged, guest ABI/bound/executed 0.
+run-verified exit2 R247_UNSUPPORTED_TITLE_NO_EXECUTION.
+Hosted exact final HEAD CI / PR merge contexts NOT TESTED yet.
 Protected main and original GAME unchanged.
 Title boot BLOCKED, gameplay/FPS/title soak NOT TESTED.
 Evidence docs/R281-DXBC-RECONCILIATION.md.

@@ -7,9 +7,14 @@ R281 (2026-12-03): merge latest team PR #137 014c5bdb DXBC
 container-size/part-table rejection into R280 existing 5e4e1ad
 branch. Original synthetic matching-digest forged-size cache test
 RED on old logic and GREEN on bounded fix per team source.
-Owner focused negative replay and source-policy PASS. Full
-clean combined Rust/GPU and hosted CI NOT TESTED until committed.
-Title boot BLOCKED, gameplay/FPS/title soak NOT TESTED.
+Owner focused negative replay and source-policy PASS.
+On exact source merge 716ce4b owner full Rust 228 PASS / 0 FAIL
+/ 5 ignored, fmt/strict Clippy/build PASS, RTX4060 native
+D3D12 synthetic scalar readback 256/256 PASS. Private title
+first-gap host export present, guest ABI/bound/executed 0;
+run-verified exit2, GAME source hash unchanged.
+Hosted final HEAD PR checks NOT TESTED yet. Title boot
+BLOCKED, gameplay/FPS/title soak NOT TESTED.
 No ETA. [Exact source and receipt](R281-DXBC-RECONCILIATION.md).
 
 R280 (2026-12-03): exact two-parent integration under development,

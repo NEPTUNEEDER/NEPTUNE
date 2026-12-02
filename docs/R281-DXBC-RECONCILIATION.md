@@ -66,15 +66,25 @@ push/pull_request required event roots remain unchanged.
 
 ## Integration and safety boundary
 
-Fresh full Rust suite, strict Clippy, rustfmt, build and physical
-RTX4060 GPU execution on the final clean merge commit:
-NOT TESTED until exact combined source is committed.
-Hosted exact final HEAD CI and PR required contexts: NOT TESTED.
-Prior R280 228-pass Rust and 256-word GPU evidence applies to
-the older immutable source, not automatically this new merge.
-Owner private GAME last read-only probed before this merge:
-first-gap host export present but guest ABI/bound/executed 0;
-run-verified exit2, no title boot, no game frame telemetry.
+Exact R281 two-parent commit
+716ce4b3458fcf271eb07a13ea2d1ffa8bf5a7e4cb718baf131a3acba7c19a4d
+passed owner Windows full Rust **228 PASS / 0 FAIL / 5 ignored**
+across 31 harnesses, cargo fmt, strict Clippy, locked offline
+build, source-policy SelfTest/RepoRoot and full DXIL cache gates.
+Full Rust stdout SHA256:
+D3108BEC14FF974E30CD721BF0136A537CCE13F9BF45DF5660A8B5FE8D6396D9
+Physical RTX4060 D3D12 original synthetic PSO/fence and
+scalar GPU oracle readback 256/256 words PASS, stdout SHA256:
+0E3E8211C73330FD2DDC114F18F7B198ECEBFDDFDA4A92531BA0F431253786A1
+Full cache negative test stdout SHA256:
+BE84C7E22890136F32048382DD1E0503400687B5758186F14FFDD10505F8FF9B
+Owner private GAME 120181760 bytes was read-only probed again
+on exact R281 source. First-gap host export was present;
+guest ABI/bound/executed remained 0; run-verified exit2 with
+R247_UNSUPPORTED_TITLE_NO_EXECUTION, owner GAME SHA256
+unchanged. No guest title boot or game frame telemetry.
+Hosted exact final HEAD CI and PR required contexts still
+require separate verification after publication.
 Title boot BLOCKED; gameplay/FPS/title long soak NOT TESTED.
 
 GitHub's NEPTUNE MAIN GUARD still requires two actual PR

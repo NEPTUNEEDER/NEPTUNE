@@ -12,15 +12,19 @@ GPU translation or gameplay.
 
 **development workspace, not a playable release.**
 
-**R281 team DXBC container-size cache integration (2026-12-03):**
-Brought PR #137 latest source 014c5bdb into our existing R280
-5e4e1ad branch with a two-parent no-commit merge. New source checks
-DXBC declared byte size and bounded part table before source cache
-reuse; owner focused precommit source-policy and DXIL negative
-cases PASS including R280_DXBC_CONTAINER_SIZE_NEGATIVE_PASS.
-Full exact combined source Rust/GPU and hosted PR CI remain
-NOT TESTED until committed. Owner GAME boot BLOCKED, gameplay/FPS
-and title soak NOT TESTED. No borrowed proprietary backend.
+**R281 DXBC cache integrity verified (2026-12-03):**
+Integrated team PR #137 source 014c5bdb into our previous R280
+5e4e1ad as two-parent commit `716ce4b` without rewriting native
+runtime. DXBC container size and bounded part table are checked
+before cache reuse; forged magic/digest/size and preprocessor
+negative controls PASS. Owner Win64 full Rust **228 PASS / 0 FAIL /
+5 ignored**, strict Clippy/fmt/build/source-policy PASS, physical
+RTX4060 synthetic D3D12 PSO/fence/scalar readback 256/256 PASS.
+Owner GAME read-only import probe: guest ABI/bound/executed 0,
+run-verified exit2, title hash unchanged. **Boot BLOCKED;
+gameplay/FPS/title soak NOT TESTED.** Latest hosted PR CI
+requires exact final HEAD evidence, not earlier runs.
+No proprietary backend imported.
 [Owner evidence and rollback](docs/R281-DXBC-RECONCILIATION.md).
 
 **R280 combined integration verified on owner Windows (2026-12-03):**
