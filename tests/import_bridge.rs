@@ -1469,3 +1469,192 @@ fn r251_synthetic_native_repeated_and_parallel_lifetimes() {
     });
     println!("R251_SYNTHETIC_LIFETIMES_PASS serial=256 parallel=256");
 }
+
+// R259: a new, original 1536-byte PE fixture using the actual public
+// API-set import *contract*, never title instructions or proprietary bytes.
+// Keep R251's reviewed machine code, IAT slots and unwind contract.
+const R259_APISET: &[u8] = b"api-ms-win-core-processthreads-l1-1-0.dll\0";
+
+fn r259_two_apiset_pe() -> Vec<u8> {
+    let mut b = r251_two_win32_pe();
+    b[0x490..0x4a1].fill(0); // remove previous KERNEL32.DLL name
+    dword(&mut b, 0x44c, 0x2120); // .idata RVA 0x2120 = file 0x520
+    b[0x520..0x520 + R259_APISET.len()].copy_from_slice(R259_APISET);
+    b
+}
+
+#[test]
+fn r259_public_apiset_two_imports_call_real_host_on_native_win64() {
+    use std::{
+        fs,
+        process::{Command, Stdio},
+        time::SystemTime,
+    };
+    let source = r259_two_apiset_pe();
+    let pristine = source.clone();
+    let nonce = SystemTime::now()
+        .duration_since(SystemTime::UNIX_EPOCH)
+        .unwrap()
+        .as_nanos();
+    let path = std::env::temp_dir().join(format!("neptune-r259-{}-{nonce}.pe", std::process::id()));
+    struct Cleanup(std::path::PathBuf);
+    impl Drop for Cleanup {
+        fn drop(&mut self) {
+            let _ = fs::remove_file(&self.0);
+        }
+    }
+    let _clean = Cleanup(path.clone());
+    let mut file = fs::OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .open(&path)
+        .unwrap();
+    use std::io::Write;
+    file.write_all(&source).unwrap();
+    drop(file);
+
+    let exe = env!("CARGO_BIN_EXE_neptune-pe");
+    for (cmd, witnesses) in [
+        (
+            "contracts",
+            [
+                "contract_recognized_win32_u32_void 2",
+                "contract_boot_gate BLOCKED",
+            ],
+        ),
+        (
+            "first-hop",
+            ["R253_HOST_CANDIDATES=2", "R253_BOOT_GATE=BLOCKED"],
+        ),
+    ] {
+        let out = Command::new(exe).arg(cmd).arg(&path).output().unwrap();
+        assert_eq!(out.status.code(), Some(0), "R259_CLASSIFIER_EXIT_{cmd}");
+        let report = String::from_utf8_lossy(&out.stdout);
+        for marker in witnesses {
+            assert!(
+                report.contains(marker),
+                "R259_CLASSIFIER_DIFFERENCE {cmd} {marker}"
+            );
+        }
+    }
+    let child = Command::new(exe)
+        .arg("run-apiset-two-verified")
+        .arg(&path)
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .unwrap();
+    let pid = child.id();
+    let out = child.wait_with_output().unwrap();
+    assert_eq!(
+        out.status.code(),
+        Some(0),
+        "R259_APISET_EXECUTION_FIRST_DIFFERENCE exit={:?} stderr={} stdout={}",
+        out.status.code(),
+        String::from_utf8_lossy(&out.stderr),
+        String::from_utf8_lossy(&out.stdout)
+    );
+    let s = String::from_utf8_lossy(&out.stdout);
+    assert!(
+        s.contains("R259_APISET_TWO_IMPORT_PASS"),
+        "R259_NO_HOST_CALL {s}"
+    );
+    let field = |key: &str| -> u32 {
+        s.split_whitespace()
+            .find_map(|x| x.strip_prefix(key))
+            .unwrap()
+            .parse()
+            .unwrap()
+    };
+    let tid = field("tid=");
+    assert_eq!(
+        field("pid="),
+        pid,
+        "R259_NATIVE_CHILD_PROCESS_ID_DIFFERENCE"
+    );
+    assert_ne!(tid, 0, "R259_NATIVE_THREAD_ID_ZERO");
+    assert_eq!(
+        field("sum="),
+        pid.wrapping_add(tid),
+        "R259_SECOND_IMPORT_ABI_DIFFERENCE"
+    );
+    assert_eq!(field("bound_slots="), 2, "R259_PARTIAL_IAT_BIND");
+    assert!(
+        s.contains("unwind=true"),
+        "R259_UNWIND_LIFETIME_DIFFERENCE {s}"
+    );
+    assert_eq!(fs::read(&path).unwrap(), pristine, "R259_INPUT_MODIFIED");
+    println!("R259_APISET_NATIVE_WIN64_ABI_PASS bound_slots=2");
+}
+
+#[test]
+fn r259_apiset_mutants_cannot_reach_native_guest_entry() {
+    use std::{fs, process::Command, time::SystemTime};
+    let exact = r259_two_apiset_pe();
+    let nonce = SystemTime::now()
+        .duration_since(SystemTime::UNIX_EPOCH)
+        .unwrap()
+        .as_nanos();
+    let path = std::env::temp_dir().join(format!(
+        "neptune-r259-neg-{}-{nonce}.pe",
+        std::process::id()
+    ));
+    struct Cleanup(std::path::PathBuf);
+    impl Drop for Cleanup {
+        fn drop(&mut self) {
+            let _ = fs::remove_file(&self.0);
+        }
+    }
+    let _clean = Cleanup(path.clone());
+    let exe = env!("CARGO_BIN_EXE_neptune-pe");
+    let mutants = [
+        (0x520, b'x', "api-set-module"), // exact contract is required
+        (0x520 + 37, b'9', "api-set-version"),
+        (0x44c, 0, "module-name-rva"),
+        (0x490, b'K', "legacy-module-tail"),
+        (0x4d2, b'X', "pid-export"),
+        (0x4f2, b'X', "tid-export"),
+        (0x408, 0, "second-IAT"),
+        (0x4b8, 0, "second-ILT"),
+        (0x216, 0xcc, "machine-code"),
+        (0x5ff, 1, "unreviewed-tail"),
+    ];
+    for (at, value, label) in mutants {
+        let mut bad = exact.clone();
+        bad[at] = value;
+        assert_ne!(bad, exact, "R259_MUTANT_NO_CHANGE {label}");
+        fs::write(&path, &bad).unwrap();
+        let out = Command::new(exe)
+            .arg("run-apiset-two-verified")
+            .arg(&path)
+            .output()
+            .unwrap();
+        assert_eq!(out.status.code(), Some(2), "R259_MUTANT_ACCEPTED {label}");
+        assert!(
+            String::from_utf8_lossy(&out.stderr).contains("R259_UNREVIEWED_IMPORT_NO_EXECUTION"),
+            "R259_MUTANT_REJECTION_CAUSE {label}"
+        );
+        assert_eq!(fs::read(&path).unwrap(), bad, "R259_MUTANT_SOURCE_CHANGED");
+    }
+    // R251 kernel32 fixture is not silently accepted as API-set; neither
+    // is any executable larger than the reviewed synthetic image.
+    fs::write(&path, r251_two_win32_pe()).unwrap();
+    let wrong = Command::new(exe)
+        .arg("run-apiset-two-verified")
+        .arg(&path)
+        .output()
+        .unwrap();
+    assert_eq!(wrong.status.code(), Some(2));
+    assert!(String::from_utf8_lossy(&wrong.stderr).contains("R259_UNREVIEWED_IMPORT_NO_EXECUTION"));
+    let oversized = Command::new(exe)
+        .arg("run-apiset-two-verified")
+        .arg(exe)
+        .output()
+        .unwrap();
+    assert_eq!(oversized.status.code(), Some(2));
+    assert!(
+        String::from_utf8_lossy(&oversized.stderr)
+            .contains("R259_UNSUPPORTED_SOURCE_LENGTH_NO_EXECUTION")
+    );
+    println!("R259_APISET_NEGATIVE_ADMISSION_PASS mutants=10 controls=2");
+}
