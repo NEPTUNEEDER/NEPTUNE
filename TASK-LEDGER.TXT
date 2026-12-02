@@ -623,3 +623,17 @@ Rollback: revert only scoped R289 commits from a clean branch and rerun
   Windows CI; preserve GAME, R50, logs, refs and historical source.
 Execution Receipts: command results and hashes above; no signed receipt
   was generated. Exact-head GitHub PR and post-main CI PENDING at snapshot.
+
+R289 GitHub Verification Addendum (2026-12-03):
+- PR #152 exact-head dcbf8c3fb86d7dd0bf73dd3362e4e33a0f96180f6d3f5e0104aad3929c2cdb7e.
+- pull_request Actions 46958435913: publication-policy SUCCESS;
+  windows-native SUCCESS. Hosted import_contracts 37/37 PASS with both
+  R289_HANDLE_VOID_CONTRACT_ONLY_PASS and
+  R289_HANDLE_VOID_NEGATIVES_PASS cases=3 witnesses.
+- PR #152 GitHub squash merge/main readback:
+  2f59d01eec453178c91f4d285474fe6bcfe7066836f6f449a90128c53a4bf599.
+- Independent main push Actions 46959132995 on that SHA: publication-policy
+  SUCCESS and windows-native SUCCESS. No GPU/gameplay/FPS claim follows.
+- GAME SHA-256 after merge still
+  E95020B2FA4A721DB3DF59FDECF75621730AC559D8835252F6C3B658D5A08993.
+- This addendum is a remote execution receipt; signed receipt NOT GENERATED.
