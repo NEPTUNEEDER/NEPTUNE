@@ -296,6 +296,15 @@ extern "system" fn original_host_ordinal77(a: u32, b: u32) -> u32 {
     (a ^ b).wrapping_add(0x1357_9bdf)
 }
 
+// Original synthetic guest ABI is u32(u32,u32). The one fixed service
+// adapter lowers to the R249 pinned host GetCurrentProcessId u32(void).
+extern "system" fn original_host_pid_u32(_a: u32, _b: u32) -> u32 {
+    match crate::host_export::probe_host_export("kernel32.dll", "GetCurrentProcessId", "u32-void") {
+        Ok(observed) if observed.module_pinned && observed.module_released => observed.process_id,
+        _ => 0, // Outer runner rejects sentinel after unwind and page cleanup.
+    }
+}
+
 fn r234_u16(b: &mut [u8], at: usize, value: u16) {
     b[at..at + 2].copy_from_slice(&value.to_le_bytes());
 }
@@ -371,6 +380,14 @@ fn r250_fixed_dual_source() -> [u8; 0x600] {
     b
 }
 
+// Original one-service named PID adapter PE, with only the exact
+// import-symbol bytes changed from the original R234 synthetic image.
+fn r250_fixed_pid_source() -> [u8; 0x600] {
+    let mut b = r234_fixed_source();
+    b[0x4d2..0x4e0].copy_from_slice(b"NeptunePidU32\0");
+    b
+}
+
 // Independently authored fixed R250 synthetic PE for the real Win32 export.
 // Original 21-byte Win64 caller, exact KERNEL32.DLL!GetCurrentProcessId
 // import metadata, no unknown or game instructions.
@@ -391,6 +408,7 @@ enum SyntheticImportKind {
     Named,
     Ordinal,
     Dual,
+    NamedPidAdapter,
     // Pointer must come from the pinned, exact kernel32 export owner.
     Win32ProcessId(usize),
 }
@@ -404,6 +422,9 @@ fn fixed_service_table(kind: SyntheticImportKind, available: [bool; 2]) -> io::R
         SyntheticImportKind::Named if available[0] => Ok([named, 0]),
         SyntheticImportKind::Ordinal if available[1] => Ok([ordinal, 0]),
         SyntheticImportKind::Dual if available[0] && available[1] => Ok([named, ordinal]),
+        SyntheticImportKind::NamedPidAdapter if available[0] => {
+            Ok([original_host_pid_u32 as *const () as usize, 0])
+        }
         SyntheticImportKind::Win32ProcessId(pointer) if pointer != 0 => Ok([pointer, 0]),
         _ => Err(io::Error::other("R250_ATOMIC_SERVICE_TABLE_INCOMPLETE")),
     }
@@ -458,6 +479,16 @@ pub fn run_verified_synthetic_dual_import_pe(
     run_fixed_synthetic_import_pe(source, a, b, SyntheticImportKind::Dual)
 }
 
+/// A single synthetic NEPTUNE_HOST.DLL!NeptunePidU32 guest service
+/// translates through our typed Win64 adapter to one pinned Win32 API.
+pub fn run_verified_synthetic_pid_import_pe(
+    source: &[u8],
+    a: u32,
+    b: u32,
+) -> io::Result<SyntheticImportObservation> {
+    run_fixed_synthetic_import_pe(source, a, b, SyntheticImportKind::NamedPidAdapter)
+}
+
 /// Real Win32 GetCurrentProcessId is admitted only through its pinned
 /// kernel32 owner in host_export.rs. No guest-driven DLL resolution.
 pub(crate) fn run_verified_synthetic_win32_import_pe(
@@ -485,6 +516,7 @@ fn run_fixed_synthetic_import_pe(
         SyntheticImportKind::Named => r234_fixed_source(),
         SyntheticImportKind::Ordinal => r249_fixed_ordinal_source(),
         SyntheticImportKind::Dual => r250_fixed_dual_source(),
+        SyntheticImportKind::NamedPidAdapter => r250_fixed_pid_source(),
         SyntheticImportKind::Win32ProcessId(_) => r250_fixed_win32_source(),
     };
     let (call_code, unwind_code): (&[u8], &[u8]) = if kind == SyntheticImportKind::Dual {
@@ -524,7 +556,9 @@ fn run_fixed_synthetic_import_pe(
     )
     .map_err(|_| io::Error::other("R250_IMPORT_SYMBOL_SCAN_REJECTED"))?;
     let expected_counts = match kind {
-        SyntheticImportKind::Named | SyntheticImportKind::Win32ProcessId(_) => (1, 1, 0),
+        SyntheticImportKind::Named
+        | SyntheticImportKind::NamedPidAdapter
+        | SyntheticImportKind::Win32ProcessId(_) => (1, 1, 0),
         SyntheticImportKind::Ordinal => (1, 0, 1),
         SyntheticImportKind::Dual => (1, 1, 1),
     };
@@ -534,7 +568,7 @@ fn run_fixed_synthetic_import_pe(
     let mapped = crate::image_map::map_synthetic(source, info.image_base)
         .map_err(|_| io::Error::other("R234_IMAGE_MAPPING_REJECTED"))?;
     let source_slots = match kind {
-        SyntheticImportKind::Named => [0x20d0_u64, 0],
+        SyntheticImportKind::Named | SyntheticImportKind::NamedPidAdapter => [0x20d0_u64, 0],
         SyntheticImportKind::Ordinal => [R249_ORDINAL_77, 0],
         SyntheticImportKind::Dual => [0x20d0, R249_ORDINAL_77],
         SyntheticImportKind::Win32ProcessId(_) => [0x20d0, 0],
@@ -691,6 +725,9 @@ fn run_fixed_synthetic_import_pe(
     // Once unregistered, the table and both code/data pages may be released.
     drop(function);
     owned.release()?;
+    if kind == SyntheticImportKind::NamedPidAdapter && (value == 0 || value != std::process::id()) {
+        return Err(io::Error::other("R250_GUEST_PID_HOST_ORACLE_MISMATCH"));
+    }
     Ok(SyntheticImportObservation {
         value,
         code_before: before,

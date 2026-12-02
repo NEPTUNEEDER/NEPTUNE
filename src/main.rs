@@ -7,7 +7,7 @@ use neptune_pe::{
 
 fn usage() {
     println!(
-        "neptune-pe 0.1.0\nusage: neptune-pe inspect <path>\n       neptune-pe imports <path>\n       neptune-pe run-verified <path> (reviewed synthetic PE only)\n       neptune-pe run-import-verified <path> <a> <b> (reviewed synthetic IAT only)\n       neptune-pe run-ordinal-verified <path> <a> <b> (reviewed ordinal #77 only)\n       neptune-pe run-dual-verified <path> <a> <b> (two original synthetic imports)\n       neptune-pe run-win32-import-verified <path> (fixed kernel32 IAT only)\n       neptune-pe symbols <path>\n       neptune-pe probe-host-export <module> <symbol> <abi> (fixed Win32 probe)\n       neptune-pe --version\n       neptune-pe --help"
+        "neptune-pe 0.1.0\nusage: neptune-pe inspect <path>\n       neptune-pe imports <path>\n       neptune-pe run-verified <path> (reviewed synthetic PE only)\n       neptune-pe run-import-verified <path> <a> <b> (reviewed synthetic IAT only)\n       neptune-pe run-ordinal-verified <path> <a> <b> (reviewed ordinal #77 only)\n       neptune-pe run-dual-verified <path> <a> <b> (two original synthetic imports)\n       neptune-pe run-pid-verified <path> <a> <b> (typed guest-to-host PID service)\n       neptune-pe run-win32-import-verified <path> (fixed kernel32 IAT only)\n       neptune-pe symbols <path>\n       neptune-pe probe-host-export <module> <symbol> <abi> (fixed Win32 probe)\n       neptune-pe --version\n       neptune-pe --help"
     );
 }
 
@@ -17,6 +17,7 @@ enum VerifiedImportMode {
     Named,
     Ordinal,
     Dual,
+    PidAdapter,
 }
 
 fn main() -> ExitCode {
@@ -54,7 +55,8 @@ fn main() -> ExitCode {
     if args.len() == 4
         && (args[0] == "run-import-verified"
             || args[0] == "run-ordinal-verified"
-            || args[0] == "run-dual-verified")
+            || args[0] == "run-dual-verified"
+            || args[0] == "run-pid-verified")
     {
         #[cfg(all(target_os = "windows", target_arch = "x86_64"))]
         {
@@ -62,6 +64,7 @@ fn main() -> ExitCode {
                 Some("run-import-verified") => VerifiedImportMode::Named,
                 Some("run-ordinal-verified") => VerifiedImportMode::Ordinal,
                 Some("run-dual-verified") => VerifiedImportMode::Dual,
+                Some("run-pid-verified") => VerifiedImportMode::PidAdapter,
                 _ => unreachable!(),
             };
             return run_import_verified(&args[1], &args[2], &args[3], mode);
@@ -275,8 +278,14 @@ fn run_import_verified(
     use std::io::Read;
     let ordinal = matches!(mode, VerifiedImportMode::Ordinal);
     let dual = matches!(mode, VerifiedImportMode::Dual);
-    let marker = |named: &'static str, ordinal_name: &'static str, dual_name: &'static str| {
-        if dual {
+    let pid = matches!(mode, VerifiedImportMode::PidAdapter);
+    let marker = |named: &'static str,
+                  ordinal_name: &'static str,
+                  dual_name: &'static str,
+                  pid_name: &'static str| {
+        if pid {
+            pid_name
+        } else if dual {
             dual_name
         } else if ordinal {
             ordinal_name
@@ -295,6 +304,7 @@ fn run_import_verified(
             marker(
                 "R248_INVALID_U32_ARGUMENT",
                 "R249_INVALID_U32_ARGUMENT",
+                "R250_INVALID_U32_ARGUMENT",
                 "R250_INVALID_U32_ARGUMENT"
             )
         );
@@ -323,6 +333,7 @@ fn run_import_verified(
             marker(
                 "R248_UNSUPPORTED_SOURCE_LENGTH_NO_EXECUTION",
                 "R249_UNSUPPORTED_SOURCE_LENGTH_NO_EXECUTION",
+                "R250_UNSUPPORTED_SOURCE_LENGTH_NO_EXECUTION",
                 "R250_UNSUPPORTED_SOURCE_LENGTH_NO_EXECUTION"
             )
         );
@@ -341,6 +352,7 @@ fn run_import_verified(
                 marker(
                     "R248_INPUT_LENGTH_CHANGED_NO_EXECUTION",
                     "R249_INPUT_LENGTH_CHANGED_NO_EXECUTION",
+                    "R250_INPUT_LENGTH_CHANGED_NO_EXECUTION",
                     "R250_INPUT_LENGTH_CHANGED_NO_EXECUTION"
                 )
             );
@@ -353,14 +365,18 @@ fn run_import_verified(
     }
 
     let ordinal_value = (a ^ b).wrapping_add(0x1357_9bdf_u32);
-    let expected = if dual {
+    let expected = if pid {
+        std::process::id()
+    } else if dual {
         a.wrapping_sub(b).wrapping_add(ordinal_value)
     } else if ordinal {
         ordinal_value
     } else {
         a.wrapping_sub(b)
     };
-    let result = if dual {
+    let result = if pid {
+        neptune_pe::native_entry::run_verified_synthetic_pid_import_pe(&source, a, b)
+    } else if dual {
         neptune_pe::native_entry::run_verified_synthetic_dual_import_pe(&source, a, b)
     } else if ordinal {
         neptune_pe::native_entry::run_verified_synthetic_ordinal_import_pe(&source, a, b)
@@ -382,6 +398,7 @@ fn run_import_verified(
                 "R248_REVIEWED_IMPORT_NATIVE_PASS",
                 "R249_REVIEWED_ORDINAL_NATIVE_PASS",
                 "R250_REVIEWED_DUAL_NATIVE_PASS",
+                "R250_REVIEWED_PID_NATIVE_PASS",
             );
             println!(
                 "{pass} value={} code_before={} code_after={} data_after={} bound_iat={} released={} unwind_registered={} unwind_removed={}",
@@ -402,7 +419,8 @@ fn run_import_verified(
                 marker(
                     "R248_IMPORT_ORACLE_OR_LIFETIME_MISMATCH",
                     "R249_ORDINAL_ORACLE_OR_LIFETIME_MISMATCH",
-                    "R250_DUAL_ORACLE_OR_LIFETIME_MISMATCH"
+                    "R250_DUAL_ORACLE_OR_LIFETIME_MISMATCH",
+                    "R250_PID_ORACLE_OR_LIFETIME_MISMATCH"
                 )
             );
             ExitCode::from(2)
@@ -413,7 +431,8 @@ fn run_import_verified(
                 marker(
                     "R248_UNREVIEWED_IMPORT_NO_EXECUTION",
                     "R249_UNREVIEWED_ORDINAL_NO_EXECUTION",
-                    "R250_UNREVIEWED_DUAL_NO_EXECUTION"
+                    "R250_UNREVIEWED_DUAL_NO_EXECUTION",
+                    "R250_UNREVIEWED_NAMED_PID_NO_EXECUTION"
                 )
             );
             ExitCode::from(2)
