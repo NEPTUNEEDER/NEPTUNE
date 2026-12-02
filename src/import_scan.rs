@@ -233,6 +233,15 @@ pub struct ImportSymbolCounts {
 pub struct FirstHopCoverage {
     pub imports: ImportSymbolCounts,
     pub host_candidates: usize,
+    pub first_non_candidate: Option<FirstNonCandidate>,
+}
+
+/// Zero-based descriptor/thunk position only. Never exposes private names.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct FirstNonCandidate {
+    pub module_index: usize,
+    pub thunk_index: usize,
+    pub ordinal: bool,
 }
 
 const MAX_THUNKS_PER_MODULE: usize = 4096;
@@ -298,10 +307,12 @@ pub fn scan_first_hop_coverage<R: Read + Seek>(
         ordinal: 0,
     };
     let mut host_candidates = 0;
+    let mut first_non_candidate = None;
     if modules.is_empty() {
         return Ok(FirstHopCoverage {
             imports: summary,
             host_candidates,
+            first_non_candidate,
         });
     }
     let info = inspect_reader(reader, file_size)?;
@@ -402,6 +413,13 @@ pub fn scan_first_hop_coverage<R: Read + Seek>(
                 if value & !((1u64 << 63) | 0xffff) != 0 {
                     return Err(malformed("invalid ordinal import thunk bits"));
                 }
+                if first_non_candidate.is_none() {
+                    first_non_candidate = Some(FirstNonCandidate {
+                        module_index: module,
+                        thunk_index: index,
+                        ordinal: true,
+                    });
+                }
                 summary.ordinal += 1;
             } else {
                 let symbol_rva =
@@ -427,6 +445,12 @@ pub fn scan_first_hop_coverage<R: Read + Seek>(
                     module_name,
                 )? {
                     host_candidates += 1;
+                } else if first_non_candidate.is_none() {
+                    first_non_candidate = Some(FirstNonCandidate {
+                        module_index: module,
+                        thunk_index: index,
+                        ordinal: false,
+                    });
                 }
                 summary.named += 1;
             }
@@ -438,6 +462,7 @@ pub fn scan_first_hop_coverage<R: Read + Seek>(
     Ok(FirstHopCoverage {
         imports: summary,
         host_candidates,
+        first_non_candidate,
     })
 }
 
