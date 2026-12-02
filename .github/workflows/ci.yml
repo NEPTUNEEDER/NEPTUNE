@@ -158,6 +158,28 @@ jobs:
           }
           $mappedResults | ForEach-Object { Write-Output $_ }
           Write-Output 'R233_REAL_FIXED_PE_ENTRY_CI_PASS'
+      # R234: only a byte-verified original PE32+ fixture may bind one
+      # in-process Win64 service callback through a private RW IAT page.
+      - name: R234 fixed Win64 synthetic IAT callback differential
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $bridgeResults = @(& cargo.exe test --locked --offline --test import_bridge -- --nocapture --test-threads=1)
+          if ($LASTEXITCODE -ne 0) { throw 'R234_NATIVE_IMPORT_BRIDGE_FAILED' }
+          foreach ($marker in @(
+              'R234_NATIVE_IMPORT_ABI_PASS cases=6',
+              'R234_IMPORT_NAME_AND_THUNK_MUTANTS_REJECTED',
+              'R234_MACHINE_AND_LAYOUT_MUTANTS_REJECTED',
+              'R234_IMPORT_DIRECTORY_BOUNDS_REJECTED',
+              'R234_PRIVATE_IAT_LIFETIME_PASS iterations=256',
+              'R234_INDEPENDENT_IMPORT_PAGES_PASS workers=4 calls=128'
+          )) {
+            if (($bridgeResults -join "`n") -notlike ('*' + $marker + '*')) {
+              throw ('R234_REQUIRED_MARKER_MISSING ' + $marker)
+            }
+          }
+          $bridgeResults | ForEach-Object { Write-Output $_ }
+          Write-Output 'R234_REAL_WIN64_SYNTHETIC_IMPORT_CI_PASS'
       - name: Native executable positive and negative
         shell: pwsh
         run: |
