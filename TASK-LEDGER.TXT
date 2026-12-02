@@ -1,6 +1,18 @@
 NEPTUNE TASK LEDGER
 ===================
 
+Revision ID: R283-COMBINED-CI-INTEGRATION
+Class: INTEGRATION
+Main base: 654631d3a8a44f6f7a617d22fe7133df08085c9cf723cb7ee1827dfa8450cf39
+Source PR: 014c5bdbb19d1bbc98ff15626d24cf13fa9be1b1287fb51462c23081a4ef4101
+Goal: preserve main Win64 ABI plus R272/R279/R280 cache negative tests
+Combined exact-HEAD CI NOT TESTED
+Title boot BLOCKED; gameplay/FPS/title soak NOT TESTED
+Evidence: docs/R283-COMBINED-CI-INTEGRATION.md
+Rollback: revert R283 merge only; preserve both parents
+----------------------------------------
+
+
 Revision ID: R271-DXIL-PRECOMPILE-CACHE
 Class: EXPERIMENTAL original synthetic shader compile integration
 Baseline: 880381da32c9326d49a20967806c782538735a1f92ea2698265e085116c23a52

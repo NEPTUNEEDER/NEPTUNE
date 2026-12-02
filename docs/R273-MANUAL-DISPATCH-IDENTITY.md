@@ -101,3 +101,15 @@ only about dispatch identity under existing CI checks. If it fails,
 revert the R273 source/fixture/notes commits on a reviewed branch,
 rerun source-policy, and retain the existing main checkout as known good.
 No force push or protected artifact deletion is required.
+
+## Observed hosted branch replay
+
+GitHub Actions run 46928622342 executed `workflow_dispatch` on exact
+feature source SHA `1383f30a214ef688b9bf58da2e29be1ca87bb0ffb46c06154d3d893b8f1b4d21`.
+Both `publication-policy` and `windows-native` completed SUCCESS.
+This satisfies the feature-branch hosted-execution part of the contract.
+It does not substitute for required pull-request merge-context status checks
+or a successful `workflow_dispatch` on the final merged main SHA.
+Main 85d8d45 subsequently passed workflow_dispatch run 46932589590 with
+both required jobs SUCCESS. This is an exact-main R273 receipt. New R276
+pull_request merge-context checks remain NOT TESTED until published.

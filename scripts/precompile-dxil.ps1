@@ -42,7 +42,17 @@ $dxc = Get-ChildItem -LiteralPath $dxcRoot -Recurse -Filter dxc.exe -ErrorAction
     Where-Object { $_.FullName -match '\\x64\\dxc\.exe$' } |
     Sort-Object FullName -Descending | Select-Object -First 1
 if (-not $dxc) { throw 'R271_WINDOWS_SDK_DXC_MISSING' }
-$sourceSha = (Get-FileHash -LiteralPath $shader -Algorithm SHA256).Hash
+# R272: source-only keying cannot account for HLSL preprocessor includes.
+# Reject all '#' bytes, even in comments, rather than risk stale dependency
+# reuse. This bounded contract deliberately supports no preprocessor input.
+$sourceBytes = [IO.File]::ReadAllBytes($shader)
+if ($sourceBytes.Length -lt 1 -or $sourceBytes.Length -gt $maxBytes) {
+    throw 'R272_SOURCE_SIZE_CHANGED_REJECTED'
+}
+if ([Array]::IndexOf($sourceBytes, [byte]35) -ge 0) {
+    throw 'R272_UNTRACKED_PREPROCESSOR_REJECTED'
+}
+$sourceSha = [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($sourceBytes))
 $compilerSha = (Get-FileHash -LiteralPath $dxc.FullName -Algorithm SHA256).Hash
 $keyText = 'NEPTUNE-R271-v1|cs_6_0|main|' + $sourceSha + '|' + $compilerSha
 $keyBytes = [Text.Encoding]::ASCII.GetBytes($keyText)
@@ -65,9 +75,18 @@ function Test-DxilCache([string]$Path, [string]$DigestPath) {
     if ($record -cnotmatch '^[0-9A-Fa-f]{64}$') { return $false }
     $stream = [IO.File]::OpenRead($Path)
     try {
-        $magic = [byte[]]::new(4)
-        if ($stream.Read($magic, 0, 4) -ne 4 -or
-            [Text.Encoding]::ASCII.GetString($magic) -cne 'DXBC') { return $false }
+        # DXBC container size is a 32-bit little-endian field at byte 24.
+        # An attacker can forge the adjacent .sha256 manifest and retain DXBC
+        # magic while corrupting this field. Reject before cache admission.
+        $header = [byte[]]::new(32)
+        if ($stream.Read($header, 0, $header.Length) -ne $header.Length -or
+            [Text.Encoding]::ASCII.GetString($header, 0, 4) -cne 'DXBC') { return $false }
+        $declaredSize = [BitConverter]::ToUInt32($header, 24)
+        $partCount = [BitConverter]::ToUInt32($header, 28)
+        if ($declaredSize -ne [uint32]$item.Length -or $partCount -eq 0 -or
+            $partCount -gt 128 -or (32 + [uint64]$partCount * 4) -gt [uint64]$item.Length) {
+            return $false
+        }
     } finally { $stream.Dispose() }
     return ((Get-FileHash -LiteralPath $Path -Algorithm SHA256).Hash -ceq $record.ToUpperInvariant())
 }
@@ -82,6 +101,9 @@ if (Test-DxilCache $artifact $manifest) {
         & $dxc.FullName -T cs_6_0 -E main -Fo $stage $shader 2>&1 | ForEach-Object { Write-Output ('R271_DXC ' + $_.ToString()) }
         if ($LASTEXITCODE -ne 0 -or -not (Test-Path -LiteralPath $stage -PathType Leaf)) {
             throw 'R271_DXC_COMPILE_FAILED'
+        }
+        if ((Get-FileHash -LiteralPath $shader -Algorithm SHA256).Hash -cne $sourceSha) {
+            throw 'R272_SOURCE_CHANGED_DURING_COMPILE'
         }
         $compiled = Get-Item -LiteralPath $stage
         if ($compiled.Length -lt 32 -or $compiled.Length -gt $maxBytes) { throw 'R271_DXIL_OUTPUT_SIZE_REJECTED' }

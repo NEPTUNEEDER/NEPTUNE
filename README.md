@@ -12,6 +12,15 @@ GPU translation or gameplay.
 
 **development workspace, not a playable release.**
 
+**R283 combined DXIL cache admission (2026-12-03, INTEGRATION):**
+Main's newer Win64 import contracts preserved. R272 include fail-closed,
+R279 forged digest/magic rejection, and R280 forged container-size check
+integrated. Prior R280 PR and main hosted CI passed independently.
+Combined exact-HEAD CI: NOT TESTED. GAME boot BLOCKED;
+gameplay/FPS/title soak NOT TESTED.
+[Evidence](docs/R283-COMBINED-CI-INTEGRATION.md).
+
+
 **R280 Win64 CreateThread import prototype (2026-12-03, EXPERIMENTAL):**
 Read-only import audit now recognizes the exact six-argument public
 Win32 CreateThread prototype for kernel32 and the reviewed process-

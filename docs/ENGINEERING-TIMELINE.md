@@ -3,6 +3,14 @@
 Snapshot: 2026-12-03. Destination: NEPTUNEEDER/NEPTUNE. Default branch: main.
 Calendar deadline: UNKNOWN. No gameplay ETA is supported by current evidence.
 
+R283 (2026-12-03) combines PR #137 DXIL cache integrity into
+main's newer Win64 import contracts, preserving main CPU/ABI source.
+Prior main push and PR #137 hosted CI both SUCCESS separately.
+Combined exact-HEAD CI NOT TESTED. GAME entry BLOCKED,
+gameplay/FPS/title soak NOT TESTED. ETA UNKNOWN.
+[Evidence](R283-COMBINED-CI-INTEGRATION.md).
+
+
 R280 (2026-12-03) one new public Win64 import prototype:
 R280 code commit 40a940b07344bff546de9e44ce8969cbc026e3b74528b8644607a1a5313ff8ad,
 parent R279 469da2aa, adds read-only metadata for CreateThread with
