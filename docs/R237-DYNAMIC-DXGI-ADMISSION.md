@@ -130,8 +130,40 @@ the boundary used here.
   handoff: PASS, bounded to tested evidence.
 - Source-policy mandatory CI command RED/GREEN and 4 negative mutants:
   PASS owner-local.
-- Exact-source PR Windows Actions: NOT TESTED at this source stage.
-- Separate post-merge main Actions: NOT TESTED at this source stage.
+- Original PR #49 source head
+  `03218b4b5bd97991008a48f08c58ebc4d7dd58e7131bac05e46d628859c068af`
+  GitHub Actions https://github.com/NEPTUNEEDER/NEPTUNE/actions/runs/46842786509
+  completed SUCCESS both publication-policy and windows-native.
+  Decoded native raw logs checked R214 source binding, R236 LF,
+  R222 Win32 DLL/TLS, R230/R233/R234 Win64 synthetic work, R235
+  queue, R236 native DXGI selftest, all seven R237 original differential
+  markers and `R237_DYNAMIC_BUDGET_CI_PASS`.
+  Publication policy executed
+  `R237_NATIVE_CI_CONTRACT_NEGATIVES_PASS cases=4`.
+  Required markers missing: 0.
+- Squash-merged into default `main`
+  `2516c228ec43c2129928178878585bf1c2fb0d22674d7a9976c6348eb6fe0e4c`.
+  Independent exact-main Windows Actions
+  https://github.com/NEPTUNEEDER/NEPTUNE/actions/runs/46843198158
+  completed SUCCESS both jobs. Decoded logs independently verified the
+  same mandatory R211/R214/R217/R222/R230-R237 markers: missing=0.
+  GitHub Windows runners are not owner physical RTX4060 witnesses.
+- The concurrently merged main R237 snapshot oracle
+  (`tests/r237_dxgi_budget.rs`, `tests/r237-dxgi-admission.ps1`)
+  was preserved through non-force two-parent source reconciliation
+  commit `03218b4b5bd97991008a48f08c58ebc4d7dd58e7131bac05e46d628859c068af`.
+  Owner Windows regression on this *combined* revision passed 111
+  nonignored Rust tests, 4 intentionally ignored, separate R222 2/2
+  actual MSVC Windows DLL/TLS, and each separate-process readback
+  handoff (LOCAL and NON_LOCAL for the peer test; LOCAL for ours).
+  Protected R50 SHA-256 before/after remained
+  `FC3C8F9BE91BC81140C60ED1023698FB21843947997DBD1E0471B86E3B119F0A`.
+- Guarded cleanup removed only `D:\Projects\NEPTUNE\investigation\NEPTUNE-R237-DXGI-ADMISSION-20261202\target`
+  after full local testing and confirming ignored/untracked, clean
+  Git, no reparse links or active build processes. D: free
+  `7,161,659,392 -> 7,317,413,888` bytes; actual reclaimed
+  `155,754,496` bytes, not inferred from file lengths.
+  Regenerate via `cargo test --locked --offline`.
 - Actual game process DXGI budget, graphics allocations, residency
   pressure, fences, shaders, native renderer, HUD/F1, FPS/soak:
   NOT TESTED.
