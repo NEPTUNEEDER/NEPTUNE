@@ -197,3 +197,66 @@ fn native_cli_reports_aggregate_only_and_rejects_corrupt_iat() {
         String::from_utf8_lossy(&refused.stderr).contains("bound or inconsistent import thunk")
     );
 }
+
+#[test]
+fn r253_first_hop_coverage_is_redacted_and_never_admits_guest_execution() {
+    use std::{fs, process::Command, time::{SystemTime, UNIX_EPOCH}};
+    let nonce = SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_nanos();
+    let path = std::env::temp_dir().join(format!(
+        "neptune-r253-first-hop-{}-{nonce}.exe", std::process::id()
+    ));
+    struct Cleanup(std::path::PathBuf);
+    impl Drop for Cleanup {
+        fn drop(&mut self) { let _ = fs::remove_file(&self.0); }
+    }
+    let _cleanup = Cleanup(path.clone());
+    let mut original = fixture();
+    original[0x302..0x332].fill(0);
+    original[0x302..0x316].copy_from_slice(b"GetCurrentProcessId\0");
+    fs::write(&path, &original).unwrap();
+
+    let cli = env!("CARGO_BIN_EXE_neptune-pe");
+    let run = |path: &std::path::Path| {
+        Command::new(cli).arg("first-hop").arg(path).output().unwrap()
+    };
+    let result = run(&path);
+    assert_eq!(
+        result.status.code(), Some(0),
+        "R253_FIRST_HOP_CLI_MISSING stderr={}",
+        String::from_utf8_lossy(&result.stderr)
+    );
+    let report = String::from_utf8_lossy(&result.stdout);
+    for witness in [
+        "R253_IMPORT_MODULES=2",
+        "R253_IMPORT_NAMED=1",
+        "R253_IMPORT_ORDINAL=1",
+        "R253_HOST_CANDIDATES=1",
+        "R253_TITLE_IMPORTS_VERIFIED=0",
+        "R253_TITLE_EXECUTED=0",
+        "R253_BOOT_GATE=BLOCKED",
+    ] {
+        assert!(report.lines().any(|line| line == witness), "missing {witness}: {report}");
+    }
+    for forbidden in ["KERNEL32", "USER32", "GetCurrentProcessId", "ExitProcess"] {
+        assert!(!report.contains(forbidden), "R253_PRIVATE_NAME_EXPOSED {forbidden}");
+    }
+    assert_eq!(fs::read(&path).unwrap(), original, "R253_SOURCE_MUTATED");
+
+    // Same function name in a different DLL is not an allowlisted candidate.
+    let mut wrong_module = original.clone();
+    put32(&mut wrong_module, 0x20c, 0x1090);
+    fs::write(&path, &wrong_module).unwrap();
+    let denied = run(&path);
+    assert_eq!(denied.status.code(), Some(0));
+    let denied_report = String::from_utf8_lossy(&denied.stdout);
+    assert!(denied_report.lines().any(|l| l == "R253_HOST_CANDIDATES=0"));
+    assert!(denied_report.lines().any(|l| l == "R253_BOOT_GATE=BLOCKED"));
+
+    // A corrupt IAT must not emit a partial or apparently verified report.
+    put64(&mut wrong_module, 0x2a0, 0x1120);
+    fs::write(&path, &wrong_module).unwrap();
+    let corrupt = run(&path);
+    assert_eq!(corrupt.status.code(), Some(2));
+    assert!(!String::from_utf8_lossy(&corrupt.stdout).contains("R253_"));
+    println!("R253_FIRST_HOP_REDACTED_CANDIDATE_PASS positives=1 negatives=2");
+}
