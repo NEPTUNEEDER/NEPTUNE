@@ -12,6 +12,16 @@ GPU translation or gameplay.
 
 **development workspace, not a playable release.**
 
+**R272 owner title admission (2026-12-02, INVESTIGATION):**
+The exact-source native `neptune-pe.exe` was built on owner Windows and
+read-only preflighted against one owner-held title. Host export presence
+was observed, but guest ABI, import bindings and guest execution were 0;
+`run-verified` returned exit 2 by design and the local input was unchanged.
+C: then fell below 300 MiB free, pagefile allocation rose and a fresh
+PowerShell launch failed with 0x8007000e. Local GPU/title soak was stopped.
+**Title boot BLOCKED; gameplay/FPS/long-title soak NOT TESTED.**
+[Exact scope, commands and limitations](docs/R272-OWNER-TITLE-ADMISSION.md).
+
 **R269 exact native CI witness (2026-12-02, INVESTIGATION):**
 The R268 CI wildcard accepted an invalid cases=100 witness as cases=10.
 The owner Windows source-policy RED exited 1; exact case-sensitive
