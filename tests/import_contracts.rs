@@ -1289,7 +1289,6 @@ fn r284_near_match_console_name_is_not_a_candidate() {
     println!("R284_CONSOLE_NEAR_MATCH_REJECTED_PASS");
 }
 
-
 #[test]
 fn r296_get_process_id_metadata_is_distinct_and_never_binds_guest() {
     // R290's original native synthetic callback already proves the public
@@ -1340,8 +1339,7 @@ fn r296_get_process_id_metadata_is_distinct_and_never_binds_guest() {
 fn r296_get_process_id_wrong_name_module_apiset_and_ordinal_fail_closed() {
     let mut original = fixture();
     original[0x302..0x340].fill(0);
-    original[0x302..0x302 + b"GetProcessId\0".len()]
-        .copy_from_slice(b"GetProcessId\0");
+    original[0x302..0x302 + b"GetProcessId\0".len()].copy_from_slice(b"GetProcessId\0");
 
     let mut wrong_case = original.clone();
     wrong_case[0x302] = b'g';
@@ -1396,8 +1394,7 @@ fn r296_get_process_id_wrong_name_module_apiset_and_ordinal_fail_closed() {
 fn r296_late_inconsistent_iat_does_not_publish_a_handle_contract() {
     let mut source = fixture();
     source[0x302..0x340].fill(0);
-    source[0x302..0x302 + b"GetProcessId\0".len()]
-        .copy_from_slice(b"GetProcessId\0");
+    source[0x302..0x302 + b"GetProcessId\0".len()].copy_from_slice(b"GetProcessId\0");
     // Break the second descriptor after the first recognized prototype.
     put64(&mut source, 0x2e0, (1u64 << 63) | 9);
     assert!(audit(&source).is_err());
