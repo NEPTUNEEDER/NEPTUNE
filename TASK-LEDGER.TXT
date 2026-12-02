@@ -1,6 +1,22 @@
 NEPTUNE TASK LEDGER
 ===================
 
+Revision ID: R279-FORGED-DXIL-CACHE-CI
+Class: EXPERIMENTAL integration test and mandatory native CI witness
+PR source baseline: 9a37c5cde4f95529deee34ff8507022145a285e00b790e4fe932d6abf3694ea5
+Test commit: 9882aa1; CI contract commit: 4ae6458
+Changed: tests/r271-precompile-cache.ps1
+CI: .github/workflows/ci.yml tests/source-policy.ps1
+RED: RepoRoot exit1 missing new R279 marker in actual workflow
+GREEN: focused cache exit0; SelfTest/RepoRoot exit0; 12 R271 mutants
+Owner title run-verified exit2 R247_UNSUPPORTED_TITLE_NO_EXECUTION
+GAME input SHA256 unchanged; guest entry=0
+Hosted PR #137 exact merge-context CI: NOT TESTED, merge BLOCKED
+Production boot BLOCKED, gameplay/FPS/title soak NOT TESTED; ETA UNKNOWN
+Evidence: docs/R279-FORGED-DXIL-MAGIC-CI.md
+Rollback: reviewed revert of R279 commits on integration branch
+Next: exact PR #137 pull_request two-job CI then guarded squash
+
 Revision ID: R271-DXIL-PRECOMPILE-CACHE
 Class: EXPERIMENTAL original synthetic shader compile integration
 Baseline: 880381da32c9326d49a20967806c782538735a1f92ea2698265e085116c23a52

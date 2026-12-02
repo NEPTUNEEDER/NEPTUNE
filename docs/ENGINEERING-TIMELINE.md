@@ -3,6 +3,19 @@
 Snapshot: 2026-12-02. Destination: NEPTUNEEDER/NEPTUNE. Default branch: main.
 Calendar deadline: UNKNOWN. No gameplay ETA is supported by current evidence.
 
+R279 (2026-12-03) restores original cache negative control from R274 to
+PR #137's newer CI-protected integration source without copying legacy
+GPL backends. Forged SHA-256 manifest over invalid DXBC magic must be
+rejected despite matching digest. Focused cache test exit0. Source-policy
+red after adding required witness: exit1 R271_NATIVE_CI_GUARD_MISSING.
+R279 guard and one additional negative now GREEN: SelfTest exit0,
+R271_NATIVE_CI_NEGATIVES_PASS cases=12; RepoRoot exit0.
+Source commits 9882aa1, 4ae6458. Exact GitHub pull_request check and
+squash-to-main outcome still NOT TESTED / BLOCKED at this checkpoint.
+Owner title admission exit2 R247_UNSUPPORTED_TITLE_NO_EXECUTION;
+no game entry or title frames. ETA UNKNOWN.
+[Raw witness hashes](R279-FORGED-DXIL-MAGIC-CI.md).
+
 R277 (2026-12-03) CI root event-map negative mutation coverage:
 After R275 the native source-policy accepted `on:` removal and a
 second root `on:` block despite retaining textual push/PR markers.

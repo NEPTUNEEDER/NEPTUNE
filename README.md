@@ -12,6 +12,17 @@ GPU translation or gameplay.
 
 **development workspace, not a playable release.**
 
+**R279 forged-DXIL-cache CI gate (2026-12-03, INTEGRATION):**
+An invalid DXBC signature with a deliberately matching SHA-256 manifest
+must trigger a rebuild. The owner Windows synthetic test PASS on branch
+9882aa1. Before the CI fix, source-policy RepoRoot RED exited 1 with
+R271_NATIVE_CI_GUARD_MISSING R279_DXIL_FORGED_DIGEST_MAGIC_NEGATIVE_PASS.
+R279 CI contract 4ae6458 now requires that exact witness with a 12th
+R271 mutation control; source-policy SelfTest and RepoRoot both PASS.
+GitHub PR #137 merge-context CI remains BLOCKED until actually observed.
+GAME run-verified still exits 2, guest executed=0. Gameplay, title FPS
+and long soak NOT TESTED. [R279 evidence](docs/R279-FORGED-DXIL-MAGIC-CI.md).
+
 **R277 CI root-event guard (2026-12-03, INTEGRATION):**
 R275 tests still accepted a missing or duplicated root YAML `on:` block
 because it looked only for indented push/PR triggers. Owner-local
