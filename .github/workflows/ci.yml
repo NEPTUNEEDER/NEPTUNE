@@ -139,6 +139,25 @@ jobs:
           $unit | ForEach-Object { Write-Output $_ }
           Write-Output 'R230_REAL_WIN64_MACHINE_CODE_PASS'
 
+      # R233 executes only the original, byte-verified synthetic PE leaf.
+      # No image, service, import, TLS, or guest code is executed.
+      - name: R233 fixed synthetic PE entry differential
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $mappedResults = @(& cargo.exe test --locked --offline --test mapped_entry -- --nocapture --test-threads=1)
+          if ($LASTEXITCODE -ne 0) { throw 'R233_MAPPED_PE_NATIVE_FAILED' }
+          foreach ($marker in @(
+              'R233_MAPPED_PE_NATIVE_ABI_PASS cases=4',
+              'R233_OPCODE_MUTANT_REJECTED',
+              'R233_RAWLESS_ENTRY_REJECTED',
+              'R233_UNSUPPORTED_SEMANTICS_REJECTED',
+              'R233_BOUNDED_FILE_NEGATIVES_PASS'
+          )) {
+            if (($mappedResults -join "`n") -notlike ('*' + $marker + '*')) { throw ('R233_REQUIRED_MARKER_MISSING ' + $marker) }
+          }
+          $mappedResults | ForEach-Object { Write-Output $_ }
+          Write-Output 'R233_REAL_FIXED_PE_ENTRY_CI_PASS'
       - name: Native executable positive and negative
         shell: pwsh
         run: |
