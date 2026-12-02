@@ -12,6 +12,17 @@ GPU translation or gameplay.
 
 **development workspace, not a playable release.**
 
+**R269 synthetic owned Win64 thread IAT (2026-12-02, EXPERIMENTAL):**
+reuses the original R268 38-byte six-argument x86-64 PE caller and
+R266 owned CreateThread lifetime, without importing GPL code or guest
+machine bytes. Owner Windows measured 4/4 PE-IAT/thread results, 15/15
+invalid arguments/source mutations rejected, and 32/32 owned thread
+lifetime cycles. Full Rust suite 218 PASS / 0 FAIL / 5 IGNORED; offline
+build, rustfmt, strict Clippy and fail-closed native source-policy PASS.
+Owner GAME read-only gate still returns guest ABI/bound/executed = 0,
+`run-verified` exit 2, with title SHA-256 unchanged. **Title boot BLOCKED;
+gameplay/FPS/title long soak NOT TESTED; release BLOCKED; ETA UNKNOWN.**
+[Full R269 evidence and exact boundary](docs/R269-OWNED-THREAD-IAT.md).
 **R269 GPU failure witness (2026-12-02, EXPERIMENTAL):**
 The R256 GPU trace verifier used to accept a complete synthetic success
 transcript even if a real R240 native failure marker was inserted.

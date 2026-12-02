@@ -3,6 +3,19 @@
 Snapshot: 2026-12-02. Destination: NEPTUNEEDER/NEPTUNE. Default branch: main.
 Calendar deadline: UNKNOWN.
 
+R269 (2026-12-02) CPU/ABI milestone: from `main` 7b7e384, compose
+the unchanged R268 fixed 38-byte six-arg PE32+ IAT caller with the R266
+owned Win32 CreateThread lifecycle using one bounded private provider.
+Owner Windows 4 exact native result cases, 15 negative inputs/PE mutants,
+32 callback+handle+unwind lifetimes PASS. Full Rust 218 PASS, 0 FAIL,
+5 IGNORED. Rustfmt, strict Clippy, offline build and source-policy PASS.
+Required native CI step rejects 8 missing/disabled/mutated commands.
+Actual owner GAME remains fail-closed: host export present but guest
+ABI/bound/executed = 0, run-verified exits 2, file SHA-256 unchanged.
+Title boot/release BLOCKED; gameplay/rendering/FPS/title soak NOT TESTED.
+[Commands, exact limits, local hashes, rollback](R269-OWNED-THREAD-IAT.md).
+Next admission gates have no measured completion estimate; calendar ETA
+remains UNKNOWN. No roadmap date implies playable title.
 R269 (2026-12-02) original native GPU fault witness verifier fix.
 RED demonstrated success marker laundering: known R240 failure text plus
 an otherwise valid event stream produced a success GpuReceipt. GREEN
