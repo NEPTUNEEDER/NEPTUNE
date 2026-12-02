@@ -46,7 +46,8 @@ struct MemoryBasicInformation {
 unsafe extern "system" {
     fn VirtualAlloc(address: *mut c_void, size: usize, kind: u32, protection: u32) -> *mut c_void;
     fn VirtualProtect(address: *mut c_void, size: usize, protection: u32, old: *mut u32) -> i32;
-    fn VirtualQuery(address: *const c_void, info: *mut MemoryBasicInformation, len: usize) -> usize;
+    fn VirtualQuery(address: *const c_void, info: *mut MemoryBasicInformation, len: usize)
+    -> usize;
     fn VirtualFree(address: *mut c_void, size: usize, kind: u32) -> i32;
     fn GetCurrentProcess() -> *mut c_void;
     fn FlushInstructionCache(process: *mut c_void, address: *const c_void, size: usize) -> i32;
@@ -60,9 +61,19 @@ struct Allocation {
 impl Allocation {
     fn new(size: usize) -> io::Result<Self> {
         // SAFETY: request private, page-backed read/write memory; no executable access.
-        let address = unsafe { VirtualAlloc(ptr::null_mut(), size, MEM_COMMIT | MEM_RESERVE, PAGE_READWRITE) };
+        let address = unsafe {
+            VirtualAlloc(
+                ptr::null_mut(),
+                size,
+                MEM_COMMIT | MEM_RESERVE,
+                PAGE_READWRITE,
+            )
+        };
         let address = NonNull::new(address).ok_or_else(io::Error::last_os_error)?;
-        Ok(Self { address, live: true })
+        Ok(Self {
+            address,
+            live: true,
+        })
     }
 
     fn release(mut self) -> io::Result<()> {
@@ -88,7 +99,13 @@ impl Drop for Allocation {
 fn protection(address: *mut c_void) -> io::Result<u32> {
     let mut info = MaybeUninit::<MemoryBasicInformation>::uninit();
     // SAFETY: the output pointer addresses a valid full-size uninitialized record.
-    let observed = unsafe { VirtualQuery(address, info.as_mut_ptr(), size_of::<MemoryBasicInformation>()) };
+    let observed = unsafe {
+        VirtualQuery(
+            address,
+            info.as_mut_ptr(),
+            size_of::<MemoryBasicInformation>(),
+        )
+    };
     if observed != size_of::<MemoryBasicInformation>() {
         return Err(io::Error::last_os_error());
     }
@@ -170,7 +187,8 @@ mod tests {
         // Replace "sub eax,edx" with equally sized "add eax,edx".
         // Never execute invalid opcodes or memory outside our private page.
         static MUTATED: [u8; 15] = [
-            0x8b, 0xc1, 0x03, 0xc2, 0x44, 0x31, 0xc0, 0x41, 0x03, 0xc1, 0x2b, 0x44, 0x24, 0x28, 0xc3,
+            0x8b, 0xc1, 0x03, 0xc2, 0x44, 0x31, 0xc0, 0x41, 0x03, 0xc1, 0x2b, 0x44, 0x24, 0x28,
+            0xc3,
         ];
         let actual = execute_fixed(&MUTATED, input).unwrap().value;
         assert_ne!(actual, reference, "R230_OPCODE_MUTANT_UNDETECTED");
