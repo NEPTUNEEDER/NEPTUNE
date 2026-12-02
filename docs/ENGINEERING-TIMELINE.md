@@ -1,7 +1,18 @@
 # NEPTUNE — Evidence-gated engineering timeline
 
 Snapshot: 2026-12-02. Destination: NEPTUNEEDER/NEPTUNE. Default branch: main.
-Calendar deadline: UNKNOWN. No gameplay ETA is supported by current evidence.
+Calendar deadline: UNKNOWN.
+
+R272 (2026-12-02) owner-native title admission and host memory failure.
+The original current-main Windows CLI compiled offline and inspected an
+owner-local PE32+ title without executing code. First uncovered import
+had a host export candidate, but no verified guest ABI or IAT binding.
+run-verified exit 2, input unchanged; title boot BLOCKED. C: free
+fell under 300 MiB, pagefile allocation grew in correlated samples,
+and a new PowerShell failed to initialize CLR (0x8007000e). No
+unowned process was terminated. No gameplay, renderer FPS or title
+soak were executed. No ETA supported by this evidence.
+[Commands, verified boundaries, resource observation](R272-OWNER-TITLE-ADMISSION.md). No gameplay ETA is supported by current evidence.
 
 R269 (2026-12-02) exact-main native CI source integrity:
 Original main 7b7e384b, SHA-256 Git object format. R268 wildcard
