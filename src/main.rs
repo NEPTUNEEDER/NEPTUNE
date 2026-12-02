@@ -10,7 +10,7 @@ use neptune_pe::{
 
 fn usage() {
     println!(
-        "neptune-pe 0.1.0\nusage: neptune-pe inspect <path>\n       neptune-pe imports <path>\n       neptune-pe layout <path> (read-only sparse PE image metadata)\n       neptune-pe run-verified <path> (reviewed synthetic PE only)\n       neptune-pe run-import-verified <path> <a> <b> (reviewed synthetic IAT only)\n       neptune-pe run-ordinal-verified <path> <a> <b> (reviewed ordinal #77 only)\n       neptune-pe run-dual-verified <path> <a> <b> (two original synthetic imports)\n       neptune-pe run-pid-verified <path> <a> <b> (typed guest-to-host PID service)\n       neptune-pe run-win32-import-verified <path> (fixed kernel32 IAT only)\n       neptune-pe run-win32-two-verified <path> (two fixed kernel32 IAT entries)\n       neptune-pe run-win32-apiset-two-verified <path> (fixed public API-set PID/TID only)\n       neptune-pe symbols <path>\n       neptune-pe contracts <path> (read-only, never admits title execution)\n       neptune-pe first-hop <path> (redacted metadata; NEVER executes game)\n       neptune-pe first-uncovered <path> (redacted contract gap; read-only)\n       neptune-pe dump-fault <path> (read-only x64 MINIDUMP exception; never launches code)\n       neptune-pe probe-first-gap-host <path> (name presence only; NEVER executes guest)\n       neptune-pe probe-first-gap-apiset <path> (fixed OS loader contract; never runs guest)\n       neptune-pe probe-host-export <module> <symbol> <abi> (fixed Win32 probe)\n       neptune-pe --version\n       neptune-pe --help"
+        "neptune-pe 0.1.0\nusage: neptune-pe inspect <path>\n       neptune-pe imports <path>\n       neptune-pe layout <path> (read-only sparse PE image metadata)\n       neptune-pe run-verified <path> (reviewed synthetic PE only)\n       neptune-pe run-import-verified <path> <a> <b> (reviewed synthetic IAT only)\n       neptune-pe run-ordinal-verified <path> <a> <b> (reviewed ordinal #77 only)\n       neptune-pe run-dual-verified <path> <a> <b> (two original synthetic imports)\n       neptune-pe run-pid-verified <path> <a> <b> (typed guest-to-host PID service)\n       neptune-pe run-win32-import-verified <path> (fixed kernel32 IAT only)\n       neptune-pe run-win32-two-verified <path> (two fixed kernel32 IAT entries)\n       neptune-pe run-win32-apiset-two-verified <path> (fixed public API-set PID/TID only)\n       neptune-pe symbols <path>\n       neptune-pe contracts <path> (read-only, never admits title execution)\n       neptune-pe coverage <path> (redacted per-module counts; read-only)\n       neptune-pe first-hop <path> (redacted metadata; NEVER executes game)\n       neptune-pe first-uncovered <path> (redacted contract gap; read-only)\n       neptune-pe dump-fault <path> (read-only x64 MINIDUMP exception; never launches code)\n       neptune-pe probe-first-gap-host <path> (name presence only; NEVER executes guest)\n       neptune-pe probe-first-gap-apiset <path> (fixed OS loader contract; never runs guest)\n       neptune-pe probe-host-export <module> <symbol> <abi> (fixed Win32 probe)\n       neptune-pe --version\n       neptune-pe --help"
     );
 }
 
@@ -182,6 +182,7 @@ fn main() -> ExitCode {
             && args[0] != "imports"
             && args[0] != "symbols"
             && args[0] != "contracts"
+            && args[0] != "coverage"
             && args[0] != "first-hop"
             && args[0] != "first-uncovered"
             && args[0] != "probe-first-gap-host"
@@ -392,7 +393,7 @@ fn main() -> ExitCode {
             }
         };
     }
-    if args[0] == "contracts" || args[0] == "first-uncovered" {
+    if args[0] == "contracts" || args[0] == "first-uncovered" || args[0] == "coverage" {
         let result = audit_import_contracts(&mut file, length);
         match file.metadata() {
             Ok(metadata) if metadata.len() == length => {}
@@ -436,6 +437,38 @@ fn main() -> ExitCode {
                     }
                     println!("contract_boot_gate BLOCKED");
                     println!("contract_title_executed 0");
+                } else if args[0] == "coverage" {
+                    let total = audit.symbols.named + audit.symbols.ordinal;
+                    let reviewed = audit.recognized_win32_u32_void
+                        + audit.recognized_win32_bool_handle_bool
+                        + audit.recognized_win32_create_thread;
+                    let unresolved = audit.unresolved_named + audit.unresolved_ordinal;
+                    println!("R283_MODULE_COVERAGE_COUNT={}", audit.module_coverage.len());
+                    println!("R283_TOTAL_IMPORTS={total}");
+                    println!("R283_TOTAL_REVIEWED={reviewed}");
+                    println!("R283_TOTAL_UNRESOLVED={unresolved}");
+                    let mut hottest_index = None;
+                    let mut hottest_count = 0_usize;
+                    for (index, module) in audit.module_coverage.iter().enumerate() {
+                        let missing = module.unresolved_named + module.unresolved_ordinal;
+                        println!(
+                            "R283_MODULE index={} named={} ordinal={} reviewed={} unresolved={}",
+                            index, module.named, module.ordinal, module.reviewed, missing
+                        );
+                        if missing > hottest_count {
+                            hottest_count = missing;
+                            hottest_index = Some(index);
+                        }
+                    }
+                    match hottest_index {
+                        Some(index) => {
+                            println!("R283_HOTSPOT index={index} unresolved={hottest_count}")
+                        }
+                        None => println!("R283_HOTSPOT=NONE"),
+                    }
+                    // Coverage is only import metadata, never a guest boot grant.
+                    println!("R283_GUEST_EXECUTED=0");
+                    println!("R283_BOOT_GATE=BLOCKED");
                 } else {
                     // Project existing team contract evidence. Do not duplicate
                     // the bounded descriptor/thunk parser or resolve guest imports.

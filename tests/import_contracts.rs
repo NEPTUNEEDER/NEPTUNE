@@ -998,3 +998,87 @@ fn r264_late_invalid_thunk_still_rejects_before_host_advisory() {
     assert_eq!(*reader.src.get_ref(), source);
     println!("R264_LATE_INVALID_IAT_NO_ADVISORY_PASS");
 }
+
+#[test]
+fn r283_redacted_module_coverage_counts_match_original_fixture() {
+    let input = TempInput::new(&fixture());
+    let out = Command::new(env!("CARGO_BIN_EXE_neptune-pe"))
+        .arg("coverage")
+        .arg(&input.0)
+        .output()
+        .unwrap();
+    assert_eq!(
+        out.status.code(),
+        Some(0),
+        "{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    let text = String::from_utf8_lossy(&out.stdout);
+    for expected in [
+        "R283_MODULE_COVERAGE_COUNT=2",
+        "R283_MODULE index=0 named=1 ordinal=0 reviewed=1 unresolved=0",
+        "R283_MODULE index=1 named=0 ordinal=1 reviewed=0 unresolved=1",
+        "R283_TOTAL_IMPORTS=2",
+        "R283_TOTAL_REVIEWED=1",
+        "R283_TOTAL_UNRESOLVED=1",
+        "R283_HOTSPOT index=1 unresolved=1",
+        "R283_GUEST_EXECUTED=0",
+        "R283_BOOT_GATE=BLOCKED",
+    ] {
+        assert!(text.contains(expected), "missing {expected}: {text}");
+    }
+    for private_name in ["KERNEL32.dll", "USER32.dll", "GetCurrentProcessId"] {
+        assert!(
+            !text.contains(private_name),
+            "symbol leaked into coverage output"
+        );
+    }
+    println!("R283_BOUNDED_MODULE_COVERAGE_PASS");
+}
+
+#[test]
+fn r283_coverage_includes_empty_module_and_no_false_hotspot() {
+    let mut image = fixture();
+    put64(&mut image, 0x2b0, 0);
+    put64(&mut image, 0x2e0, 0);
+    let input = TempInput::new(&image);
+    let out = Command::new(env!("CARGO_BIN_EXE_neptune-pe"))
+        .arg("coverage")
+        .arg(&input.0)
+        .output()
+        .unwrap();
+    assert_eq!(
+        out.status.code(),
+        Some(0),
+        "{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    let text = String::from_utf8_lossy(&out.stdout);
+    assert!(text.contains("R283_MODULE_COVERAGE_COUNT=2"), "{text}");
+    assert!(
+        text.contains("R283_MODULE index=1 named=0 ordinal=0 reviewed=0 unresolved=0"),
+        "{text}"
+    );
+    assert!(text.contains("R283_TOTAL_UNRESOLVED=0"), "{text}");
+    assert!(text.contains("R283_HOTSPOT=NONE"), "{text}");
+    assert!(text.contains("R283_BOOT_GATE=BLOCKED"), "{text}");
+    println!("R283_EMPTY_MODULE_NO_BOOT_PASS");
+}
+
+#[test]
+fn r283_coverage_rejects_late_invalid_ordinal_before_any_partial_output() {
+    let mut image = fixture();
+    put64(&mut image, 0x2e0, (1u64 << 63) | (1u64 << 32) | 7);
+    let input = TempInput::new(&image);
+    let out = Command::new(env!("CARGO_BIN_EXE_neptune-pe"))
+        .arg("coverage")
+        .arg(&input.0)
+        .output()
+        .unwrap();
+    assert!(!out.status.success(), "malformed IAT accepted");
+    assert!(
+        out.stdout.is_empty(),
+        "partial coverage exposed on invalid input"
+    );
+    println!("R283_LATE_INVALID_NO_PARTIAL_COVERAGE_PASS");
+}

@@ -33,9 +33,21 @@ pub struct FirstContractGap {
     pub reason: GapReason,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct ModuleContractCoverage {
+    pub named: usize,
+    pub ordinal: usize,
+    pub reviewed: usize,
+    pub unresolved_named: usize,
+    pub unresolved_ordinal: usize,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ImportContractAudit {
     pub symbols: ImportSymbolCounts,
+    /// R283 bounded, redacted per-module counters; max 256 descriptors.
+    /// No import names or game-derived material retained in this report.
+    pub module_coverage: Vec<ModuleContractCoverage>,
     // R253/R256/R280 public Win64 prototype classification only.
     // Recognition is NOT guest binding or executable admission.
     pub recognized_win32_u32_void: usize,
@@ -73,11 +85,20 @@ fn audit_import_contracts_with<R: Read + Seek>(
     let mut unresolved_named = 0;
     let mut unresolved_ordinal = 0;
     let mut first_gap = None;
+    // The existing PE scanner caps descriptors at 256. Grow only as needed.
+    let mut module_coverage = Vec::<ModuleContractCoverage>::new();
 
     let symbols = scan_import_symbols_with(
         reader,
         file_size,
         |module_index, thunk_index, module, identity| {
+            if module_coverage.len() <= module_index {
+                module_coverage.resize(module_index + 1, ModuleContractCoverage::default());
+            }
+            match identity {
+                ImportIdentity::Name(_) => module_coverage[module_index].named += 1,
+                ImportIdentity::Ordinal(_) => module_coverage[module_index].ordinal += 1,
+            }
             let reviewed_id_module = reviewed_u32_void_module(module);
             let process_threads_api_set =
                 module.eq_ignore_ascii_case("api-ms-win-core-processthreads-l1-1-2.dll");
@@ -111,6 +132,13 @@ fn audit_import_contracts_with<R: Read + Seek>(
                     Some(GapReason::UnsupportedOrdinal)
                 }
             };
+            match gap_reason {
+                None => module_coverage[module_index].reviewed += 1,
+                Some(GapReason::UnsupportedOrdinal) => {
+                    module_coverage[module_index].unresolved_ordinal += 1;
+                }
+                Some(_) => module_coverage[module_index].unresolved_named += 1,
+            }
             if first_gap.is_none()
                 && let Some(reason) = gap_reason
             {
@@ -123,6 +151,22 @@ fn audit_import_contracts_with<R: Read + Seek>(
             }
         },
     )?;
+    // Empty descriptor tables still count as modules in the validated scan.
+    module_coverage.resize(symbols.modules, ModuleContractCoverage::default());
+    debug_assert_eq!(
+        module_coverage.iter().map(|m| m.named).sum::<usize>(),
+        symbols.named
+    );
+    debug_assert_eq!(
+        module_coverage.iter().map(|m| m.ordinal).sum::<usize>(),
+        symbols.ordinal
+    );
+    debug_assert_eq!(
+        module_coverage.iter().map(|m| m.reviewed).sum::<usize>(),
+        recognized_win32_u32_void
+            + recognized_win32_bool_handle_bool
+            + recognized_win32_create_thread
+    );
 
     debug_assert_eq!(
         recognized_win32_u32_void
@@ -134,6 +178,7 @@ fn audit_import_contracts_with<R: Read + Seek>(
     );
     Ok(ImportContractAudit {
         symbols,
+        module_coverage,
         recognized_win32_u32_void,
         recognized_win32_bool_handle_bool,
         recognized_win32_create_thread,
