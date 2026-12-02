@@ -93,6 +93,39 @@ jobs:
           Write-Output 'R217_DUAL_FORMAT_CI_PASS'
       - name: Native executable build
         run: cargo build --locked
+      # R285: a shared Cargo target can contain a successful but stale binary
+      # from another worktree. The artifact actually executed must expose
+      # and run the CLI modes provided by the checkout under test.
+      - name: R285 source-bound native metadata CLI admission
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $false
+          $exe = Join-Path $env:GITHUB_WORKSPACE 'target\debug\neptune-pe.exe'
+          if (-not (Test-Path -LiteralPath $exe -PathType Leaf)) { throw 'R285_NATIVE_EXE_MISSING' }
+          $help = @(& $exe --help)
+          if ($LASTEXITCODE -ne 0 -or
+              $help -cnotcontains '       neptune-pe coverage <path> (redacted per-module counts; read-only)' -or
+              $help -cnotcontains '       neptune-pe triage <path> (redacted host/HLE candidates; no execution)') {
+            throw 'R285_NATIVE_CLI_SOURCE_MISMATCH'
+          }
+          $coverage = @(& $exe coverage $exe)
+          if ($LASTEXITCODE -ne 0 -or
+              @($coverage | Where-Object { $_ -cmatch '^R283_MODULE_COVERAGE_COUNT=[0-9]+$' }).Count -ne 1) {
+            throw 'R285_NATIVE_COVERAGE_EXECUTION_FAILED'
+          }
+          $triage = @(& $exe triage $exe)
+          if ($LASTEXITCODE -ne 0 -or
+              $triage -cnotcontains 'R284_VERIFIED_GUEST_BINDINGS=0' -or
+              $triage -cnotcontains 'R284_BOOT_GATE=BLOCKED') {
+            throw 'R285_NATIVE_TRIAGE_EXECUTION_FAILED'
+          }
+          $badOut = Join-Path $env:RUNNER_TEMP 'r285-invalid-pe.stdout'
+          $badErr = Join-Path $env:RUNNER_TEMP 'r285-invalid-pe.stderr'
+          & $exe coverage (Join-Path $env:GITHUB_WORKSPACE 'README.md') 1> $badOut 2> $badErr
+          if ($LASTEXITCODE -ne 2) { throw 'R285_NATIVE_NON_PE_ADMITTED' }
+          Write-Output 'R285_NATIVE_CLI_SOURCE_BOUNDARY_PASS positives=2 negatives=1'
+          exit 0
       - name: R228 bounded native import scan
         shell: pwsh
         run: |
