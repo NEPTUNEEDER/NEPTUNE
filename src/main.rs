@@ -403,7 +403,10 @@ fn run_import_verified(
                 && observed.bound_iat_nonzero
                 && observed.released
                 && observed.unwind_registered
-                && observed.unwind_removed =>
+                && observed.unwind_removed
+                && observed.virtual_unwind_prolog
+                && observed.virtual_unwind_body
+                && observed.virtual_unwind_epilog =>
         {
             let pass = marker(
                 "R248_REVIEWED_IMPORT_NATIVE_PASS",
@@ -412,7 +415,7 @@ fn run_import_verified(
                 "R250_REVIEWED_PID_NATIVE_PASS",
             );
             println!(
-                "{pass} value={} code_before={} code_after={} data_after={} bound_iat={} released={} unwind_registered={} unwind_removed={}",
+                "{pass} value={} code_before={} code_after={} data_after={} bound_iat={} released={} unwind_registered={} unwind_removed={} virtual_unwind_prolog={} virtual_unwind_body={} virtual_unwind_epilog={}",
                 observed.value,
                 observed.code_before,
                 observed.code_after,
@@ -420,7 +423,10 @@ fn run_import_verified(
                 observed.bound_iat_nonzero,
                 observed.released,
                 observed.unwind_registered,
-                observed.unwind_removed
+                observed.unwind_removed,
+                observed.virtual_unwind_prolog,
+                observed.virtual_unwind_body,
+                observed.virtual_unwind_epilog
             );
             ExitCode::SUCCESS
         }
