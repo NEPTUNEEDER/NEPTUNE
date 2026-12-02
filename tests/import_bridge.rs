@@ -408,3 +408,143 @@ fn r249_unregistered_ordinals_and_wrong_imports_fail_closed() {
     assert_eq!(original, r249_original_ordinal_pe());
     println!("R249_ORDINAL_MUTANTS_REJECTED cases={}", invalid.len());
 }
+
+#[test]
+fn r249_cli_runs_only_verified_ordinal_service() {
+    use std::{
+        fs::{self, OpenOptions},
+        io::Write,
+        process::Command,
+        time::{SystemTime, UNIX_EPOCH},
+    };
+    struct Remove(std::path::PathBuf);
+    impl Drop for Remove {
+        fn drop(&mut self) {
+            let _ = fs::remove_file(&self.0);
+        }
+    }
+
+    let nonce = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .unwrap()
+        .as_nanos();
+    let path = std::env::temp_dir().join(format!(
+        "neptune-r249-ordinal-{}-{nonce}.pe",
+        std::process::id()
+    ));
+    let _remove = Remove(path.clone());
+    let original = r249_original_ordinal_pe();
+    let mut f = OpenOptions::new()
+        .create_new(true)
+        .write(true)
+        .open(&path)
+        .unwrap();
+    f.write_all(&original).unwrap();
+    drop(f);
+    let cli = env!("CARGO_BIN_EXE_neptune-pe");
+    let cases = [
+        (0u32, 0u32),
+        (1, 2),
+        (u32::MAX, 0),
+        (0, u32::MAX),
+        (0x1234_5678, 0xfedc_ba98),
+        (0x8000_0000, 0x7fff_ffff),
+    ];
+    for (a, b) in cases {
+        let result = Command::new(cli)
+            .arg("run-ordinal-verified")
+            .arg(&path)
+            .arg(a.to_string())
+            .arg(b.to_string())
+            .output()
+            .unwrap();
+        assert_eq!(
+            result.status.code(),
+            Some(0),
+            "R249_NATIVE_CLI_FAILED stderr={}",
+            String::from_utf8_lossy(&result.stderr)
+        );
+        let stdout = String::from_utf8_lossy(&result.stdout);
+        assert!(
+            stdout.contains(&format!(
+                "R249_REVIEWED_ORDINAL_NATIVE_PASS value={}",
+                (a ^ b).wrapping_add(0x1357_9bdf)
+            )),
+            "R249_CLI_FIRST_DIFFERENCE {stdout}"
+        );
+        assert!(
+            stdout
+                .contains("code_before=4 code_after=32 data_after=4 bound_iat=true released=true"),
+            "R249_CLI_OWNERSHIP_DRIFT {stdout}"
+        );
+    }
+    assert_eq!(fs::read(&path).unwrap(), original, "R249_CLI_INPUT_MUTATED");
+
+    let rejects = [
+        (
+            "run-import-verified",
+            original.clone(),
+            "R248_UNREVIEWED_IMPORT_NO_EXECUTION",
+        ),
+        (
+            "run-ordinal-verified",
+            original_pe(),
+            "R249_UNREVIEWED_ORDINAL_NO_EXECUTION",
+        ),
+    ];
+    for (command, bytes, marker) in rejects {
+        fs::write(&path, bytes).unwrap();
+        let out = Command::new(cli)
+            .arg(command)
+            .arg(&path)
+            .arg("19")
+            .arg("5")
+            .output()
+            .unwrap();
+        assert_eq!(
+            out.status.code(),
+            Some(2),
+            "R249_CLI_CROSS_VARIANT_ACCEPTED"
+        );
+        assert!(
+            String::from_utf8_lossy(&out.stderr).contains(marker),
+            "R249_CLI_CROSS_VARIANT_WRONG_ERROR"
+        );
+    }
+    let mut bad = original.clone();
+    qword(&mut bad, 0x400, 0x8000_0000_0000_004e);
+    fs::write(&path, bad).unwrap();
+    let out = Command::new(cli)
+        .arg("run-ordinal-verified")
+        .arg(&path)
+        .arg("19")
+        .arg("5")
+        .output()
+        .unwrap();
+    assert_eq!(out.status.code(), Some(2));
+    assert!(String::from_utf8_lossy(&out.stderr).contains("R249_UNREVIEWED_ORDINAL_NO_EXECUTION"));
+    fs::write(&path, &original).unwrap();
+    let invalid = Command::new(cli)
+        .arg("run-ordinal-verified")
+        .arg(&path)
+        .arg("4294967296")
+        .arg("1")
+        .output()
+        .unwrap();
+    assert_eq!(invalid.status.code(), Some(2));
+    assert!(String::from_utf8_lossy(&invalid.stderr).contains("R249_INVALID_U32_ARGUMENT"));
+    let unrelated = Command::new(cli)
+        .arg("run-ordinal-verified")
+        .arg(cli)
+        .arg("1")
+        .arg("2")
+        .output()
+        .unwrap();
+    assert_eq!(unrelated.status.code(), Some(2));
+    assert!(
+        String::from_utf8_lossy(&unrelated.stderr)
+            .contains("R249_UNSUPPORTED_SOURCE_LENGTH_NO_EXECUTION")
+    );
+    assert_eq!(fs::read(&path).unwrap(), original);
+    println!("R249_CLI_ORDINAL_SERVICE_PASS positives=6 negatives=5");
+}
