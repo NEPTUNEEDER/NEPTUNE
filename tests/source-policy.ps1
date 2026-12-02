@@ -71,7 +71,9 @@ function Assert-NativeCi([string]$Workflow) {
         '(?m)^      - name: R236 native DXGI budget ABI selftest$',
         '(?m)^          \$observedDxgi = @\(& pwsh -NoProfile -NonInteractive -File \./tests/r236-dxgi-budget\.ps1 -RepoRoot \$env:GITHUB_WORKSPACE\)$',
         '(?m)^      - name: R237 changing DXGI budget admission differential$',
-        '(?m)^          \$dynamicResults = @\(& cargo\.exe test --locked --offline --test dxgi_admission -- --nocapture --test-threads=1\)$'
+        '(?m)^          \$dynamicResults = @\(& cargo\.exe test --locked --offline --test dxgi_admission -- --nocapture --test-threads=1\)$',
+        '(?m)^      - name: R240 native D3D12 copy fence selftest$',
+        '(?m)^          \$d3d12Results = @\(& pwsh -NoProfile -NonInteractive -File \./tests/r240-d3d12-lifetime\.ps1 -RepoRoot \$env:GITHUB_WORKSPACE\)$'
     )
     foreach ($pattern in $required) {
         if ($nativeJob.Value -cnotmatch $pattern) { throw ('R211_NATIVE_CI_INCOMPLETE ' + $pattern) }
@@ -95,6 +97,7 @@ function Assert-NativeCi([string]$Workflow) {
         @{ Name = 'R235 bounded host work budget differential'; Run = '          $budgetResults = @(& cargo.exe test --locked --offline --test work_budget -- --nocapture --test-threads=1)' }
         @{ Name = 'R236 native DXGI budget ABI selftest'; Run = '          $observedDxgi = @(& pwsh -NoProfile -NonInteractive -File ./tests/r236-dxgi-budget.ps1 -RepoRoot $env:GITHUB_WORKSPACE)' }
         @{ Name = 'R237 changing DXGI budget admission differential'; Run = '          $dynamicResults = @(& cargo.exe test --locked --offline --test dxgi_admission -- --nocapture --test-threads=1)' }
+        @{ Name = 'R240 native D3D12 copy fence selftest'; Run = '          $d3d12Results = @(& pwsh -NoProfile -NonInteractive -File ./tests/r240-d3d12-lifetime.ps1 -RepoRoot $env:GITHUB_WORKSPACE)' }
     )) {
         $stepPattern = '(?ms)^      - name: ' + [regex]::Escape($gate.Name) + '\n.*?(?=^      - name:|\z)'
         $step = [regex]::Match($nativeJob.Value, $stepPattern)
@@ -184,6 +187,11 @@ if ($SelfTest) {
         '        run: |'
         '          $ErrorActionPreference = ''Stop'''
         '          $dynamicResults = @(& cargo.exe test --locked --offline --test dxgi_admission -- --nocapture --test-threads=1)'
+        '      - name: R240 native D3D12 copy fence selftest'
+        '        shell: pwsh'
+        '        run: |'
+        '          $ErrorActionPreference = ''Stop'''
+        '          $d3d12Results = @(& pwsh -NoProfile -NonInteractive -File ./tests/r240-d3d12-lifetime.ps1 -RepoRoot $env:GITHUB_WORKSPACE)'
     ) -join [Environment]::NewLine
     Assert-NativeCi $nativeFixture
     foreach ($drop in @('    needs: publication-policy', '      - name: Native Rust regression tests', '      - name: Cross-format Git blob SHA-1 and SHA-256', '      - name: R228 bounded native import scan', '      - name: Native executable positive and negative', '      - name: R222 native Windows import TLS differential', '          $observed = @(& $script -RepoRoot $env:GITHUB_WORKSPACE)', '      - name: R230 native x64 machine code differential', '          $entryResults = @(& cargo.exe test --locked --offline --test native_entry -- --nocapture --test-threads=1)', '      - name: R233 fixed synthetic PE entry differential', '          $mappedResults = @(& cargo.exe test --locked --offline --test mapped_entry -- --nocapture --test-threads=1)', '      - name: R234 fixed Win64 synthetic IAT callback differential', '          $bridgeResults = @(& cargo.exe test --locked --offline --test import_bridge -- --nocapture --test-threads=1)', '      - name: R235 bounded host work budget differential', '          $budgetResults = @(& cargo.exe test --locked --offline --test work_budget -- --nocapture --test-threads=1)')) {
@@ -276,6 +284,26 @@ if ($SelfTest) {
     try { Assert-NativeCi $disabled } catch { $caught = $true }
     if (-not $caught) { throw 'R237_SKIPPED_NATIVE_GATE_ACCEPTED' }
     Write-Output 'R237_NATIVE_CI_CONTRACT_NEGATIVES_PASS cases=4'
+    # R240: original compiler + mutation controls must stay in a named,
+    # enabled Windows native CI step with the exact executable invocation.
+    $r240Step = '      - name: R240 native D3D12 copy fence selftest'
+    $r240Cmd = '          $d3d12Results = @(& pwsh -NoProfile -NonInteractive -File ./tests/r240-d3d12-lifetime.ps1 -RepoRoot $env:GITHUB_WORKSPACE)'
+    foreach ($drop in @($r240Step, $r240Cmd)) {
+        $mutant = $nativeFixture.Replace($drop, '')
+        $caught = $false
+        try { Assert-NativeCi $mutant } catch { $caught = $true }
+        if (-not $caught) { throw ('R240_MISSING_NATIVE_GATE_ACCEPTED ' + $drop) }
+    }
+    $moved = $nativeFixture.Replace($r240Cmd, '')
+    $moved = $moved.Replace('      - name: Rust format', ($r240Cmd + [Environment]::NewLine + '      - name: Rust format'))
+    $caught = $false
+    try { Assert-NativeCi $moved } catch { $caught = $true }
+    if (-not $caught) { throw 'R240_MISPLACED_NATIVE_GATE_ACCEPTED' }
+    $skipped = $nativeFixture.Replace($r240Step, ($r240Step + [Environment]::NewLine + '        if: false'))
+    $caught = $false
+    try { Assert-NativeCi $skipped } catch { $caught = $true }
+    if (-not $caught) { throw 'R240_SKIPPED_NATIVE_GATE_ACCEPTED' }
+    Write-Output 'R240_NATIVE_CI_CONTRACT_NEGATIVES_PASS cases=4'
     Write-Output 'R235_CI_BINDING_NEGATIVES_PASS cases=15'
     Write-Output 'R230_NATIVE_CI_CONTRACT_NEGATIVES_PASS cases=9'
     Write-Output 'R233_NATIVE_CI_CONTRACT_NEGATIVES_PASS cases=11'
