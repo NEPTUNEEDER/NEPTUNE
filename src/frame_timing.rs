@@ -143,7 +143,6 @@ fn slow_fps_milli(sorted: &[u32], denominator: usize) -> u64 {
     1_000_000_000u64 * n as u64 / sum_us
 }
 
-
 /// Admission-only clock delta state for externally measured Present timestamps.
 ///
 /// Callers must supply consecutive timestamps from the same monotonic clock,
