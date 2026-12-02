@@ -3,6 +3,21 @@
 Snapshot: 2026-12-03. Destination: NEPTUNEEDER/NEPTUNE. Default branch: main.
 Calendar deadline: UNKNOWN. No gameplay ETA is supported by current evidence.
 
+R275 (2026-12-03): red/green corrected 8 remaining compile-time
+CARGO_MANIFEST_DIR references in native integration tests for
+title preflight, title import admission and CLI. Before fix the
+same test binary launched from a foreign cwd falsely passed.
+Three controlled foreign-cwd negatives now reject; owner source
+commit a87f78c clean full regression 228 PASS/0 FAIL/5 ignored,
+source-policy/fmt/Clippy/build PASS, RTX4060 native D3D12
+synthetic 256/256 readback PASS. Owner GAME read-only probe shows
+host export available but guest ABI/bound/executed 0; native
+run-verified exit2 twice. Boot BLOCKED, gameplay/FPS/soak
+NOT TESTED. PR #131 required CI merge gate BLOCKED and
+tracked as issue #136. See
+[R275 exact source and red/green evidence](R275-CHECKOUT-ROOT-FORENSICS.md).
+Calendar ETA UNKNOWN.
+
 R274 (2026-12-03 Asia/Bangkok) branch reconciled with current main
 85d8d45 after R273 manual workflow identity was merged independently.
 Two-parent merge 2c092fb preserved all R271 source-keyed DXIL cache code,

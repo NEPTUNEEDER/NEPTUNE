@@ -1,6 +1,26 @@
 NEPTUNE TASK LEDGER
 ===================
 
+Revision R275 — runtime checkout source identity
+Date: 2026-12-03 Asia/Bangkok
+Code commit a87f78c0863fa20fa0ef70f84321fe4327225cae5fb9ed7277e7b8b7d6ae0c1e
+RED: title-preflight child ran off-checkout and incorrectly returned exit0.
+Root cause: tests still used compile-time env!(CARGO_MANIFEST_DIR).
+FIX: native title preflight, title import and CLI tests use runtime checkout.
+NEGATIVES: three distinct off-checkout child tests PASS.
+Focused: preflight 5/5, title import 5/5, CLI 9/9.
+Clean full Rust 228 PASS / 0 FAIL / 5 IGNORED.
+Source-policy, rustfmt, Clippy, offline build PASS.
+R271 synthetic DXIL precompile cache H/M, no rewrite, invalidation PASS.
+RTX4060 original R259 D3D12 GPU oracle readback 256/256 PASS.
+Owner GAME read-only SHA unchanged, guest ABI/bound/executed 0.
+Owner GAME run-verified exit2 two times.
+GitHub ruleset PR check contexts BLOCKED. main protected.
+Title boot BLOCKED. Gameplay/FPS/title soak NOT TESTED. ETA UNKNOWN.
+R275 evidence docs/R275-CHECKOUT-ROOT-FORENSICS.md.
+
+----------------------------------------
+
 Revision R274 - fresh owner evidence
 Date: 2026-12-03 Asia/Bangkok
 Test artifact contamination RED on shared CARGO_TARGET_DIR:

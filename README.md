@@ -12,6 +12,20 @@ GPU translation or gameplay.
 
 **development workspace, not a playable release.**
 
+**R275 checkout-root regression repaired (2026-12-03):**
+The inherited title preflight, title-import admission and CLI native
+tests still embedded compile-time absolute source directories. A
+controlled off-checkout child returned a false PASS before the fix;
+after commit `a87f78c`, all three harnesses reject foreign cwd.
+Full owner Rust 228 PASS / 0 FAIL / 5 IGNORED, offline Clippy,
+rustfmt, build, source-policy and R271 DXIL cache PASS. Physical
+RTX4060 original D3D12 scalar readback 256/256 PASS. Owner GAME
+first gap still has no verified guest ABI/binding/execution and
+`run-verified` returned exit2 twice without mutation. **Boot
+BLOCKED; gameplay/FPS/title soak NOT TESTED.** PR #131 merge
+requires genuine pull_request checks, not manual CI. ETA UNKNOWN.
+[RED/GREEN, commands and owner hashes](docs/R275-CHECKOUT-ROOT-FORENSICS.md).
+
 **R274 required GitHub status check boundary (2026-12-03):**
 Both hosted manual exact-head CI jobs on 81afbf7 passed in run
 46933178121, but PR #131 and duplicate exact-source PR #135 still
