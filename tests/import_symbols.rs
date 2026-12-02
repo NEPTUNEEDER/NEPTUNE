@@ -1,0 +1,199 @@
+//! R246 original synthetic PE32+ thunk evidence. Never executes input.
+use neptune_pe::import_scan::{ImportSymbolCounts, scan_import_symbols};
+use std::io::Cursor;
+
+const OPT: usize = 0x98;
+const SEC: usize = 0x188;
+fn put16(b: &mut [u8], at: usize, v: u16) {
+    b[at..at + 2].copy_from_slice(&v.to_le_bytes());
+}
+fn put32(b: &mut [u8], at: usize, v: u32) {
+    b[at..at + 4].copy_from_slice(&v.to_le_bytes());
+}
+fn put64(b: &mut [u8], at: usize, v: u64) {
+    b[at..at + 8].copy_from_slice(&v.to_le_bytes());
+}
+fn fixture() -> Vec<u8> {
+    let mut b = vec![0u8; 0x600];
+    b[0..2].copy_from_slice(b"MZ");
+    put32(&mut b, 0x3c, 0x80);
+    b[0x80..0x84].copy_from_slice(b"PE\0\0");
+    put16(&mut b, 0x84, 0x8664);
+    put16(&mut b, 0x86, 1);
+    put16(&mut b, 0x94, 0xf0);
+    put16(&mut b, OPT, 0x20b);
+    put32(&mut b, OPT + 16, 0x1000);
+    put32(&mut b, OPT + 32, 0x1000);
+    put32(&mut b, OPT + 36, 0x200);
+    put32(&mut b, OPT + 56, 0x2000);
+    put32(&mut b, OPT + 60, 0x200);
+    put32(&mut b, OPT + 108, 16);
+    put32(&mut b, OPT + 120, 0x1000);
+    put32(&mut b, OPT + 124, 60);
+    b[SEC..SEC + 6].copy_from_slice(b".idata");
+    put32(&mut b, SEC + 8, 0x400);
+    put32(&mut b, SEC + 12, 0x1000);
+    put32(&mut b, SEC + 16, 0x400);
+    put32(&mut b, SEC + 20, 0x200);
+    // Two import descriptors and one zero terminator.
+    put32(&mut b, 0x200, 0x10c0);
+    put32(&mut b, 0x20c, 0x1080);
+    put32(&mut b, 0x210, 0x10a0);
+    put32(&mut b, 0x214, 0x10e0);
+    put32(&mut b, 0x220, 0x1090);
+    put32(&mut b, 0x224, 0x10b0);
+    b[0x280..0x28d].copy_from_slice(b"KERNEL32.dll\0");
+    b[0x290..0x29b].copy_from_slice(b"USER32.dll\0");
+    // Unbound and identical original lookup/IAT. One name, one ordinal.
+    put64(&mut b, 0x2a0, 0x1100);
+    put64(&mut b, 0x2c0, 0x1100);
+    put64(&mut b, 0x2b0, (1u64 << 63) | 7);
+    put64(&mut b, 0x2e0, (1u64 << 63) | 7);
+    put16(&mut b, 0x300, 0x13);
+    b[0x302..0x30e].copy_from_slice(b"ExitProcess\0");
+    b
+}
+fn scan(b: &[u8]) -> Result<ImportSymbolCounts, String> {
+    scan_import_symbols(&mut Cursor::new(b), b.len() as u64).map_err(|e| e.to_string())
+}
+#[test]
+fn synthetic_named_and_ordinal_counts_are_bounded_and_read_only() {
+    let b = fixture();
+    assert_eq!(
+        scan(&b).unwrap(),
+        ImportSymbolCounts {
+            modules: 2,
+            named: 1,
+            ordinal: 1
+        }
+    );
+    assert_eq!(b, fixture());
+}
+#[test]
+fn accepts_first_thunk_fallback_when_lookup_is_zero() {
+    let mut b = fixture();
+    put32(&mut b, 0x200, 0);
+    assert_eq!(scan(&b).unwrap().named, 1);
+}
+#[test]
+fn rejects_bound_or_inconsistent_iat_before_a_success_witness() {
+    let mut b = fixture();
+    put64(&mut b, 0x2a0, 0x1120);
+    assert!(
+        scan(&b)
+            .unwrap_err()
+            .contains("bound or inconsistent import thunk")
+    );
+    let mut b = fixture();
+    put32(&mut b, 0x210, 0);
+    assert!(scan(&b).unwrap_err().contains("missing or misaligned"));
+    let mut b = fixture();
+    put32(&mut b, 0x204, 1);
+    assert!(scan(&b).unwrap_err().contains("bound import descriptor"));
+}
+#[test]
+fn rejects_invalid_ordinal_reserved_bits() {
+    let mut b = fixture();
+    put64(&mut b, 0x2b0, (1u64 << 63) | (1u64 << 32) | 7);
+    put64(&mut b, 0x2e0, (1u64 << 63) | (1u64 << 32) | 7);
+    assert!(scan(&b).unwrap_err().contains("invalid ordinal"));
+}
+#[test]
+fn rejects_out_of_range_and_unterminated_symbol_strings() {
+    let mut b = fixture();
+    put64(&mut b, 0x2a0, 0x1400);
+    put64(&mut b, 0x2c0, 0x1400);
+    assert!(scan(&b).is_err());
+    let mut b = fixture();
+    b[0x302] = 0;
+    assert!(scan(&b).unwrap_err().contains("empty import symbol name"));
+    let mut b = fixture();
+    b[0x302] = 0xff;
+    assert!(scan(&b).unwrap_err().contains("invalid import symbol name"));
+}
+#[test]
+fn rejects_nonterminating_thunk_at_raw_edge() {
+    let mut b = fixture();
+    // Lookup and IAT deliberately point at the last eight raw-backed bytes.
+    put32(&mut b, 0x200, 0x13f8);
+    put32(&mut b, 0x210, 0x13f8);
+    put64(&mut b, 0x5f8, (1u64 << 63) | 7);
+    assert!(scan(&b).is_err());
+}
+#[test]
+fn absent_import_directory_reports_zero_without_executing() {
+    let mut b = fixture();
+    put32(&mut b, OPT + 120, 0);
+    put32(&mut b, OPT + 124, 0);
+    assert_eq!(
+        scan(&b).unwrap(),
+        ImportSymbolCounts {
+            modules: 0,
+            named: 0,
+            ordinal: 0
+        }
+    );
+}
+
+#[test]
+fn native_cli_reports_aggregate_only_and_rejects_corrupt_iat() {
+    use std::{
+        fs,
+        process::Command,
+        time::{SystemTime, UNIX_EPOCH},
+    };
+    let n = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .unwrap()
+        .as_nanos();
+    let path = std::env::temp_dir().join(format!("neptune-r246-{}-{n}.exe", std::process::id()));
+    struct Cleanup(std::path::PathBuf);
+    impl Drop for Cleanup {
+        fn drop(&mut self) {
+            let _ = std::fs::remove_file(&self.0);
+        }
+    }
+    let _cleanup = Cleanup(path.clone());
+    let original = fixture();
+    fs::write(&path, &original).unwrap();
+    let cli = env!("CARGO_BIN_EXE_neptune-pe");
+    let result = Command::new(cli)
+        .arg("symbols")
+        .arg(&path)
+        .output()
+        .unwrap();
+    assert_eq!(
+        result.status.code(),
+        Some(0),
+        "stderr={}",
+        String::from_utf8_lossy(&result.stderr)
+    );
+    let stdout = String::from_utf8_lossy(&result.stdout);
+    for witness in [
+        "symbols_modules 2",
+        "symbols_named 1",
+        "symbols_ordinal 1",
+        "symbols_total 2",
+        "symbols_executed 0",
+    ] {
+        assert!(
+            stdout.lines().any(|line| line == witness),
+            "missing {witness}: {stdout}"
+        );
+    }
+    assert!(!stdout.contains("KERNEL32") && !stdout.contains("ExitProcess"));
+    assert_eq!(fs::read(&path).unwrap(), original);
+    let mut bad = original;
+    put64(&mut bad, 0x2a0, 0x1120);
+    fs::write(&path, &bad).unwrap();
+    let refused = Command::new(cli)
+        .arg("symbols")
+        .arg(&path)
+        .output()
+        .unwrap();
+    assert_eq!(refused.status.code(), Some(2));
+    assert!(!String::from_utf8_lossy(&refused.stdout).contains("symbols_total"));
+    assert!(
+        String::from_utf8_lossy(&refused.stderr).contains("bound or inconsistent import thunk")
+    );
+}
