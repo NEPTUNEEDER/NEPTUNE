@@ -12,6 +12,21 @@ GPU translation or gameplay.
 
 **development workspace, not a playable release.**
 
+**R263 first-gap native host-name presence (2026-12-02, INTEGRATION):** the first
+unrecognized owner GAME load-time import is still module 1 / thunk 0 of
+a public process/threads API-set. The new bounded, redacted, read-only
+`neptune-pe probe-first-gap-host` reused R253/R255's validated PE parser
+and R249's owned already-loaded kernel32 pin: the matching ASCII export
+name is **present** in the host's kernel32 export table. No guest API-set
+mapping, ABI signature, return semantics or title-service binding was
+proved. TDD RED exit 101 / GREEN 3/3 native synthetic tests; 8/8 Windows
+CI skip/throw/marker mutations rejected. Owner GAME and CLI hashes
+unchanged; GAME still rejects native guest admission with exit 2;
+**R263_GUEST_EXECUTED=0**, title boot BLOCKED, gameplay/FPS/soak NOT TESTED,
+production BLOCKED, completion ETA UNKNOWN.
+[Original R263 source and exact evidence](docs/R263-HOST-EXPORT-NAME-PRESENCE.md).
+
+
 **R262 sparse PE32+ layout (2026-12-02, EXPERIMENTAL):** added the original read-only neptune-pe layout command for images larger than the existing 16 MiB synthetic mapper cap. On the owner GAME, the 10-section 184995840-byte virtual image was planned without reading or copying raw sections; 120180736 raw-section bytes and 64814080 zero-or-gap bytes were accounted for without allocating SizeOfImage. The original file's SHA-256 matched before/after. TDD native RED 0/2 -> GREEN 4/4, seven invalid-layout mutants, 1 GiB virtual-file header-only oracle with <=2048 bytes actually read, reordered-section differential, nine rejected CI bypass mutations and full owner Windows Rust/fmt/Clippy/build/source-policy PASS. **No image mapped, guest code executed 0, boot BLOCKED, gameplay/FPS/title soak NOT TESTED, production BLOCKED, finish ETA UNKNOWN.** [R262 source and first-difference evidence](docs/R262-SPARSE-PE-LAYOUT.md).
 
 R259 synthetic DXIL compute (2026-12-02, INVESTIGATION): original CC0-1.0 HLSL compiled with Windows SDK DXC, D3D12 compute root signature and PSO created, one 256-thread dispatch submitted to the owner RTX 4060, fence value 1 completed and all 256 readback words matched the scalar CPU oracle. Strict MSVC and negative controls PASS. Exact-source [PR CI 46896118416](https://github.com/NEPTUNEEDER/NEPTUNE/actions/runs/46896118416) and [post-main CI 46896577979](https://github.com/NEPTUNEEDER/NEPTUNE/actions/runs/46896577979) both passed hosted compile/selftest and repository gates. This standalone fixture does not translate title shaders, draw a frame, or demonstrate gameplay/FPS. [R259 evidence](docs/R259-DXIL-COMPUTE-DISPATCH.md).

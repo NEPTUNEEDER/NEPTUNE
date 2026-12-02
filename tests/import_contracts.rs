@@ -91,6 +91,102 @@ fn cli(input: &TempInput) -> std::process::Output {
         .unwrap()
 }
 
+// R263 is an address-presence probe, NOT an imported function-call contract.
+// Keep the original R253 PE bytes and change one PUBLIC Win32 export spelling.
+#[cfg(windows)]
+fn r263_fixture_public_unreviewed_export() -> Vec<u8> {
+    let mut image = fixture();
+    image[0x302..0x340].fill(0);
+    image[0x302..0x314].copy_from_slice(b"GetCurrentProcess\0");
+    image
+}
+
+#[cfg(windows)]
+fn r263_probe(source: &[u8]) -> (std::process::Output, TempInput) {
+    let input = TempInput::new(source);
+    let out = Command::new(env!("CARGO_BIN_EXE_neptune-pe"))
+        .arg("probe-first-gap-host")
+        .arg(&input.0)
+        .output()
+        .unwrap();
+    (out, input)
+}
+
+#[cfg(windows)]
+#[test]
+fn r263_public_kernel32_export_name_exists_but_guest_entry_is_blocked() {
+    let original = r263_fixture_public_unreviewed_export();
+    let (out, input) = r263_probe(&original);
+    assert_eq!(
+        out.status.code(),
+        Some(0),
+        "R263_HOST_PROBE_CLI_MISSING stderr={}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    let stdout = String::from_utf8_lossy(&out.stdout);
+    for witness in [
+        "R263_FIRST_MODULE_INDEX=0",
+        "R263_FIRST_THUNK_INDEX=0",
+        "R263_REVIEWED_SOURCE_MODULE=1",
+        "R263_KERNEL32_NAME_PRESENT=1",
+        "R263_GUEST_BOUND=0",
+        "R263_GUEST_EXECUTED=0",
+        "R263_BOOT_GATE=BLOCKED",
+    ] {
+        assert!(
+            stdout.lines().any(|line| line == witness),
+            "missing {witness}: {stdout}"
+        );
+    }
+    assert!(!stdout.contains("GetCurrentProcess") && !stdout.contains("KERNEL32.dll"));
+    assert_eq!(fs::read(&input.0).unwrap(), original);
+    println!("R263_PUBLIC_HOST_NAME_ONLY_PASS");
+}
+
+#[cfg(windows)]
+#[test]
+fn r263_wrong_case_wrong_module_and_ordinal_are_never_false_host_presence() {
+    let source = r263_fixture_public_unreviewed_export();
+    let mut wrong_case = source.clone();
+    wrong_case[0x302] = b'g';
+    let mut wrong_module = source.clone();
+    wrong_module[0x280] = b'X';
+    for (mutant, eligible) in [
+        (wrong_case, true),
+        (wrong_module, false),
+        (fixture(), false),
+    ] {
+        let (out, input) = r263_probe(&mutant);
+        assert_eq!(out.status.code(), Some(0));
+        let stdout = String::from_utf8_lossy(&out.stdout);
+        assert!(stdout.contains("R263_KERNEL32_NAME_PRESENT=0"), "{stdout}");
+        assert!(
+            stdout.contains(if eligible {
+                "R263_REVIEWED_SOURCE_MODULE=1"
+            } else {
+                "R263_REVIEWED_SOURCE_MODULE=0"
+            }),
+            "{stdout}"
+        );
+        assert!(stdout.contains("R263_GUEST_EXECUTED=0"));
+        assert!(stdout.contains("R263_BOOT_GATE=BLOCKED"));
+        assert_eq!(fs::read(&input.0).unwrap(), mutant);
+    }
+    println!("R263_WRONG_CASE_MODULE_ORDINAL_REJECTED cases=3");
+}
+
+#[cfg(windows)]
+#[test]
+fn r263_late_corrupt_iat_never_emits_partial_host_presence() {
+    let mut image = r263_fixture_public_unreviewed_export();
+    put64(&mut image, 0x2e0, (1u64 << 63) | 9);
+    let (out, input) = r263_probe(&image);
+    assert_eq!(out.status.code(), Some(2));
+    assert!(!String::from_utf8_lossy(&out.stdout).contains("R263_"));
+    assert_eq!(fs::read(&input.0).unwrap(), image);
+    println!("R263_LATE_CORRUPT_IAT_NO_RECEIPT_PASS");
+}
+
 #[test]
 fn r253_cli_reports_first_unresolved_thunk_and_blocks_title_entry() {
     let original = fixture();

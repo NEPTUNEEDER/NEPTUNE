@@ -3,6 +3,25 @@
 Snapshot: 2026-12-02. Destination: NEPTUNEEDER/NEPTUNE. Default branch: main.
 Calendar deadline: UNKNOWN.
 
+R263 (2026-12-02) first unsupported game import host-name existence investigation:
+reused the bounded R253/R255 import contract to locate first noncandidate
+module 1 / thunk 0 in a public process/threads API-set on the owner's
+120181760-byte GAME (68 descriptors, 563 names, 24 ordinals, 584 unrecognized).
+Test-first native RED exit101 absent CLI, GREEN 3 original synthetic
+contract tests and 18/18 full import-contract regressions; one pinned,
+already-loaded kernel32 GetProcAddress checks name *presence only*.
+Owner read-only result R263_KERNEL32_NAME_PRESENT=1, R263_GUEST_BOUND=0,
+R263_GUEST_EXECUTED=0, R263_BOOT_GATE=BLOCKED; owner GAME/CLI hashes unchanged
+and guest admission exit2. No inferred Xbox ABI, API-set provider binding,
+guest import execution or game frame. Windows native CI source gate
+RED absent step -> GREEN eight fail-closed mutants plus preserved R260/R261
+regressions. Full Windows Rust/fmt/Clippy/build and exact GitHub PR/main CI
+must be checked separately after this documentation snapshot. Preserves
+R259 DXIL/R260 minidump/R261 GPU work and R50; source provenance release
+BLOCKED; gameplay/FPS/title soak NOT TESTED; completion ETA UNKNOWN.
+[R263 exact technical evidence](R263-HOST-EXPORT-NAME-PRESENCE.md).
+
+
 R262 (2026-12-02) original PE32+ sparse virtual image layout inspection, not an executable loader. The old R220 16 MiB synthetic image mapper is untouched. R262 validates virtual/raw section spans and overlaps, header/file alignment, bounds, disjoint ownership and checked byte accounting via existing inspect_reader without reading any raw section content or allocating guest SizeOfImage. Native RED CLI absent exit 101 with 0/2; GREEN four targeted tests including seven fail-closed byte mutants, 1 GiB header-only virtual file bounded to 2048 bytes actual reads, section-reordering consistency. CI omission RED source-policy exit1, GREEN direct Windows cargo test, four exact execution witnesses and nine CI skip/witness/throw mutants rejected. Full owner Windows fmt/strict Clippy/offline Cargo full suite/build/source policy PASS before integration. Owner GAME read-only: image 184995840 bytes, ten sections, 120180736 file-backed section bytes and 64814080 zero-or-gap bytes; original SHA-256 unchanged; IMAGE_MAPPED=0, GUEST_EXECUTED=0, BOOT_GATE=BLOCKED. This is NOT a measured working-set saving, actual title boot or rendered frame. Concurrent team's R261 live DXGI and R259 synthetic DXIL compute preserved via clean rebase on d00af6b. Hosted PR/main CI requires separate exact-SHA verification. No leaked GDK or GPL backend source imported. Full gameplay/FPS/long soak NOT TESTED; production BLOCKED; estimated completion date UNKNOWN. [R262 documentation](R262-SPARSE-PE-LAYOUT.md).
 
 R260 (2026-12-02) original x64 MINIDUMP exception reader and native CLI: owner exact main checkout 81a49a0, RED E0432 unresolved minidump module / GREEN original 9 synthetic cases with eight negative controls, CLI synthetic roundtrip plus bad-magic rejection; original no-dependency Rust parser bounds 2 MiB and extracts AMD64 CONTEXT RIP, exception code/parameter, module base/RVA, PE timestamp and RSDS GUID+age, without reading PDB paths or claiming a call stack. Ten existing owner local dumps each verified with matching SHA256 before/after, 10/10 valid: seven RVA 0x27A95 age4 timestamp 6b0f2c15, two RVA 0x27BC5 age3 timestamp 6b0f2226, one RVA 0x4CF65 age1 timestamp 6b0f228b; all c0000409/data7. Identical hashed basename can conceal distinct PE/PDB revisions; NO source-level root cause established. R258 WER entries and dump inventory are different denominators. Native CI missing R260 step failed RED; required direct Windows test and seven negative PowerShell AST mutants GREEN. No title code, external source, private dumps or game binaries distributed. Game boot/release BLOCKED, gameplay/FPS/soak NOT TESTED, crash stack UNKNOWN, calendar ETA UNKNOWN. [R260 minidump evidence](R260-X64-MINIDUMP-EXCEPTION.md).

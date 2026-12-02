@@ -51,6 +51,28 @@ impl Drop for PinnedModule {
     }
 }
 
+/// R263: check name *existence* only in the already loaded kernel32 provider.
+/// The untrusted name is never used as a code pointer, function signature,
+/// module path, LoadLibrary argument or guest IAT binding. The module pin is
+/// released even if GetProcAddress reports absence.
+pub(crate) fn kernel32_export_name_present(name: &[u8]) -> io::Result<bool> {
+    if name.is_empty() || name.len() >= 256 || !name.iter().all(|byte| (0x21..=0x7e).contains(byte))
+    {
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidInput,
+            "R263_UNSAFE_EXPORT_NAME",
+        ));
+    }
+    let mut terminated = [0u8; 256];
+    terminated[..name.len()].copy_from_slice(name);
+    let pin = PinnedModule::acquire()?;
+    // SAFETY: pinned kernel32 and bounded, printable, NUL-terminated ASCII.
+    // The resulting pointer is compared with null and NEVER dereferenced.
+    let present = !unsafe { GetProcAddress(pin.0, terminated.as_ptr()) }.is_null();
+    pin.release()?;
+    Ok(present)
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct HostExportObservation {
     pub process_id: u32,

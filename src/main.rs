@@ -10,7 +10,7 @@ use neptune_pe::{
 
 fn usage() {
     println!(
-        "neptune-pe 0.1.0\nusage: neptune-pe inspect <path>\n       neptune-pe imports <path>\n       neptune-pe layout <path> (read-only sparse PE image metadata)\n       neptune-pe run-verified <path> (reviewed synthetic PE only)\n       neptune-pe run-import-verified <path> <a> <b> (reviewed synthetic IAT only)\n       neptune-pe run-ordinal-verified <path> <a> <b> (reviewed ordinal #77 only)\n       neptune-pe run-dual-verified <path> <a> <b> (two original synthetic imports)\n       neptune-pe run-pid-verified <path> <a> <b> (typed guest-to-host PID service)\n       neptune-pe run-win32-import-verified <path> (fixed kernel32 IAT only)\n       neptune-pe run-win32-two-verified <path> (two fixed kernel32 IAT entries)\n       neptune-pe run-win32-apiset-two-verified <path> (fixed public API-set PID/TID only)\n       neptune-pe symbols <path>\n       neptune-pe contracts <path> (read-only, never admits title execution)\n       neptune-pe first-hop <path> (redacted metadata; NEVER executes game)\n       neptune-pe first-uncovered <path> (redacted contract gap; read-only)\n       neptune-pe dump-fault <path> (read-only x64 MINIDUMP exception; never launches code)\n       neptune-pe probe-host-export <module> <symbol> <abi> (fixed Win32 probe)\n       neptune-pe --version\n       neptune-pe --help"
+        "neptune-pe 0.1.0\nusage: neptune-pe inspect <path>\n       neptune-pe imports <path>\n       neptune-pe layout <path> (read-only sparse PE image metadata)\n       neptune-pe run-verified <path> (reviewed synthetic PE only)\n       neptune-pe run-import-verified <path> <a> <b> (reviewed synthetic IAT only)\n       neptune-pe run-ordinal-verified <path> <a> <b> (reviewed ordinal #77 only)\n       neptune-pe run-dual-verified <path> <a> <b> (two original synthetic imports)\n       neptune-pe run-pid-verified <path> <a> <b> (typed guest-to-host PID service)\n       neptune-pe run-win32-import-verified <path> (fixed kernel32 IAT only)\n       neptune-pe run-win32-two-verified <path> (two fixed kernel32 IAT entries)\n       neptune-pe run-win32-apiset-two-verified <path> (fixed public API-set PID/TID only)\n       neptune-pe symbols <path>\n       neptune-pe contracts <path> (read-only, never admits title execution)\n       neptune-pe first-hop <path> (redacted metadata; NEVER executes game)\n       neptune-pe first-uncovered <path> (redacted contract gap; read-only)\n       neptune-pe dump-fault <path> (read-only x64 MINIDUMP exception; never launches code)\n       neptune-pe probe-first-gap-host <path> (name presence only; NEVER executes guest)\n       neptune-pe probe-host-export <module> <symbol> <abi> (fixed Win32 probe)\n       neptune-pe --version\n       neptune-pe --help"
     );
 }
 
@@ -183,7 +183,8 @@ fn main() -> ExitCode {
             && args[0] != "symbols"
             && args[0] != "contracts"
             && args[0] != "first-hop"
-            && args[0] != "first-uncovered")
+            && args[0] != "first-uncovered"
+            && args[0] != "probe-first-gap-host")
     {
         usage();
         return ExitCode::from(2);
@@ -236,6 +237,63 @@ fn main() -> ExitCode {
                 ExitCode::from(1)
             }
         };
+    }
+    if args[0] == "probe-first-gap-host" {
+        #[cfg(all(target_os = "windows", target_arch = "x86_64"))]
+        {
+            let result =
+                neptune_pe::import_contract::probe_first_gap_host_presence(&mut file, length);
+            match file.metadata() {
+                Ok(metadata) if metadata.len() == length => {}
+                Ok(_) => {
+                    eprintln!("read rejected: file size changed during inspection");
+                    return ExitCode::from(2);
+                }
+                Err(err) => {
+                    eprintln!("read failed: {err}");
+                    return ExitCode::from(1);
+                }
+            }
+            return match result {
+                Ok(probe) => {
+                    match probe.first_gap {
+                        Some(gap) => {
+                            println!("R263_FIRST_MODULE_INDEX={}", gap.module_index);
+                            println!("R263_FIRST_THUNK_INDEX={}", gap.thunk_index);
+                        }
+                        None => {
+                            println!("R263_FIRST_MODULE_INDEX=NONE");
+                            println!("R263_FIRST_THUNK_INDEX=NONE");
+                        }
+                    }
+                    println!(
+                        "R263_REVIEWED_SOURCE_MODULE={}",
+                        u8::from(probe.reviewed_source_module)
+                    );
+                    println!(
+                        "R263_KERNEL32_NAME_PRESENT={}",
+                        u8::from(probe.kernel32_name_present)
+                    );
+                    println!("R263_GUEST_BOUND=0");
+                    println!("R263_GUEST_EXECUTED=0");
+                    println!("R263_BOOT_GATE=BLOCKED");
+                    ExitCode::SUCCESS
+                }
+                Err(InspectError::Format(err)) => {
+                    eprintln!("{err}");
+                    ExitCode::from(2)
+                }
+                Err(InspectError::Io(err)) => {
+                    eprintln!("read failed: {err}");
+                    ExitCode::from(1)
+                }
+            };
+        }
+        #[cfg(not(all(target_os = "windows", target_arch = "x86_64")))]
+        {
+            eprintln!("R263_NATIVE_HOST_PROBE_UNSUPPORTED");
+            return ExitCode::from(2);
+        }
     }
     if args[0] == "first-hop" {
         let result = scan_first_hop_coverage(&mut file, length);

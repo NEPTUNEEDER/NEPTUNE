@@ -49,6 +49,8 @@ function Assert-NativeCi([string]$Workflow) {
     $required = @(
         '(?m)^      - name: R257 read-only external runtime observer selftest$'
         '(?m)^          \$probe = @\(& pwsh -NoProfile -NonInteractive -File \./tests/r257-victory-live\.ps1 -RepoRoot \$env:GITHUB_WORKSPACE\)$'
+        '(?m)^      - name: R263 bounded first-gap host export name differential$'
+        '(?m)^          \$hostProbe = @\(& cargo\.exe test --locked --offline --test import_contracts r263_ -- --nocapture --test-threads=1\)$'
         '(?m)^      - name: R261 bounded live DXGI telemetry differential$'
         '(?m)^          \$live = @\(& cargo\.exe test --locked --offline --test r256_gpu_fence_trace r261_ -- --nocapture --test-threads=1\)$'
         '(?m)^      - name: R262 sparse PE image header-only native differential$'
@@ -125,6 +127,7 @@ function Assert-NativeCi([string]$Workflow) {
         @{ Name = 'R255 first-uncovered import-coordinate differential'; Run = '          $uncovered = @(& cargo.exe test --locked --offline --test import_symbols r255_first_non_candidate_location_is_redacted_and_never_admits_guest_code -- --exact --nocapture --test-threads=1)' }
         @{ Name = 'R255 source-bound import contract audit differential'; Run = '          $audit = @(& cargo.exe test --locked --offline --test import_contracts -- --nocapture --test-threads=1)' }
         @{ Name = 'R257 read-only external runtime observer selftest'; Run = '          $probe = @(& pwsh -NoProfile -NonInteractive -File ./tests/r257-victory-live.ps1 -RepoRoot $env:GITHUB_WORKSPACE)' }
+        @{ Name = 'R263 bounded first-gap host export name differential'; Run = '          $hostProbe = @(& cargo.exe test --locked --offline --test import_contracts r263_ -- --nocapture --test-threads=1)' }
         @{ Name = 'R261 bounded live DXGI telemetry differential'; Run = '          $live = @(& cargo.exe test --locked --offline --test r256_gpu_fence_trace r261_ -- --nocapture --test-threads=1)' }
         @{ Name = 'R262 sparse PE image header-only native differential'; Run = '          $sparse = @(& cargo.exe test --locked --offline --test sparse_layout -- --nocapture --test-threads=1)' }
         @{ Name = 'R258 bounded WER fail-fast signature differential'; Run = '          $wer = @(& pwsh -NoProfile -NonInteractive -File ./tests/r258-wer-crash.ps1 -RepoRoot $env:GITHUB_WORKSPACE)' }
@@ -287,6 +290,32 @@ function Assert-NativeCi([string]$Workflow) {
             }
             if ($step.Value -cnotmatch "(?m)^          Write-Output 'R261_GPU_LIVE_NATIVE_CI_PASS'$") {
                 throw 'R261_NATIVE_SUCCESS_MARKER_MISSING'
+            }
+        }
+        # R263: required native host-name probe must actually execute, fail on
+        # child nonzero or any missing positive/negative witness, and throw.
+        if ($gate.Name -ceq 'R263 bounded first-gap host export name differential') {
+            $guards = @($scriptAst.EndBlock.Statements | Where-Object {
+                ($_ -is [System.Management.Automation.Language.IfStatementAst]) -and
+                ($_.Extent.Text.Contains('R263_HOST_NAME_CI_FAILED'))
+            })
+            if ($guards.Count -ne 1 -or $guards[0].Clauses.Count -ne 1 -or
+                $null -ne $guards[0].ElseClause -or
+                $guards[0].Clauses[0].Item2.Statements.Count -ne 1 -or
+                $guards[0].Clauses[0].Item2.Statements[0] -isnot [System.Management.Automation.Language.ThrowStatementAst]) {
+                throw 'R263_NATIVE_HOST_NAME_NOT_FAIL_CLOSED'
+            }
+            $condition = $guards[0].Clauses[0].Item1.Extent.Text
+            foreach ($requiredToken in @('$LASTEXITCODE', '$hostProbe', '-notlike',
+                'R263_PUBLIC_HOST_NAME_ONLY_PASS',
+                'R263_WRONG_CASE_MODULE_ORDINAL_REJECTED cases=3',
+                'R263_LATE_CORRUPT_IAT_NO_RECEIPT_PASS')) {
+                if (-not $condition.Contains($requiredToken)) {
+                    throw ('R263_NATIVE_HOST_NAME_GUARD_MISSING ' + $requiredToken)
+                }
+            }
+            if ($step.Value -cnotmatch "(?m)^          Write-Output 'R263_FIRST_GAP_HOST_NAME_CI_PASS'$") {
+                throw 'R263_NATIVE_HOST_NAME_SUCCESS_MARKER_MISSING'
             }
         }
         # R260: checked native x64 synthetic dump/CLI test must execute.
@@ -694,6 +723,15 @@ if ($SelfTest) {
         '          if ($LASTEXITCODE -ne 0 -or (($probe -join "`n") -notlike ''*R257_NATIVE_OBSERVER_CONTRACT_PASS cases=5*'')) {'
         '            throw ''R257_OBSERVER_CI_SELFTEST_FAILED'''
         '          }'
+        '      - name: R263 bounded first-gap host export name differential'
+        '        shell: pwsh'
+        '        run: |'
+        '          $ErrorActionPreference = ''Stop'''
+        '          $hostProbe = @(& cargo.exe test --locked --offline --test import_contracts r263_ -- --nocapture --test-threads=1)'
+        '          if ($LASTEXITCODE -ne 0 -or (($hostProbe -join [Environment]::NewLine) -notlike ''*R263_PUBLIC_HOST_NAME_ONLY_PASS*'') -or (($hostProbe -join [Environment]::NewLine) -notlike ''*R263_WRONG_CASE_MODULE_ORDINAL_REJECTED cases=3*'') -or (($hostProbe -join [Environment]::NewLine) -notlike ''*R263_LATE_CORRUPT_IAT_NO_RECEIPT_PASS*'')) {'
+        '            throw ''R263_HOST_NAME_CI_FAILED'''
+        '          }'
+        '          Write-Output ''R263_FIRST_GAP_HOST_NAME_CI_PASS'''
         '      - name: R261 bounded live DXGI telemetry differential'
         '        shell: pwsh'
         '        run: |'
@@ -1073,6 +1111,28 @@ if ($SelfTest) {
     try { Assert-NativeCi $disabled } catch { $caught = $true }
     if (-not $caught) { throw 'R261_NATIVE_DISABLED_STEP_ACCEPTED' }
     Write-Output 'R261_NATIVE_CI_NEGATIVES_PASS cases=6'
+    # R263: fail-closed mutants of the real named Windows source gate.
+    $r263Step = '      - name: R263 bounded first-gap host export name differential'
+    $r263Cmd = '          $hostProbe = @(& cargo.exe test --locked --offline --test import_contracts r263_ -- --nocapture --test-threads=1)'
+    $r263Throw = '            throw ''R263_HOST_NAME_CI_FAILED'''
+    $r263Positive = 'R263_PUBLIC_HOST_NAME_ONLY_PASS'
+    $r263Negatives = 'R263_WRONG_CASE_MODULE_ORDINAL_REJECTED cases=3'
+    $r263Malformed = 'R263_LATE_CORRUPT_IAT_NO_RECEIPT_PASS'
+    $r263Success = "          Write-Output 'R263_FIRST_GAP_HOST_NAME_CI_PASS'"
+    foreach ($removed in @($r263Step, $r263Cmd, $r263Throw, $r263Positive,
+        $r263Negatives, $r263Malformed, $r263Success)) {
+        if (-not $nativeFixture.Contains($removed)) { throw 'R263_NATIVE_FIXTURE_DRIFT' }
+        $mutant = $nativeFixture.Replace($removed, '')
+        $caught = $false
+        try { Assert-NativeCi $mutant } catch { $caught = $true }
+        if (-not $caught) { throw ('R263_NATIVE_CI_FAIL_OPEN ' + $removed) }
+    }
+    $r263Disabled = $nativeFixture.Replace($r263Step,
+        ($r263Step + [Environment]::NewLine + '        if: false'))
+    $caught = $false
+    try { Assert-NativeCi $r263Disabled } catch { $caught = $true }
+    if (-not $caught) { throw 'R263_NATIVE_CI_DISABLED_ACCEPTED' }
+    Write-Output 'R263_NATIVE_CI_NEGATIVES_PASS cases=8'
     # R260: fail closed if the native test, exception witness, CLI witness,
     # rejection witness or throw disappears, or the whole step is disabled.
     $r260Step = '      - name: R260 bounded x64 minidump and CLI differential'
