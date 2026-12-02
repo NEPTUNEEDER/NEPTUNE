@@ -69,6 +69,32 @@ impl FrameRing {
         self.next = 0;
     }
 
+    /// Copy the newest samples to a caller-owned buffer in oldest-to-newest
+    /// order. No heap allocation, sorting, clock reads, locks or GPU access.
+    /// If the buffer is shorter than the history, discard older entries.
+    /// The untouched buffer suffix stays as supplied by the caller.
+    ///
+    /// The producer and reader must be serialized externally.
+    /// This is history transport, NOT a real Present/guest FPS measurement.
+    pub fn copy_recent_into(&self, output: &mut [u32]) -> usize {
+        let copied = self.count.min(output.len());
+        if copied == 0 {
+            return 0;
+        }
+        // next is the index of the next write. It is never out of range.
+        // For a partial ring next == count; for a full ring next marks oldest.
+        let start = if self.next >= copied {
+            self.next - copied
+        } else {
+            FRAME_CAPACITY - (copied - self.next)
+        };
+        let first = copied.min(FRAME_CAPACITY - start);
+        output[..first].copy_from_slice(&self.intervals_us[start..start + first]);
+        let remaining = copied - first;
+        output[first..copied].copy_from_slice(&self.intervals_us[..remaining]);
+        copied
+    }
+
     /// Take a bounded, allocation-free snapshot. Sorting is NOT the record path.
     ///
     /// p50/p95/p99 use nearest-rank order statistics. Low FPS uses the

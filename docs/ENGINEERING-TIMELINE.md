@@ -16,7 +16,16 @@ Native hosted exact-head CI is required. Title execution BLOCKED;
 gameplay/render/frame timing/soak NOT TESTED. ETA UNKNOWN.
 [Analysis and reproduction](R293-WIN64-EPILOG-UNWIND.md).
 
-
+R293 (2026-12-03): chronological FPSBox graph-data readout.
+Original `copy_recent_into` copies the most recent min(count, capacity)
+u32 microsecond intervals, oldest-to-newest, by at most two slices.
+No heap allocation, sort, guest execution, GPU command or time source.
+Tests committed first (pre-fix RED NOT OBSERVED); cases cover empty,
+partial, destination sentinel, reset, wrap, and 8449-event oracle.
+Exact final-head hosted Windows CI is the admission gate. Graph HUD,
+F1 settings, real Present hook and GAME frames NOT TESTED.
+Boot BLOCKED; production ETA UNKNOWN.
+[Source, verification, rollback](R293-FPSBOX-CHRONOLOGICAL.md).
 
 R292 (2026-12-03): FPSBox telemetry ring experiment. Original
 4096-frame fixed u32 ring; zero rejected, no allocations/timer/GPU/title call

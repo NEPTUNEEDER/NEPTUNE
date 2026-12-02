@@ -23,7 +23,16 @@ mutants at each epilog must fail closed. [Evidence and replay](docs/R293-WIN64-E
 The change does not admit title execution, GTA VI graphics, F1 HUD or gameplay.
 PR-head hosted CI is required before treating R293 as verified.
 
-
+**R293 FPSBox chronological frame history (2026-12-03, EXPERIMENTAL):**
+`FrameRing::copy_recent_into` copies the newest bounded frame intervals in
+oldest-to-newest order into a caller-owned buffer, including 4096-slot
+wraparound. No heap allocation, sorting or GPU call in this readout.
+Deterministic tests check empty, truncation, reset and 8449-event scalar
+differential. Tests were committed before the fix; pre-fix RED NOT OBSERVED.
+Final-head hosted CI is required. This is a graph-data substrate, not an
+overlay or source of actual Present samples. Game boot BLOCKED; FPS/title
+soak NOT TESTED.
+[Code, test scope and rollback](docs/R293-FPSBOX-CHRONOLOGICAL.md).
 
 **R292 FPSBox bounded frame telemetry (2026-12-03, EXPERIMENTAL):**
 An original fixed-capacity 4096 x u32 frame interval ring is present in
