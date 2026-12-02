@@ -94,6 +94,9 @@ jobs:
             throw 'R228_WRONG_REJECTION_CAUSE'
           }
           Write-Output ('R228_BOUNDED_IMPORT_SCAN_CI_PASS count=' + $count + ' malformed_exit=2')
+          # Native negative probe returned 2 by design; assertions above are the gate.
+          # Explicitly return success only after all checks have executed.
+          exit 0
       # R222 is mandatory: native Windows loader and NEPTUNE inspect the same
       # newly built synthetic MSVC DLL. A C mutation must be rejected.
       - name: R222 native Windows import TLS differential
