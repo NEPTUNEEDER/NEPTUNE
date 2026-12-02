@@ -1,6 +1,30 @@
 NEPTUNE TASK LEDGER
 ===================
 
+Revision ID: R271-DXIL-PRECOMPILE-CACHE
+Class: EXPERIMENTAL original synthetic shader compile integration
+Baseline: 880381da32c9326d49a20967806c782538735a1f92ea2698265e085116c23a52
+Source commit: 7ffda4e; CI/regression commit: c831626
+Changed: scripts/precompile-dxil.ps1 tests/r271-precompile-cache.ps1
+Integration: tests/r259-dxil-compute.ps1
+CI: .github/workflows/ci.yml tests/source-policy.ps1
+HLSL/DXC identity: SHA-256 + cs_6_0/main, artifact bounded to 1 MiB
+Owner test: cache hit/miss 2 PASS, invalidation 3 PASS, negatives 4 rejected
+GPU physical: RTX 4060 original R259 dispatch two runs; both 256/256 PASS
+Full Rust: 219 passed, 0 failed, 5 ignored
+Source-policy: 11 negative controls rejected after R272 integration; RepoRoot PASS
+Owner GAME: read-only import probe exit0, run-verified exit2
+Guest ABI/bound/executed=0; owner GAME SHA256 before/after identical
+Title boot/release BLOCKED; gameplay/FPS/title soak NOT TESTED
+Precompiler: original Windows Kits DXC only, no NVIDIA SDK/downloads
+License: existing GPL-3.0-only repository, no copied legacy backend
+Evidence: docs/R271-DXIL-PRECOMPILE-CACHE.md
+Rollback: revert R271 only, preserve R50/GAME/ref/dev/team worktrees
+Next: synthetic D3D12 PSO persistent library/driver invalidate fixture
+ETA: UNKNOWN
+
+----------------------------------------
+
 Revision ID: R269-FIXED-PE-OWNED-THREAD-IAT
 Classification: EXPERIMENTAL CPU/ABI integration
 Baseline: 7b7e384b3bfddaebe5b760dd152b3c154ca04ed66a1804660c3bec8973d411bf

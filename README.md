@@ -12,6 +12,33 @@ GPU translation or gameplay.
 
 **development workspace, not a playable release.**
 
+**R271 synthetic shader precompilation (2026-12-02, EXPERIMENTAL):**
+the original R259 Windows SDK DXC cs_6_0 fixture now compiles DXIL
+once into a bounded source/compiler-hash keyed TEMP cache. Repeated
+runs reuse validated DXIL rather than compiling HLSL each time.
+Owner tests: HIT/MISS 2/2, invalidations 3/3, malformed/path negatives
+4/4, native GPU 256/256 readback words on RTX 4060 for both cold and
+warm runs. Full Rust 219 PASS, 0 FAIL, 5 ignored. CI source-policy
+rejects 11 native gate mutations including removal of the R272 cache-safety
+witness. R272 rejects HLSL preprocessor directives until transitive dependencies
+can be hashed; no NVIDIA binaries or GAME bytes included. No title shader
+ISA lifting or GPU PSO caching yet. **Title boot
+BLOCKED, gameplay/FPS/title soak NOT TESTED, ETA UNKNOWN.**
+[Commands, hashes and scope](docs/R271-DXIL-PRECOMPILE-CACHE.md).
+
+**R269 exact native CI witness (2026-12-02, INVESTIGATION):**
+The R268 CI wildcard accepted an invalid cases=100 witness as cases=10.
+The owner Windows source-policy RED exited 1; exact case-sensitive
+Cargo harness line checks now reject the wrong-count and wildcard
+mutants (2/2). Local Rustfmt, strict Clippy, offline Rust regression,
+build and both source-policy gates exited 0. The original combined PR
+passed hosted publication-policy and windows-native CI; a rebased head
+and final main still require their own exact-SHA CI observations. Read-only owner GAME inspection found 584
+unresolved import contracts; run-verified returned exit 2 and the
+original input SHA-256 was unchanged. **Title boot BLOCKED; game FPS,
+gameplay and title soak NOT TESTED; ETA UNKNOWN.**
+[R269 measured boundary](docs/R269-EXACT-NATIVE-CI-WITNESSES.md).
+
 **R269 synthetic owned Win64 thread IAT (2026-12-02, EXPERIMENTAL):**
 reuses the original R268 38-byte six-argument x86-64 PE caller and
 R266 owned CreateThread lifetime, without importing GPL code or guest

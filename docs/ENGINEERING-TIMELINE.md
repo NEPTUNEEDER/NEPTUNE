@@ -1,7 +1,45 @@
 # NEPTUNE — Evidence-gated engineering timeline
 
 Snapshot: 2026-12-02. Destination: NEPTUNEEDER/NEPTUNE. Default branch: main.
-Calendar deadline: UNKNOWN.
+Calendar deadline: UNKNOWN. No gameplay ETA is supported by current evidence.
+
+R269 (2026-12-02) exact-main native CI source integrity:
+Original main 7b7e384b, SHA-256 Git object format. R268 wildcard
+accepted invalid cases=100 as cases=10 on owner PowerShell.
+TDD source-policy RED exit1, GREEN exact test-name/line check.
+Two wrong-count/wildcard negative mutants rejected. Owner Windows
+Rustfmt/Clippy/offline full Rust tests/build and both source policy
+gates exited 0. The initial combined-source PR passed both hosted
+CI jobs. Any rebased head and merged main need their own exact-SHA checks.
+Owner GAME read-only evidence: 68 modules, 563 named + 24 ordinal,
+584 unresolved; first gap module1/thunk0. run-verified exit2,
+guest code executed0, source SHA-256 unchanged. Title boot BLOCKED,
+gameplay/FPS/soak NOT TESTED.
+[R269 technical evidence](R269-EXACT-NATIVE-CI-WITNESSES.md).
+
+Future acceptance gates (not calendar promises): exact hosted CI on
+integrated main; typed first-gap guest ABI and bounded service binding;
+controlled loader TLS/exception/thread ownership; physical GPU shader
+and command readback parity; then title boot, game frames and title soak.
+
+R271 (2026-12-02) original source-keyed DXIL precompilation:
+the R259 Windows compute fixture now consumes a bounded cache keyed
+by HLSL SHA-256, installed Windows SDK DXC SHA-256, cs_6_0 and main.
+Owner Win64 cache HIT/MISS 2 PASS, corrupt blob/digest and source
+mutation 3 PASS, invalid/missing/oversized/outside-TEMP 4 rejected.
+Both cold and warm RTX 4060 D3D12 compute runs matched 256-word
+scalar oracle and released original owned scratch. Full Rust suite
+219 PASS, 0 FAIL, 5 ignored; build/fmt/Clippy PASS, required CI
+source-policy 11 mutation negatives PASS after R272 inclusion. R272's missing
+HLSL include-dependency key was reproduced (false HIT on changed include),
+then fail-closed preprocessor input was enforced with 2 negative mutations;
+the merged native CI rejects removal of that witness. This does NOT persist a GPU
+PSO or support title shaders. GAME read-only probe: KERNEL32 host
+export present, guest ABI/bound/executed 0; run-verified exit2;
+GAME SHA-256 unchanged. Title boot/release BLOCKED; gameplay/FPS/title
+long soak NOT TESTED. [R271 raw receipt and rollback](R271-DXIL-PRECOMPILE-CACHE.md).
+Calendar ETA stays UNKNOWN until actual title admission and measured
+frame stream exist.
 
 R270 (2026-12-02) owner RTX 4060 synthetic GPU evidence readback.
 After R269's parser fix, R240 native D3D12 -ProbeHardware exit0:

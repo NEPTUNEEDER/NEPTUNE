@@ -106,6 +106,8 @@ function Assert-NativeCi([string]$Workflow) {
         '(?m)^          \$dynamicResults = @\(& cargo\.exe test --locked --offline --test dxgi_admission -- --nocapture --test-threads=1\)$',
         '(?m)^      - name: R240 native D3D12 copy fence selftest$',
         '(?m)^          \$d3d12Results = @\(& pwsh -NoProfile -NonInteractive -File \./tests/r240-d3d12-lifetime\.ps1 -RepoRoot \$env:GITHUB_WORKSPACE\)$',
+        '(?m)^      - name: R271 DXIL source-keyed precompile cache differential$',
+        '(?m)^          \$cacheResults = @\(& pwsh -NoProfile -NonInteractive -File \./tests/r271-precompile-cache\.ps1 -RepoRoot \$env:GITHUB_WORKSPACE\)$',
         '(?m)^      - name: R259 native DXIL compute selftest$',
         '(?m)^          \$computeResults = @\(& pwsh -NoProfile -NonInteractive -File \./tests/r259-dxil-compute\.ps1 -RepoRoot \$env:GITHUB_WORKSPACE\)$'
     )
@@ -132,6 +134,7 @@ function Assert-NativeCi([string]$Workflow) {
         @{ Name = 'R236 native DXGI budget ABI selftest'; Run = '          $observedDxgi = @(& pwsh -NoProfile -NonInteractive -File ./tests/r236-dxgi-budget.ps1 -RepoRoot $env:GITHUB_WORKSPACE)' }
         @{ Name = 'R237 changing DXGI budget admission differential'; Run = '          $dynamicResults = @(& cargo.exe test --locked --offline --test dxgi_admission -- --nocapture --test-threads=1)' }
         @{ Name = 'R240 native D3D12 copy fence selftest'; Run = '          $d3d12Results = @(& pwsh -NoProfile -NonInteractive -File ./tests/r240-d3d12-lifetime.ps1 -RepoRoot $env:GITHUB_WORKSPACE)' }
+        @{ Name = 'R271 DXIL source-keyed precompile cache differential'; Run = '          $cacheResults = @(& pwsh -NoProfile -NonInteractive -File ./tests/r271-precompile-cache.ps1 -RepoRoot $env:GITHUB_WORKSPACE)' }
         @{ Name = 'R259 native DXIL compute selftest'; Run = '          $computeResults = @(& pwsh -NoProfile -NonInteractive -File ./tests/r259-dxil-compute.ps1 -RepoRoot $env:GITHUB_WORKSPACE)' }
         @{ Name = 'R250 native Win64 virtual unwind and SDK layout oracle'; Run = '          $layout = @(& pwsh -NoProfile -NonInteractive -File ./tests/r250-win64-context-layout.ps1 -RepoRoot $env:GITHUB_WORKSPACE)' }
         @{ Name = 'R250 native Win64 virtual unwind and SDK layout oracle'; Run = '          $native = @(& cargo.exe test --locked --offline --test import_bridge r250_cli_reconstructs_native_prolog_body_and_epilog -- --nocapture --test-threads=1)' }
@@ -202,6 +205,36 @@ function Assert-NativeCi([string]$Workflow) {
         if ($earlyTransfers.Count -ne 0) {
             throw ('R246_NATIVE_SCRIPT_EARLY_TRANSFER ' + $gate.Name +
                    ' line=' + $earlyTransfers[0].Extent.StartLineNumber)
+        }
+        # R271: a top-level native exit + four exact test witnesses must
+        # fail closed before reporting a shader precompile success.
+        if ($gate.Name -ceq 'R271 DXIL source-keyed precompile cache differential') {
+            $guards = @($scriptAst.EndBlock.Statements | Where-Object {
+                ($_ -is [System.Management.Automation.Language.IfStatementAst]) -and
+                $_.Extent.Text.Contains('R271_PRECOMPILE_NATIVE_CI_FAILED')
+            })
+            if ($guards.Count -ne 1 -or $guards[0].Clauses.Count -ne 1 -or
+                $null -ne $guards[0].ElseClause -or
+                $guards[0].Clauses[0].Item2.Statements.Count -ne 1 -or
+                $guards[0].Clauses[0].Item2.Statements[0] -isnot [System.Management.Automation.Language.ThrowStatementAst] -or
+                -not $guards[0].Clauses[0].Item2.Statements[0].Extent.Text.Contains('R271_PRECOMPILE_NATIVE_CI_FAILED')) {
+                throw 'R271_NATIVE_CI_NOT_FAIL_CLOSED'
+            }
+            $condition = $guards[0].Clauses[0].Item1.Extent.Text
+            foreach ($token in @('$LASTEXITCODE', '$cacheResults', '-cnotcontains',
+                'R271_DXIL_PRECOMPILE_HIT_MISS_PASS cases=2',
+                'R271_DXIL_PRECOMPILE_NO_REWRITE_PASS',
+                'R271_DXIL_PRECOMPILE_INVALIDATION_PASS cases=3',
+                'R271_DXIL_PRECOMPILE_NEGATIVES_PASS cases=4',
+                'R272_SOURCE_PREPROCESSOR_NEGATIVES_PASS cases=2',
+                'R271_OWNED_TEST_SCRATCH_CLEANED')) {
+                if (-not $condition.Contains($token)) {
+                    throw ('R271_NATIVE_CI_GUARD_MISSING ' + $token)
+                }
+            }
+            if ($step.Value -cnotmatch "(?m)^          Write-Output 'R271_PRECOMPILE_NATIVE_CI_PASS'$") {
+                throw 'R271_NATIVE_CI_SUCCESS_WITNESS_MISSING'
+            }
         }
         # R244: a matching YAML source line is not an executable command.
         # The invocation must be one direct statement of this step's script.
@@ -431,16 +464,16 @@ function Assert-NativeCi([string]$Workflow) {
                 throw 'R268_NATIVE_CI_NOT_FAIL_CLOSED'
             }
             $condition = $guards[0].Clauses[0].Item1.Extent.Text
+            # Exact harness lines, not wildcard substrings: cases=100 must
+            # never satisfy a cases=10 witness on a green cargo invocation.
             foreach ($requiredMarker in @(
-                '$LASTEXITCODE',
-                '$sixArgs',
-                '-notlike',
-                'R268_SIX_ARG_IAT_NATIVE_PASS cases=10',
-                'R268_SIX_ARG_MUTANTS_REJECTED cases=12',
-                'R268_SIX_ARG_LIFETIME_PASS iterations=32'
+                '$LASTEXITCODE -ne 0',
+                '($sixArgs -cnotcontains ''test r268_six_win64_arguments_survive_indirect_iat_call ... R268_SIX_ARG_IAT_NATIVE_PASS cases=10'')',
+                '($sixArgs -cnotcontains ''test r268_nonallowlisted_machine_and_import_mutations_are_rejected ... R268_SIX_ARG_MUTANTS_REJECTED cases=12'')',
+                '($sixArgs -cnotcontains ''test r268_repeat_native_wx_iat_and_unwind_lifetimes ... R268_SIX_ARG_LIFETIME_PASS iterations=32'')'
             )) {
                 if (-not $condition.Contains($requiredMarker)) {
-                    throw ('R268_NATIVE_CI_REQUIRED_MARKER_MISSING ' + $requiredMarker)
+                    throw ('R269_NATIVE_CI_EXACT_WITNESS_MISSING ' + $requiredMarker)
                 }
             }
             if ($step.Value -cnotmatch "(?m)^          Write-Output 'R268_SIX_ARG_CI_PASS cases=3'$") {
@@ -842,6 +875,16 @@ if ($SelfTest) {
         '              ''R244_FAIL_CLOSED_DIFFERENTIAL_PASS negatives=4 positive=1'','
         '              ''R240_NATIVE_D3D12_CI_SELFTEST_PASS'''
         '          )'
+        '      - name: R271 DXIL source-keyed precompile cache differential'
+        '        shell: pwsh'
+        '        run: |'
+        '          $ErrorActionPreference = ''Stop'''
+        '          $cacheResults = @(& pwsh -NoProfile -NonInteractive -File ./tests/r271-precompile-cache.ps1 -RepoRoot $env:GITHUB_WORKSPACE)'
+        '          if ($LASTEXITCODE -ne 0 -or $cacheResults -cnotcontains ''R271_DXIL_PRECOMPILE_HIT_MISS_PASS cases=2'' -or $cacheResults -cnotcontains ''R271_DXIL_PRECOMPILE_NO_REWRITE_PASS'' -or $cacheResults -cnotcontains ''R271_DXIL_PRECOMPILE_INVALIDATION_PASS cases=3'' -or $cacheResults -cnotcontains ''R271_DXIL_PRECOMPILE_NEGATIVES_PASS cases=4'' -or $cacheResults -cnotcontains ''R272_SOURCE_PREPROCESSOR_NEGATIVES_PASS cases=2'' -or $cacheResults -cnotcontains ''R271_OWNED_TEST_SCRATCH_CLEANED'') {'
+        '            throw ''R271_PRECOMPILE_NATIVE_CI_FAILED'''
+        '          }'
+        '          $cacheResults | ForEach-Object { Write-Output $_ }'
+        '          Write-Output ''R271_PRECOMPILE_NATIVE_CI_PASS'''
         '      - name: R259 native DXIL compute selftest'
         '        shell: pwsh'
         '        run: |'
@@ -967,7 +1010,7 @@ if ($SelfTest) {
         '        run: |'
         '          $ErrorActionPreference = ''Stop'''
         '          $sixArgs = @(& cargo.exe test --locked --offline --test six_arg_import -- --nocapture --test-threads=1)'
-        '          if ($LASTEXITCODE -ne 0 -or (($sixArgs -join [Environment]::NewLine) -notlike ''*R268_SIX_ARG_IAT_NATIVE_PASS cases=10*'') -or (($sixArgs -join [Environment]::NewLine) -notlike ''*R268_SIX_ARG_MUTANTS_REJECTED cases=12*'') -or (($sixArgs -join [Environment]::NewLine) -notlike ''*R268_SIX_ARG_LIFETIME_PASS iterations=32*'')) {'
+        '          if ($LASTEXITCODE -ne 0 -or ($sixArgs -cnotcontains ''test r268_six_win64_arguments_survive_indirect_iat_call ... R268_SIX_ARG_IAT_NATIVE_PASS cases=10'') -or ($sixArgs -cnotcontains ''test r268_nonallowlisted_machine_and_import_mutations_are_rejected ... R268_SIX_ARG_MUTANTS_REJECTED cases=12'') -or ($sixArgs -cnotcontains ''test r268_repeat_native_wx_iat_and_unwind_lifetimes ... R268_SIX_ARG_LIFETIME_PASS iterations=32'')) {'
         '            throw ''R268_SIX_ARG_NATIVE_CI_FAILED'''
         '          }'
         '          $sixArgs | ForEach-Object { Write-Output $_ }'
@@ -1166,6 +1209,33 @@ if ($SelfTest) {
     try { Assert-NativeCi $disabled } catch { $caught = $true }
     if (-not $caught) { throw 'R259_SKIPPED_NATIVE_GATE_ACCEPTED' }
     Write-Output 'R259_NATIVE_CI_CONTRACT_NEGATIVES_PASS cases=3'
+    # R271: each missing native witness, command, throw or disabled
+    # workflow step must reject publication, not merely suppress a PASS.
+    $r271Step = '      - name: R271 DXIL source-keyed precompile cache differential'
+    $r271Missing = @(
+        $r271Step
+        '          $cacheResults = @(& pwsh -NoProfile -NonInteractive -File ./tests/r271-precompile-cache.ps1 -RepoRoot $env:GITHUB_WORKSPACE)'
+        'R271_DXIL_PRECOMPILE_HIT_MISS_PASS cases=2'
+        'R271_DXIL_PRECOMPILE_NO_REWRITE_PASS'
+        'R271_DXIL_PRECOMPILE_INVALIDATION_PASS cases=3'
+        'R271_DXIL_PRECOMPILE_NEGATIVES_PASS cases=4'
+        'R272_SOURCE_PREPROCESSOR_NEGATIVES_PASS cases=2'
+        'R271_OWNED_TEST_SCRATCH_CLEANED'
+        '            throw ''R271_PRECOMPILE_NATIVE_CI_FAILED'''
+        '          Write-Output ''R271_PRECOMPILE_NATIVE_CI_PASS'''
+    )
+    foreach ($missing in $r271Missing) {
+        if (-not $nativeFixture.Contains($missing)) { throw 'R271_SELFTEST_FIXTURE_DRIFT' }
+        $mutant = $nativeFixture.Replace($missing, '')
+        $caught = $false
+        try { Assert-NativeCi $mutant } catch { $caught = $true }
+        if (-not $caught) { throw ('R271_NATIVE_CI_FAIL_OPEN ' + $missing) }
+    }
+    $disabled271 = $nativeFixture.Replace($r271Step, ($r271Step + [Environment]::NewLine + '        if: false'))
+    $caught = $false
+    try { Assert-NativeCi $disabled271 } catch { $caught = $true }
+    if (-not $caught) { throw 'R271_NATIVE_CI_DISABLED_ACCEPTED' }
+    Write-Output 'R271_NATIVE_CI_NEGATIVES_PASS cases=11'
     # R250 RED: removing, relocating or disabling the SDK/Rust oracle
     # must make publication policy reject the workflow.
     $r250Step = '      - name: R250 native Win64 virtual unwind and SDK layout oracle'
@@ -1536,6 +1606,22 @@ if ($SelfTest) {
     try { Assert-NativeCi $disabledR268 } catch { $caught = $true }
     if (-not $caught) { throw 'R268_NATIVE_CI_DISABLED_ACCEPTED' }
     Write-Output 'R268_NATIVE_CI_NEGATIVES_PASS cases=8'
+    # R269: a green test must not pass from a broader wildcard or
+    # from a different count sharing the original numeric prefix.
+    $exactR268Witness = '($sixArgs -cnotcontains ''test r268_six_win64_arguments_survive_indirect_iat_call ... R268_SIX_ARG_IAT_NATIVE_PASS cases=10'')'
+    if (-not $nativeFixture.Contains($exactR268Witness)) { throw 'R269_EXACT_FIXTURE_DRIFT' }
+    foreach ($weakened in @(
+        '($sixArgs -cnotcontains ''test r268_six_win64_arguments_survive_indirect_iat_call ... R268_SIX_ARG_IAT_NATIVE_PASS cases=100'')',
+        '(($sixArgs -join [Environment]::NewLine) -notlike ''*R268_SIX_ARG_IAT_NATIVE_PASS cases=10*'')'
+    )) {
+        $mutant = $nativeFixture.Replace($exactR268Witness, $weakened)
+        $caught = $false
+        try { Assert-NativeCi $mutant } catch {
+            $caught = $_.Exception.Message -like 'R269_NATIVE_CI_EXACT_WITNESS_MISSING *'
+        }
+        if (-not $caught) { throw 'R269_EXACT_WITNESS_FAIL_OPEN' }
+    }
+    Write-Output 'R269_EXACT_WITNESS_NEGATIVES_PASS cases=2'
     # R269: exact command, three outcome markers, exit guard and disabled
     # step are all tested as independent contract-breaking mutations.
     $r269Step = '      - name: R269 fixed PE owned Win64 thread IAT differential'

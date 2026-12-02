@@ -417,6 +417,18 @@ jobs:
           }
           $d3d12Results | ForEach-Object { Write-Output $_ }
           Write-Output 'R240_NATIVE_D3D12_CI_PASS'
+      # R271: source-keyed DXIL precompile cache with independent mutation tests.
+      # No downloaded SDK binaries, proprietary title shader or PSO reuse claim.
+      - name: R271 DXIL source-keyed precompile cache differential
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $cacheResults = @(& pwsh -NoProfile -NonInteractive -File ./tests/r271-precompile-cache.ps1 -RepoRoot $env:GITHUB_WORKSPACE)
+          if ($LASTEXITCODE -ne 0 -or $cacheResults -cnotcontains 'R271_DXIL_PRECOMPILE_HIT_MISS_PASS cases=2' -or $cacheResults -cnotcontains 'R271_DXIL_PRECOMPILE_NO_REWRITE_PASS' -or $cacheResults -cnotcontains 'R271_DXIL_PRECOMPILE_INVALIDATION_PASS cases=3' -or $cacheResults -cnotcontains 'R271_DXIL_PRECOMPILE_NEGATIVES_PASS cases=4' -or $cacheResults -cnotcontains 'R272_SOURCE_PREPROCESSOR_NEGATIVES_PASS cases=2' -or $cacheResults -cnotcontains 'R271_OWNED_TEST_SCRATCH_CLEANED') {
+            throw 'R271_PRECOMPILE_NATIVE_CI_FAILED'
+          }
+          $cacheResults | ForEach-Object { Write-Output $_ }
+          Write-Output 'R271_PRECOMPILE_NATIVE_CI_PASS'
       # Public-SDK/DXC compilation and scalar negatives on the hosted runner.
       # Physical GPU dispatch and readback are separately verified by the owner.
       - name: R259 native DXIL compute selftest
@@ -431,6 +443,7 @@ jobs:
               'R259_MUTANT_FIRST_DIFFERENCE_PASS index=127',
               'R259_BOUNDS_PASS bytes=1024 wait_ms=10000 dxil_max=1048576',
               'R259_NATIVE_SELFTEST_PASS',
+              'R271_R259_DXIL_CACHE_CONSUMED_PASS',
               'R259_BAD_ARGUMENT_REJECTED exit=2',
               'R259_MISSING_DXIL_REJECTED exit=20',
               'R259_OWNED_SCRATCH_CLEANED'
@@ -531,7 +544,7 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $sixArgs = @(& cargo.exe test --locked --offline --test six_arg_import -- --nocapture --test-threads=1)
-          if ($LASTEXITCODE -ne 0 -or (($sixArgs -join [Environment]::NewLine) -notlike '*R268_SIX_ARG_IAT_NATIVE_PASS cases=10*') -or (($sixArgs -join [Environment]::NewLine) -notlike '*R268_SIX_ARG_MUTANTS_REJECTED cases=12*') -or (($sixArgs -join [Environment]::NewLine) -notlike '*R268_SIX_ARG_LIFETIME_PASS iterations=32*')) {
+          if ($LASTEXITCODE -ne 0 -or ($sixArgs -cnotcontains 'test r268_six_win64_arguments_survive_indirect_iat_call ... R268_SIX_ARG_IAT_NATIVE_PASS cases=10') -or ($sixArgs -cnotcontains 'test r268_nonallowlisted_machine_and_import_mutations_are_rejected ... R268_SIX_ARG_MUTANTS_REJECTED cases=12') -or ($sixArgs -cnotcontains 'test r268_repeat_native_wx_iat_and_unwind_lifetimes ... R268_SIX_ARG_LIFETIME_PASS iterations=32')) {
             throw 'R268_SIX_ARG_NATIVE_CI_FAILED'
           }
           $sixArgs | ForEach-Object { Write-Output $_ }

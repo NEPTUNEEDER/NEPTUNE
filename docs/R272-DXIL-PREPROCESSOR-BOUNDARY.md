@@ -6,7 +6,7 @@ Status: EXPERIMENTAL. Owner Windows x86-64. No title shader translation or game 
 
 Base: `7ffda4e82e3a896d3b667501ab1105b94c92ebe446961877fa846198525e6ba9` (R271 original bounded HLSL -> DXIL precompile).
 
-Only `scripts/precompile-dxil.ps1` and its existing `tests/r271-precompile-cache.ps1` differ from this base. The change is independent of R271's concurrent CI and source-policy integration work.
+The first R272 code commit changed only `scripts/precompile-dxil.ps1` and its existing `tests/r271-precompile-cache.ps1`. Follow-up integration merges the R271 CI source-policy and documentation on the R272 branch while preserving both teams' cache tests and the R269 exact-witness CI step. The combined R271/R272 CI additionally enforces `R272_SOURCE_PREPROCESSOR_NEGATIVES_PASS cases=2` via 11 fail-closed source-policy mutants.
 
 ## Reproduced defect before fix
 
