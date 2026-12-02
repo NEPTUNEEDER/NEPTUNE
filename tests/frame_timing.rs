@@ -1,5 +1,5 @@
 //! R292 deterministic frame timing oracle. No GUI, GPU calls or title data.
-use neptune_pe::frame_timing::{FrameRing, SampleError, FRAME_CAPACITY};
+use neptune_pe::frame_timing::{FRAME_CAPACITY, FrameRing, SampleError};
 
 fn percentile_oracle(values: &[u32], percent: usize) -> u32 {
     let mut sorted = values.to_vec();
@@ -12,7 +12,12 @@ fn slow_fps_oracle(values: &[u32], worst_per_mille: usize) -> u64 {
     let mut sorted = values.to_vec();
     sorted.sort_unstable();
     let worst = (sorted.len() * worst_per_mille).div_ceil(1000);
-    let duration: u64 = sorted.iter().rev().take(worst).map(|&us| u64::from(us)).sum();
+    let duration: u64 = sorted
+        .iter()
+        .rev()
+        .take(worst)
+        .map(|&us| u64::from(us))
+        .sum();
     (1_000_000_000u64 * worst as u64) / duration
 }
 
