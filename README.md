@@ -60,6 +60,24 @@ R50/GAME remain unchanged. Native title boot and release BLOCKED,
 gameplay/FPS/long soak NOT TESTED, completion UNKNOWN.
 [R258 crash metadata evidence](docs/R258-WER-FASTFAIL-TRIAGE.md).
 
+**R260 native x64 crash dump forensics (2026-12-02):** original
+no-dependency 2 MiB-capped MINIDUMP parser and read-only
+neptune-pe dump-fault CLI verified ten existing owner-local
+victory_loader crash dumps with all source SHA-256 hashes unchanged.
+Three fault/build signatures: seven dumps at 0x27A95/RSDS age4,
+two at 0x27BC5/RSDS age3, one at 0x4CF65/RSDS age1. All ten record
+0xC0000409 and parameter7. The two -9ff34b44 groups share a Rust
+executable basename but differ in PE timestamp and PDB age; they
+must not be attributed to the same executable build based on filename.
+Eight malformed synthetic records plus a separate CLI bad-magic
+negative are rejected; native Windows CI uses a required
+PowerShell AST/source-bound gate with seven bypass controls.
+No debugger stack, original binary/PDB, private dump content or
+outside source copied. Crash root cause UNKNOWN; current-main
+Xbox boot and release BLOCKED; title gameplay/FPS/long soak NOT
+TESTED; calendar completion UNKNOWN.
+[R260 minidump evidence](docs/R260-X64-MINIDUMP-EXCEPTION.md).
+
 ## machine path
 
 The native CPU and shader translation paths converge at the host graphics API.
