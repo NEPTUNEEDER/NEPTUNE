@@ -16,10 +16,12 @@ ecc9c829085d2ef19cf82e1ff13064d435407b5b7e33285f8c7a7f9637415670.
 The GitHub squash merge created afbc0dbe on default main.
 An exact-main owner Windows checkout passed full Rustfmt,
 strict Clippy, locked offline Rust regression/build and both
-source-policy modes. The GitHub workflow-run query with event=push
-on afbc0dbe returned zero runs. This is an observation;
-the reason why the automatic push event did not yield a run is UNKNOWN.
-Do not treat old PR checks as hosted evidence for afbc0dbe.
+source-policy modes. An earlier GitHub event=push query returned zero runs.
+A later direct query confirmed exact-main push run 46923351380 on
+afbc0dbe6fedc3e291590f5d7bdbb6a6f2160655de5f1f332011f677939d215c:
+publication-policy and windows-native both completed SUCCESS.
+The earlier empty-query observation is superseded; its timing cause
+remains UNKNOWN. Manual workflow_dispatch execution remains NOT TESTED.
 
 ## Small change
 

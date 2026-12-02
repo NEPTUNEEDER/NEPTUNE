@@ -12,16 +12,27 @@ GPU translation or gameplay.
 
 **development workspace, not a playable release.**
 
+**R271 synthetic shader precompilation (2026-12-02, EXPERIMENTAL):**
+the original R259 Windows SDK DXC cs_6_0 fixture now compiles DXIL
+once into a bounded source/compiler-hash keyed TEMP cache. Repeated
+runs reuse validated DXIL rather than compiling HLSL each time.
+Owner tests: HIT/MISS 2/2, invalidations 3/3, malformed/path negatives
+4/4, native GPU 256/256 readback words on RTX 4060 for both cold and
+warm runs. Full Rust 219 PASS, 0 FAIL, 5 ignored. CI source-policy
+rejects 10 native gate mutations. No NVIDIA binaries or GAME bytes
+included; no title shader ISA lifting or PSO caching yet. **Title boot
+BLOCKED, gameplay/FPS/title soak NOT TESTED, ETA UNKNOWN.**
+[Commands, hashes and scope](docs/R271-DXIL-PRECOMPILE-CACHE.md).
+
 **R271 exact-main CI replay (2026-12-02, INVESTIGATION):**
-The R269 merge commit had no observed GitHub push workflow run,
-despite passing exact PR-head CI and owner-local full regression.
 The existing workflow now permits owner-initiated `workflow_dispatch`
-on a named ref with both unchanged publication and native Windows jobs.
+on a named ref with publication and native Windows jobs intact.
 Source policy requires this trigger and rejects an omitted-trigger
-mutant. Owner Windows RED RepoRoot exit 1, GREEN SelfTest/RepoRoot,
-Rustfmt, strict Clippy, full Rust tests and build exit 0. Manual
-GitHub dispatch remains **NOT TESTED** until this trigger is merged
-to default `main`. Game boot remains **BLOCKED**.
+mutant. Earlier documentation reported no automatic push run on
+`afbc0dbe`; a later direct GitHub query found completed successful
+push run 46923351380 with both required jobs successful on that SHA.
+The separate manual-dispatch path remains **NOT TESTED**.
+Game boot remains **BLOCKED**.
 [R271 exact-main replay boundary](docs/R271-EXACT-MAIN-CI-REPLAY.md).
 
 **R269 exact native CI witness (2026-12-02, INVESTIGATION):**
