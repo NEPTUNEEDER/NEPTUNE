@@ -47,6 +47,8 @@ function Assert-NativeCi([string]$Workflow) {
     }
     # Static fail-closed contract. Execution is checked by a separate required CI job.
     $required = @(
+        '(?m)^      - name: R255 source-bound import contract audit differential$'
+        '(?m)^          \$audit = @\(& cargo\.exe test --locked --offline --test import_contracts -- --nocapture --test-threads=1\)$'
         '(?m)^      - name: R253 first-hop redacted import coverage differential$'
         '(?m)^          \$firstHop = @\(& cargo\.exe test --locked --offline --test import_symbols r253_first_hop_coverage_is_redacted_and_never_admits_guest_execution -- --exact --nocapture --test-threads=1\)$'
         '(?m)^      - name: R250 native Win64 virtual unwind and SDK layout oracle$',
@@ -106,6 +108,7 @@ function Assert-NativeCi([string]$Workflow) {
         @{ Name = 'R250 native Win64 virtual unwind and SDK layout oracle'; Run = '          $layout = @(& pwsh -NoProfile -NonInteractive -File ./tests/r250-win64-context-layout.ps1 -RepoRoot $env:GITHUB_WORKSPACE)' }
         @{ Name = 'R250 native Win64 virtual unwind and SDK layout oracle'; Run = '          $native = @(& cargo.exe test --locked --offline --test import_bridge r250_cli_reconstructs_native_prolog_body_and_epilog -- --nocapture --test-threads=1)' }
         @{ Name = 'R253 first-hop redacted import coverage differential'; Run = '          $firstHop = @(& cargo.exe test --locked --offline --test import_symbols r253_first_hop_coverage_is_redacted_and_never_admits_guest_execution -- --exact --nocapture --test-threads=1)' }
+        @{ Name = 'R255 source-bound import contract audit differential'; Run = '          $audit = @(& cargo.exe test --locked --offline --test import_contracts -- --nocapture --test-threads=1)' }
     )) {
         $stepPattern = '(?ms)^      - name: ' + [regex]::Escape($gate.Name) + '\n.*?(?=^      - name:|\z)'
         $step = [regex]::Match($nativeJob.Value, $stepPattern)
@@ -185,6 +188,58 @@ function Assert-NativeCi([string]$Workflow) {
             }
             if ($step.Value -cnotmatch "(?m)^          Write-Output 'R253_FIRST_HOP_NATIVE_CI_PASS'$") {
                 throw 'R253_NATIVE_SUCCESS_MARKER_MISSING'
+            }
+        }
+        # R255: audit witnesses must come from one directly executed test,
+        # with nonzero native exit or absent result causing a top-level throw.
+        if ($gate.Name -ceq 'R255 source-bound import contract audit differential') {
+            $r255Markers = @(
+                'R253_CONTRACT_FIRST_GAP_CLI_PASS'
+                'R253_LATE_INVALID_ORDINAL_NO_PARTIAL_RECEIPT_PASS'
+                'R253_DLL_CASE_AND_SYMBOL_CASE_DIFFERENTIAL_PASS'
+                'R253_MALFORMED_IAT_NO_PARTIAL_RECEIPT_PASS'
+                'R253_SHARED_PARSER_DIFFERENTIAL_PASS positives=2 negatives=2'
+            )
+            $assignments = @($scriptAst.EndBlock.Statements | Where-Object {
+                ($_ -is [System.Management.Automation.Language.AssignmentStatementAst]) -and
+                ($_.Left.Extent.Text -ceq '$r255ExpectedMarkers')
+            })
+            if ($assignments.Count -ne 1) { throw 'R255_MARKER_SET_NOT_TOPLEVEL' }
+            foreach ($marker in $r255Markers) {
+                if (-not $assignments[0].Extent.Text.Contains("'" + $marker + "'")) {
+                    throw ('R255_REQUIRED_MARKER_MISSING ' + $marker)
+                }
+            }
+            $nativeExit = @($scriptAst.EndBlock.Statements | Where-Object {
+                ($_ -is [System.Management.Automation.Language.IfStatementAst]) -and
+                ($_.Extent.Text.Contains('R255_IMPORT_CONTRACT_NATIVE_TEST_FAILED'))
+            })
+            if ($nativeExit.Count -ne 1 -or
+                $nativeExit[0].Clauses.Count -ne 1 -or
+                $null -ne $nativeExit[0].ElseClause -or
+                $nativeExit[0].Clauses[0].Item1.Extent.Text -cnotmatch '\$LASTEXITCODE\s+-ne\s+0' -or
+                $nativeExit[0].Clauses[0].Item2.Statements.Count -ne 1 -or
+                $nativeExit[0].Clauses[0].Item2.Statements[0] -isnot [System.Management.Automation.Language.ThrowStatementAst]) {
+                throw 'R255_NATIVE_EXIT_NOT_FAIL_CLOSED'
+            }
+            $loops = @($scriptAst.EndBlock.Statements | Where-Object {
+                ($_ -is [System.Management.Automation.Language.ForEachStatementAst]) -and
+                ($_.Extent.Text.Contains('foreach ($marker in $r255ExpectedMarkers)'))
+            })
+            if ($loops.Count -ne 1 -or $loops[0].Body.Statements.Count -ne 1 -or
+                $loops[0].Body.Statements[0] -isnot [System.Management.Automation.Language.IfStatementAst]) {
+                throw 'R255_MARKER_LOOP_NOT_TOPLEVEL'
+            }
+            $markerIf = $loops[0].Body.Statements[0]
+            if ($markerIf.Clauses.Count -ne 1 -or
+                $null -ne $markerIf.ElseClause -or
+                -not ($markerIf.Clauses[0].Item1.Extent.Text.Contains('$audit') -and
+                      $markerIf.Clauses[0].Item1.Extent.Text.Contains('-notlike') -and
+                      $markerIf.Clauses[0].Item1.Extent.Text.Contains('$marker')) -or
+                $markerIf.Clauses[0].Item2.Statements.Count -ne 1 -or
+                $markerIf.Clauses[0].Item2.Statements[0] -isnot [System.Management.Automation.Language.ThrowStatementAst] -or
+                -not $markerIf.Clauses[0].Item2.Statements[0].Extent.Text.Contains('R255_IMPORT_CONTRACT_WITNESS_MISSING')) {
+                throw 'R255_MARKER_MISSING_NOT_FAIL_CLOSED'
             }
         }
         # R252: the R250 marker check must run at the top level of the
@@ -375,6 +430,25 @@ if ($SelfTest) {
         '            throw ''R253_NATIVE_FIRST_HOP_ORACLE_FAILED'''
         '          }'
         '          Write-Output ''R253_FIRST_HOP_NATIVE_CI_PASS'''
+        '      - name: R255 source-bound import contract audit differential'
+        '        shell: pwsh'
+        '        run: |'
+        '          $ErrorActionPreference = ''Stop'''
+        '          $audit = @(& cargo.exe test --locked --offline --test import_contracts -- --nocapture --test-threads=1)'
+        '          if ($LASTEXITCODE -ne 0) { throw ''R255_IMPORT_CONTRACT_NATIVE_TEST_FAILED'' }'
+        '          $r255ExpectedMarkers = @('
+        '              ''R253_CONTRACT_FIRST_GAP_CLI_PASS'','
+        '              ''R253_LATE_INVALID_ORDINAL_NO_PARTIAL_RECEIPT_PASS'','
+        '              ''R253_DLL_CASE_AND_SYMBOL_CASE_DIFFERENTIAL_PASS'','
+        '              ''R253_MALFORMED_IAT_NO_PARTIAL_RECEIPT_PASS'','
+        '              ''R253_SHARED_PARSER_DIFFERENTIAL_PASS positives=2 negatives=2'''
+        '          )'
+        '          foreach ($marker in $r255ExpectedMarkers) {'
+        '            if (($audit -join "`n") -notlike (''*'' + $marker + ''*'')) {'
+        '              throw (''R255_IMPORT_CONTRACT_WITNESS_MISSING '' + $marker)'
+        '            }'
+        '          }'
+        '          Write-Output ''R255_IMPORT_CONTRACT_CI_PASS cases=5'''
     ) -join [Environment]::NewLine
     Assert-NativeCi $nativeFixture
     # R252 test-first: losing a mandatory R250 marker or its assertion must fail.
@@ -559,6 +633,25 @@ if ($SelfTest) {
     try { Assert-NativeCi $skipped } catch { $caught = $true }
     if (-not $caught) { throw 'R253_SKIPPED_CI_STEP_ACCEPTED' }
     Write-Output 'R253_NATIVE_CI_CONTRACT_NEGATIVES_PASS cases=4'
+    # R255 test-first fail-open: the real contract test command and five
+    # negative/positive witnesses must be required in native Windows CI.
+    $r255Step = '      - name: R255 source-bound import contract audit differential'
+    $r255Cmd = '          $audit = @(& cargo.exe test --locked --offline --test import_contracts -- --nocapture --test-threads=1)'
+    $r255Marker = '              ''R253_CONTRACT_FIRST_GAP_CLI_PASS'','
+    $r255Throw = '              throw (''R255_IMPORT_CONTRACT_WITNESS_MISSING '' + $marker)'
+    foreach ($removed in @($r255Step, $r255Cmd, $r255Marker, $r255Throw)) {
+        if (-not $nativeFixture.Contains($removed)) { throw 'R255_MUTANT_NOT_APPLIED' }
+        $mutant = $nativeFixture.Replace($removed, '')
+        $caught = $false
+        try { Assert-NativeCi $mutant } catch { $caught = $true }
+        if (-not $caught) { throw ('R255_CONTRACT_CI_FAIL_OPEN ' + $removed) }
+    }
+    $r255Skipped = $nativeFixture.Replace(
+        $r255Step, ($r255Step + [Environment]::NewLine + '        if: false'))
+    $caught = $false
+    try { Assert-NativeCi $r255Skipped } catch { $caught = $true }
+    if (-not $caught) { throw 'R255_DISABLED_CONTRACT_STEP_ACCEPTED' }
+    Write-Output 'R255_CONTRACT_CI_NEGATIVES_PASS cases=5'
     # R242 test-first: static native CI gates must reject PowerShell early success
     # even when the required command remains as source text in its named step.
     $r242Transfers = @(
