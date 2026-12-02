@@ -113,3 +113,64 @@ fn r292_extreme_duration_does_not_overflow_or_allocate() {
     // The production sample path stores only a fixed array plus indices.
     assert!(std::mem::size_of::<FrameRing>() <= 17_000);
 }
+
+
+#[test]
+fn r294_latest_graph_window_keeps_chronology_after_wrap() {
+    let mut ring = FrameRing::new();
+    let mut empty = [777u32; 4];
+    assert_eq!(ring.copy_latest_into(&mut empty), 0);
+    assert_eq!(empty, [777; 4]);
+
+    for us in [12_000, 21_000, 33_000] {
+        ring.record(us).unwrap();
+    }
+    let mut early = [777u32; 5];
+    assert_eq!(ring.copy_latest_into(&mut early), 3);
+    assert_eq!(early, [12_000, 21_000, 33_000, 777, 777]);
+
+    for i in 0..FRAME_CAPACITY {
+        ring.record(1000 + i as u32).unwrap();
+    }
+    ring.record(99_999).unwrap();
+    let mut latest = [0u32; 3];
+    assert_eq!(ring.copy_latest_into(&mut latest), 3);
+    assert_eq!(latest, [5094, 5095, 99_999]);
+    assert_eq!(ring.snapshot().unwrap().max_us, 99_999);
+
+    let mut zero = [];
+    assert_eq!(ring.copy_latest_into(&mut zero), 0);
+    assert_eq!(ring.record(0), Err(SampleError::ZeroInterval));
+    assert_eq!(ring.copy_latest_into(&mut latest), 3);
+    assert_eq!(latest, [5094, 5095, 99_999]);
+
+    ring.reset();
+    let mut stale = [555u32; 3];
+    assert_eq!(ring.copy_latest_into(&mut stale), 0);
+    assert_eq!(stale, [555; 3]);
+    ring.record(17_000).unwrap();
+    assert_eq!(ring.copy_latest_into(&mut stale), 1);
+    assert_eq!(stale, [17_000, 555, 555]);
+}
+
+#[test]
+fn r294_full_graph_history_matches_independent_queue_over_8192_samples() {
+    use std::collections::VecDeque;
+    let mut ring = FrameRing::new();
+    let mut expected = VecDeque::<u32>::new();
+    for sample in 1..=8192u32 {
+        ring.record(sample).unwrap();
+        expected.push_back(sample);
+        if expected.len() > FRAME_CAPACITY {
+            expected.pop_front();
+        }
+    }
+    let mut actual = [0u32; FRAME_CAPACITY];
+    assert_eq!(ring.copy_latest_into(&mut actual), FRAME_CAPACITY);
+    assert_eq!(actual.as_slice(), expected.make_contiguous());
+
+    let mut last_two = [0u32; 2];
+    assert_eq!(ring.copy_latest_into(&mut last_two), 2);
+    assert_eq!(last_two, [8191, 8192]);
+    assert_eq!(ring.snapshot().unwrap().samples, FRAME_CAPACITY);
+}
