@@ -2,6 +2,7 @@
 //! R230 native_entry is a fixed-code Windows AMD64 probe, not a game loader.
 //! Original code; do not execute unknown PE bytes or inherited game payloads.
 
+pub mod dxgi_admission;
 pub mod image_map;
 pub mod import_scan;
 #[cfg(all(target_os = "windows", target_arch = "x86_64"))]
