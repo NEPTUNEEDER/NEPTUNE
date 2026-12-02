@@ -3,6 +3,15 @@
 Snapshot: 2026-12-03. Destination: NEPTUNEEDER/NEPTUNE. Default branch: main.
 Calendar deadline: UNKNOWN. No gameplay ETA is supported by current evidence.
 
+R289 (2026-12-03): current process HANDLE(void) prototype metadata.
+Owner read-only GAME source checkpoint 2f59d01e: 587 imports in 68
+modules, five recognized public prototypes and 582 unresolved.
+First unresolved module 1 / thunk 4; title bound 0 / executed 0,
+BOOT_GATE=BLOCKED. Exact symbol GetCurrentProcess is a process-local
+pseudo handle, not a DWORD ID. Tests covered exact synthetic type and
+case/module/ordinal negatives. No guest HANDLE mapping or title run.
+[Source and exact verification](R289-CURRENT-PROCESS-HANDLE-CONTRACT.md).
+
 R291 (2026-12-03): reconciled R289 native CLI SHA-256 admission with
 R288 owner title evidence and the separate GetCurrentProcess metadata.
 Windows exact committed merge `6d0890a` passed source policy, Rustfmt,
