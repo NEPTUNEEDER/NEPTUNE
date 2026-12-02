@@ -42,7 +42,17 @@ $dxc = Get-ChildItem -LiteralPath $dxcRoot -Recurse -Filter dxc.exe -ErrorAction
     Where-Object { $_.FullName -match '\\x64\\dxc\.exe$' } |
     Sort-Object FullName -Descending | Select-Object -First 1
 if (-not $dxc) { throw 'R271_WINDOWS_SDK_DXC_MISSING' }
-$sourceSha = (Get-FileHash -LiteralPath $shader -Algorithm SHA256).Hash
+# R272: source-only keying cannot account for HLSL preprocessor includes.
+# Reject all '#' bytes, even in comments, rather than risk stale dependency
+# reuse. This bounded contract deliberately supports no preprocessor input.
+$sourceBytes = [IO.File]::ReadAllBytes($shader)
+if ($sourceBytes.Length -lt 1 -or $sourceBytes.Length -gt $maxBytes) {
+    throw 'R272_SOURCE_SIZE_CHANGED_REJECTED'
+}
+if ([Array]::IndexOf($sourceBytes, [byte]35) -ge 0) {
+    throw 'R272_UNTRACKED_PREPROCESSOR_REJECTED'
+}
+$sourceSha = [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($sourceBytes))
 $compilerSha = (Get-FileHash -LiteralPath $dxc.FullName -Algorithm SHA256).Hash
 $keyText = 'NEPTUNE-R271-v1|cs_6_0|main|' + $sourceSha + '|' + $compilerSha
 $keyBytes = [Text.Encoding]::ASCII.GetBytes($keyText)
@@ -82,6 +92,9 @@ if (Test-DxilCache $artifact $manifest) {
         & $dxc.FullName -T cs_6_0 -E main -Fo $stage $shader 2>&1 | ForEach-Object { Write-Output ('R271_DXC ' + $_.ToString()) }
         if ($LASTEXITCODE -ne 0 -or -not (Test-Path -LiteralPath $stage -PathType Leaf)) {
             throw 'R271_DXC_COMPILE_FAILED'
+        }
+        if ((Get-FileHash -LiteralPath $shader -Algorithm SHA256).Hash -cne $sourceSha) {
+            throw 'R272_SOURCE_CHANGED_DURING_COMPILE'
         }
         $compiled = Get-Item -LiteralPath $stage
         if ($compiled.Length -lt 32 -or $compiled.Length -gt $maxBytes) { throw 'R271_DXIL_OUTPUT_SIZE_REJECTED' }
