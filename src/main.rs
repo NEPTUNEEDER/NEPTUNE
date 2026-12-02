@@ -286,16 +286,20 @@ fn run_import_verified(
                 && observed.code_after == neptune_pe::native_entry::PAGE_EXECUTE_READ
                 && observed.data_after == neptune_pe::native_entry::PAGE_READWRITE
                 && observed.bound_iat_nonzero
-                && observed.released =>
+                && observed.released
+                && observed.unwind_registered
+                && observed.unwind_removed =>
         {
             println!(
-                "R248_REVIEWED_IMPORT_NATIVE_PASS value={} code_before={} code_after={} data_after={} bound_iat={} released={}",
+                "R248_REVIEWED_IMPORT_NATIVE_PASS value={} code_before={} code_after={} data_after={} bound_iat={} released={} unwind_registered={} unwind_removed={}",
                 observed.value,
                 observed.code_before,
                 observed.code_after,
                 observed.data_after,
                 observed.bound_iat_nonzero,
-                observed.released
+                observed.released,
+                observed.unwind_registered,
+                observed.unwind_removed
             );
             ExitCode::SUCCESS
         }
