@@ -49,6 +49,8 @@ function Assert-NativeCi([string]$Workflow) {
     $required = @(
         '(?m)^      - name: R253 first-hop redacted import coverage differential$'
         '(?m)^          \$firstHop = @\(& cargo\.exe test --locked --offline --test import_symbols r253_first_hop_coverage_is_redacted_and_never_admits_guest_execution -- --exact --nocapture --test-threads=1\)$'
+        '(?m)^      - name: R255 first-uncovered import-coordinate differential$'
+        '(?m)^          \$uncovered = @\(& cargo\.exe test --locked --offline --test import_symbols r255_first_non_candidate_location_is_redacted_and_never_admits_guest_code -- --exact --nocapture --test-threads=1\)$'
         '(?m)^      - name: R250 native Win64 virtual unwind and SDK layout oracle$',
         '(?m)^          \$layout = @\(& pwsh -NoProfile -NonInteractive -File \./tests/r250-win64-context-layout\.ps1 -RepoRoot \$env:GITHUB_WORKSPACE\)$',
         '(?m)^          \$native = @\(& cargo\.exe test --locked --offline --test import_bridge r250_cli_reconstructs_native_prolog_body_and_epilog -- --nocapture --test-threads=1\)$',
@@ -106,6 +108,7 @@ function Assert-NativeCi([string]$Workflow) {
         @{ Name = 'R250 native Win64 virtual unwind and SDK layout oracle'; Run = '          $layout = @(& pwsh -NoProfile -NonInteractive -File ./tests/r250-win64-context-layout.ps1 -RepoRoot $env:GITHUB_WORKSPACE)' }
         @{ Name = 'R250 native Win64 virtual unwind and SDK layout oracle'; Run = '          $native = @(& cargo.exe test --locked --offline --test import_bridge r250_cli_reconstructs_native_prolog_body_and_epilog -- --nocapture --test-threads=1)' }
         @{ Name = 'R253 first-hop redacted import coverage differential'; Run = '          $firstHop = @(& cargo.exe test --locked --offline --test import_symbols r253_first_hop_coverage_is_redacted_and_never_admits_guest_execution -- --exact --nocapture --test-threads=1)' }
+        @{ Name = 'R255 first-uncovered import-coordinate differential'; Run = '          $uncovered = @(& cargo.exe test --locked --offline --test import_symbols r255_first_non_candidate_location_is_redacted_and_never_admits_guest_code -- --exact --nocapture --test-threads=1)' }
     )) {
         $stepPattern = '(?ms)^      - name: ' + [regex]::Escape($gate.Name) + '\n.*?(?=^      - name:|\z)'
         $step = [regex]::Match($nativeJob.Value, $stepPattern)
@@ -185,6 +188,24 @@ function Assert-NativeCi([string]$Workflow) {
             }
             if ($step.Value -cnotmatch "(?m)^          Write-Output 'R253_FIRST_HOP_NATIVE_CI_PASS'$") {
                 throw 'R253_NATIVE_SUCCESS_MARKER_MISSING'
+            }
+        }
+        if ($gate.Name -ceq 'R255 first-uncovered import-coordinate differential') {
+            $marker = 'R255_FIRST_NON_CANDIDATE_DIFFERENTIAL_PASS cases=5'
+            $conditions = @($scriptAst.EndBlock.Statements | Where-Object {
+                ($_ -is [System.Management.Automation.Language.IfStatementAst]) -and
+                ($_.Extent.Text.Contains($marker))
+            })
+            if ($conditions.Count -ne 1 -or
+                -not $conditions[0].Clauses[0].Item1.Extent.Text.Contains('$LASTEXITCODE') -or
+                -not $conditions[0].Clauses[0].Item1.Extent.Text.Contains('-notlike') -or
+                $conditions[0].Clauses[0].Item2.Statements.Count -ne 1 -or
+                $conditions[0].Clauses[0].Item2.Statements[0] -isnot [System.Management.Automation.Language.ThrowStatementAst] -or
+                -not $conditions[0].Clauses[0].Item2.Statements[0].Extent.Text.Contains('R255_NATIVE_FIRST_DIFFERENCE_FAILED')) {
+                throw 'R255_NATIVE_WITNESS_NOT_FAIL_CLOSED'
+            }
+            if ($step.Value -cnotmatch "(?m)^          Write-Output 'R255_FIRST_UNCOVERED_NATIVE_CI_PASS'$") {
+                throw 'R255_NATIVE_SUCCESS_MARKER_MISSING'
             }
         }
         # R252: the R250 marker check must run at the top level of the
@@ -375,6 +396,15 @@ if ($SelfTest) {
         '            throw ''R253_NATIVE_FIRST_HOP_ORACLE_FAILED'''
         '          }'
         '          Write-Output ''R253_FIRST_HOP_NATIVE_CI_PASS'''
+        '      - name: R255 first-uncovered import-coordinate differential'
+        '        shell: pwsh'
+        '        run: |'
+        '          $ErrorActionPreference = ''Stop'''
+        '          $uncovered = @(& cargo.exe test --locked --offline --test import_symbols r255_first_non_candidate_location_is_redacted_and_never_admits_guest_code -- --exact --nocapture --test-threads=1)'
+        '          if ($LASTEXITCODE -ne 0 -or (($uncovered -join "`n") -notlike ''*R255_FIRST_NON_CANDIDATE_DIFFERENTIAL_PASS cases=5*'')) {'
+        '            throw ''R255_NATIVE_FIRST_DIFFERENCE_FAILED'''
+        '          }'
+        '          Write-Output ''R255_FIRST_UNCOVERED_NATIVE_CI_PASS'''
     ) -join [Environment]::NewLine
     Assert-NativeCi $nativeFixture
     # R252 test-first: losing a mandatory R250 marker or its assertion must fail.
@@ -559,6 +589,25 @@ if ($SelfTest) {
     try { Assert-NativeCi $skipped } catch { $caught = $true }
     if (-not $caught) { throw 'R253_SKIPPED_CI_STEP_ACCEPTED' }
     Write-Output 'R253_NATIVE_CI_CONTRACT_NEGATIVES_PASS cases=4'
+    $r255Step = '      - name: R255 first-uncovered import-coordinate differential'
+    $r255Command = '          $uncovered = @(& cargo.exe test --locked --offline --test import_symbols r255_first_non_candidate_location_is_redacted_and_never_admits_guest_code -- --exact --nocapture --test-threads=1)'
+    $r255Throw = '            throw ''R255_NATIVE_FIRST_DIFFERENCE_FAILED'''
+    foreach ($drop in @($r255Step, $r255Command, $r255Throw)) {
+        if (-not $nativeFixture.Contains($drop)) { throw 'R255_SELFTEST_FIXTURE_DRIFT' }
+        $mutant = $nativeFixture.Replace($drop, '')
+        $caught = $false
+        try { Assert-NativeCi $mutant } catch { $caught = $true }
+        if (-not $caught) { throw ('R255_NATIVE_CI_CONTRACT_BYPASSED ' + $drop) }
+    }
+    $skip = $nativeFixture.Replace($r255Step, ($r255Step + [Environment]::NewLine + '        if: false'))
+    $caught = $false
+    try { Assert-NativeCi $skip } catch { $caught = $true }
+    if (-not $caught) { throw 'R255_DISABLED_NATIVE_CI_ACCEPTED' }
+    $noMarker = $nativeFixture.Replace("          Write-Output 'R255_FIRST_UNCOVERED_NATIVE_CI_PASS'", '')
+    $caught = $false
+    try { Assert-NativeCi $noMarker } catch { $caught = $true }
+    if (-not $caught) { throw 'R255_MISSING_NATIVE_MARKER_ACCEPTED' }
+    Write-Output 'R255_NATIVE_CI_CONTRACT_NEGATIVES_PASS cases=5'
     # R242 test-first: static native CI gates must reject PowerShell early success
     # even when the required command remains as source text in its named step.
     $r242Transfers = @(
