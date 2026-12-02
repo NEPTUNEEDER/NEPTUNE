@@ -9,6 +9,25 @@ param(
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+# Bind the exact bytes consumed by the parser to the caller's SHA-256.
+# Two disk hashes alone do not catch a temporary replacement during ReadAllBytes.
+function Assert-R299PinnedBytes([byte[]]$Bytes, [string]$Before, [string]$Expected) {
+    if ($null -eq $Bytes -or $Bytes.Length -le 0 -or $Bytes.Length -gt 1048576) {
+        throw 'R299_SNAPSHOT_LENGTH_REJECTED'
+    }
+    $hasher = [Security.Cryptography.SHA256]::Create()
+    try {
+        $digest = [BitConverter]::ToString($hasher.ComputeHash($Bytes)).Replace('-', '')
+    } finally {
+        $hasher.Dispose()
+    }
+    if ($digest -cne $Before.ToUpperInvariant() -or
+        $digest -cne $Expected.ToUpperInvariant()) {
+        throw 'R299_PARSED_BYTES_HASH_MISMATCH'
+    }
+    return $digest
+}
+
 function Assert-R298Binding([string]$Transcript) {
     $lines = @($Transcript -split "`r?`n")
     $seen = 0
@@ -123,6 +142,7 @@ if ($before -cne $ExpectedLogSha256.ToUpperInvariant()) {
     throw 'R298_LOG_HASH_MISMATCH'
 }
 $bytes = [IO.File]::ReadAllBytes($leaf.FullName)
+$readSha = Assert-R299PinnedBytes $bytes $before $ExpectedLogSha256
 $strict = New-Object System.Text.UTF8Encoding($false, $true)
 $report = Assert-R298Binding ($strict.GetString($bytes))
 $after = (Get-FileHash -LiteralPath $leaf.FullName -Algorithm SHA256).Hash
