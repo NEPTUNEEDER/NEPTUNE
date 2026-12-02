@@ -12,6 +12,23 @@ GPU translation or gameplay.
 
 **development workspace, not a playable release.**
 
+**R264 public API-set loader first gap (2026-12-02, INVESTIGATION):**
+on the owner GAME the first unsupported import remains module 1/thunk 0
+under the public process/threads API-set l1-1-0. A fixed-literal
+Win32 LoadLibraryW observation confirmed that this specific public
+API-set contract maps to host KERNEL32.DLL, and GetProcAddress reports
+the exact first export name present. No title import was bound, no
+Xbox ABI signature validated and no guest code executed. The preexisting
+R263 double-read first-gap symbol probe was fixed using one complete
+bounded import scan; synthetic read-once negative catches a repeat scan.
+Test-first RED exit101 -> GREEN 5/5 focused native tests; required
+Windows CI rejects 10/10 fail-open mutations and preserves R263/R262
+gates. Owner GAME/CLI SHA-256 unchanged; actual game execution admission
+still rejects with exit 2. **Title boot and release BLOCKED; game
+rendering, FPS and long soak NOT TESTED; finish date UNKNOWN.**
+[Original R264 source and exact evidence](docs/R264-FIRST-GAP-APISET.md).
+
+
 **R264 Windows sparse virtual memory ownership (2026-12-02, EXPERIMENTAL):**
 added original SparseReservation over the existing R262 validated synthetic
 PE layout. Owner Windows x86-64 VirtualAlloc reserved 192 MiB of address
