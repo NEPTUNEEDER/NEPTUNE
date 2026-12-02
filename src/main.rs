@@ -7,7 +7,7 @@ use neptune_pe::{
 
 fn usage() {
     println!(
-        "neptune-pe 0.1.0\nusage: neptune-pe inspect <path>\n       neptune-pe imports <path>\n       neptune-pe run-verified <path> (reviewed synthetic PE only)\n       neptune-pe run-import-verified <path> <a> <b> (reviewed synthetic IAT only)\n       neptune-pe run-ordinal-verified <path> <a> <b> (reviewed ordinal #77 only)\n       neptune-pe symbols <path>\n       neptune-pe probe-host-export <module> <symbol> <abi> (fixed Win32 probe)\n       neptune-pe --version\n       neptune-pe --help"
+        "neptune-pe 0.1.0\nusage: neptune-pe inspect <path>\n       neptune-pe imports <path>\n       neptune-pe run-verified <path> (reviewed synthetic PE only)\n       neptune-pe run-import-verified <path> <a> <b> (reviewed synthetic IAT only)\n       neptune-pe run-ordinal-verified <path> <a> <b> (reviewed ordinal #77 only)\n       neptune-pe run-win32-import-verified <path> (fixed kernel32 IAT only)\n       neptune-pe symbols <path>\n       neptune-pe probe-host-export <module> <symbol> <abi> (fixed Win32 probe)\n       neptune-pe --version\n       neptune-pe --help"
     );
 }
 
@@ -29,6 +29,17 @@ fn main() -> ExitCode {
         #[cfg(not(all(target_os = "windows", target_arch = "x86_64")))]
         {
             eprintln!("R247_NATIVE_PLATFORM_UNSUPPORTED");
+            return ExitCode::from(2);
+        }
+    }
+    if args.len() == 2 && args[0] == "run-win32-import-verified" {
+        #[cfg(all(target_os = "windows", target_arch = "x86_64"))]
+        {
+            return run_win32_import_verified(&args[1]);
+        }
+        #[cfg(not(all(target_os = "windows", target_arch = "x86_64")))]
+        {
+            eprintln!("R250_NATIVE_PLATFORM_UNSUPPORTED");
             return ExitCode::from(2);
         }
     }
@@ -418,6 +429,82 @@ fn probe_host_export_cli(
         }
         Err(_) => {
             eprintln!("R249_HOST_EXPORT_BIND_FAILED");
+            ExitCode::from(2)
+        }
+    }
+}
+
+#[cfg(all(target_os = "windows", target_arch = "x86_64"))]
+fn run_win32_import_verified(path: &std::ffi::OsStr) -> ExitCode {
+    use std::io::Read;
+
+    let mut file = match File::open(std::path::Path::new(path)) {
+        Ok(file) => file,
+        Err(err) => {
+            eprintln!("read failed: {err}");
+            return ExitCode::from(1);
+        }
+    };
+    let length = match file.metadata() {
+        Ok(metadata) => metadata.len(),
+        Err(err) => {
+            eprintln!("read failed: {err}");
+            return ExitCode::from(1);
+        }
+    };
+    if length != 0x600 {
+        eprintln!("R250_UNSUPPORTED_SOURCE_LENGTH_NO_EXECUTION");
+        return ExitCode::from(2);
+    }
+    let mut source = [0u8; 0x600];
+    if let Err(err) = file.read_exact(&mut source) {
+        eprintln!("read failed: {err}");
+        return ExitCode::from(1);
+    }
+    match file.metadata() {
+        Ok(metadata) if metadata.len() == length => {}
+        Ok(_) => {
+            eprintln!("R250_INPUT_LENGTH_CHANGED_NO_EXECUTION");
+            return ExitCode::from(2);
+        }
+        Err(err) => {
+            eprintln!("read failed: {err}");
+            return ExitCode::from(1);
+        }
+    }
+    match neptune_pe::host_export::run_verified_win32_import_pe(&source) {
+        Ok(observed)
+            if observed.code_before == neptune_pe::native_entry::PAGE_READWRITE
+                && observed.code_after == neptune_pe::native_entry::PAGE_EXECUTE_READ
+                && observed.data_after == neptune_pe::native_entry::PAGE_READWRITE
+                && observed.bound_iat_nonzero
+                && observed.released
+                && observed.unwind_registered
+                && observed.unwind_removed =>
+        {
+            println!(
+                "R250_WIN32_IAT_IMPORT_PASS pid={} code_before={} code_after={} data_after={} bound_iat={} released={} unwind_registered={} unwind_removed={}",
+                observed.value,
+                observed.code_before,
+                observed.code_after,
+                observed.data_after,
+                observed.bound_iat_nonzero,
+                observed.released,
+                observed.unwind_registered,
+                observed.unwind_removed
+            );
+            ExitCode::SUCCESS
+        }
+        Ok(_) => {
+            eprintln!("R250_WIN32_IAT_OWNERSHIP_MISMATCH");
+            ExitCode::from(2)
+        }
+        Err(err) if err.kind() == std::io::ErrorKind::PermissionDenied => {
+            eprintln!("R250_UNREVIEWED_IMPORT_NO_EXECUTION");
+            ExitCode::from(2)
+        }
+        Err(_) => {
+            eprintln!("R250_WIN32_IMPORT_FAILED_CLOSED");
             ExitCode::from(2)
         }
     }
