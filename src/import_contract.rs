@@ -2,7 +2,10 @@
 //! This is NOT guest import resolution, an Xbox service implementation, or
 //! permission to execute image code. A recognized Win32 prototype is not bound.
 use crate::{
-    import_scan::{ImportIdentity, ImportSymbolCounts, scan_import_symbols_with},
+    import_scan::{
+        ImportIdentity, ImportSymbolCounts, reviewed_u32_void_contract, reviewed_u32_void_module,
+        scan_import_symbols_with,
+    },
     reader::InspectError,
 };
 use std::io::{Read, Seek};
@@ -61,13 +64,11 @@ pub fn audit_import_contracts<R: Read + Seek>(
         reader,
         file_size,
         |module_index, thunk_index, module, identity| {
-            let kernel32 = module.eq_ignore_ascii_case("KERNEL32.DLL");
+            let reviewed_id_module = reviewed_u32_void_module(module);
             let process_threads_api_set =
                 module.eq_ignore_ascii_case("api-ms-win-core-processthreads-l1-1-2.dll");
             let gap_reason = match identity {
-                ImportIdentity::Name(name)
-                    if kernel32 && matches!(name, "GetCurrentProcessId" | "GetCurrentThreadId") =>
-                {
+                ImportIdentity::Name(name) if reviewed_u32_void_contract(module, name) => {
                     recognized_win32_u32_void += 1;
                     None
                 }
@@ -77,7 +78,7 @@ pub fn audit_import_contracts<R: Read + Seek>(
                     recognized_win32_bool_handle_bool += 1;
                     None
                 }
-                ImportIdentity::Name(_) if !kernel32 && !process_threads_api_set => {
+                ImportIdentity::Name(_) if !reviewed_id_module && !process_threads_api_set => {
                     unresolved_named += 1;
                     Some(GapReason::UnsupportedModule)
                 }
