@@ -1,5 +1,18 @@
 NEPTUNE TASK LEDGER
 
+Revision ID: R288-OWNER-TITLE-ADMISSION
+Classification: INVESTIGATION / EXPERIMENTAL
+Parent main: 2fd8cc133dabb7799768907040b889761479d7f13c8d9540ffdda3b4cf60b5a5
+New: owner-local runner/title hash-pinned metadata admission gate
+Owner positive five bounded probes exit 0, guest execution 0
+Negatives: wrong runner digest exit 1; missing title exit 1
+First gap module1/thunk1; host export present; guest ABI/bound/executed 0
+GAME SHA unchanged; run-verified rejection exit 2
+Title boot BLOCKED; gameplay/FPS/title soak NOT TESTED
+Evidence: docs/R288-OWNER-TITLE-ADMISSION.md
+Rollback: revert R288 changes, preserve R50/GAME/ref/dev
+----------------------------------------
+
 Revision ID: R287-NATIVE-CLI-SOURCE-BOUND
 Classification: INTEGRATION
 Main baseline 512ef1a0701dee9b55248f4e94d51907ec38bacb6117cb51c16234482c842e54

@@ -3,21 +3,32 @@
 Snapshot: 2026-12-03. Destination: NEPTUNEEDER/NEPTUNE. Default branch: main.
 Calendar deadline: UNKNOWN. No gameplay ETA is supported by current evidence.
 
+R288 (2026-12-03): owner-local source-pinned title metadata admission.
+Fresh Windows positive script exit 0 with five bounded probes and unchanged
+title SHA-256; wrong runner SHA and missing title negatives exited 1.
+Coverage 68 modules / 587 imports / 583 unresolved. First gap module 1,
+thunk 1. Host export present; guest ABI verified 0, bound 0, executed 0.
+run-verified exit 2. Boot BLOCKED; title gameplay/FPS/soak NOT TESTED.
+No game code, leaked GDK or GPL reference code imported.
+[Reproduction and rollback](R288-OWNER-TITLE-ADMISSION.md).
+
 R287 (2026-12-03): source-bound native metadata CLI gate.
 Existing main already contains R283 coverage, R284 HLE-family
 triage and R285 strict DXBC overlap rejection. The new native
 Windows CI step tests the actual produced executable, not merely
 cargo build success, with malformed-input rejection. Source-policy
 deletion mutants reject removal of its name and witnesses.
-Current source exact-HEAD hosted CI NOT TESTED until PR run;
-title boot BLOCKED, gameplay/FPS/soak NOT TESTED. ETA UNKNOWN.
+PR #145 pull_request CI run 46953723537 completed SUCCESS for both
+publication-policy and windows-native. GitHub merged the PR into main
+as commit 2fd8cc1. Title boot BLOCKED, gameplay/FPS/soak NOT TESTED.
+ETA UNKNOWN.
 [Evidence](R285-IMPORT-DXBC-RECONCILIATION.md).
 
 ## Active engineering gates
 
 | Milestone | Evidence needed | Status |
 | --- | --- | --- |
-| R286 import scanner | overlapping-IAT negatives, full local and exact PR CI | Local PASS; final hosted CI pending |
+| R286 import scanner | overlapping-IAT negatives, full local and PR merge | Local PASS; PR #143 merged |
 | Migrate audited Victory backend | source map, GPL attribution, clean nine-crate integration | BLOCKED |
 | First title entry | verified guest service ABI, TLS, unwind and IAT bindings | BLOCKED |
 | D3D12x command and residency translation | actual guest-vs-host differential GPU trace | NOT TESTED |

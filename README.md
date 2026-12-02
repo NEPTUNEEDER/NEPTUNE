@@ -12,14 +12,28 @@ GPU translation or gameplay.
 
 **development workspace, not a playable release.**
 
+**R288 owner-local title admission (2026-12-03, INVESTIGATION):**
+A new source-pinned PowerShell gate runs five bounded metadata probes on an
+owner-authorized title without executing guest code. Fresh Windows owner
+proof: 68 import modules, 587 imports, 583 unresolved; first gap at
+module 1 / thunk 1. The host API-set provider and export are present,
+but verified guest ABI and bindings remain zero. Actual title run-verified
+returns exit 2. The input SHA-256 was unchanged. Positive owner run and
+two negative controls (wrong runner SHA; missing input) passed.
+[Commands, evidence limits and rollback](docs/R288-OWNER-TITLE-ADMISSION.md).
+This is not title boot, gameplay, render parity, shader translation or FPS.
+
 **R287 source-bound native CLI admission (2026-12-03, EXPERIMENTAL):**
 Current main already integrates read-only module coverage, family triage
 and strict DXBC cache checks. The new native CI admission verifies
 the built executable exposes and executes coverage/triage, rejects
 malformed non-PE inputs, and preserves boot BLOCKED.
 Earlier shared target binary differed from source; isolated build
-verified the actual CLI. [Evidence](docs/R285-IMPORT-DXBC-RECONCILIATION.md).
-GAME execution, rendering and title soak remain NOT TESTED.
+verified the actual CLI. PR #145 exact-source GitHub Actions
+run 46953723537: publication-policy SUCCESS, windows-native SUCCESS;
+squash-merged into main at 2fd8cc1.
+[Evidence](docs/R285-IMPORT-DXBC-RECONCILIATION.md).
+GAME guest execution, rendering and title soak remain NOT TESTED.
 
 **R286 Win64 IAT ownership (2026-12-03, EXPERIMENTAL):**
 A synthetic two-DLL PE reused writable IAT cells and was incorrectly
@@ -29,8 +43,9 @@ Commit 66989aa reconciles R286 with R285 current main. On owner Windows,
 231 Rust tests passed (0 failed, 5 ignored); fmt, Clippy, build, source
 policy and shader cache negatives passed. RTX 4060 D3D12 readback
 4 x 4096 bytes and DXIL 256-word oracle passed. GAME run-verified
-returned exit 2 without executing or modifying title bytes. Hosted CI
-must be checked against the final pushed SHA. [Evidence](docs/R286-IAT-DISJOINT.md).
+returned exit 2 without executing or modifying title bytes. GitHub
+reports PR #143 merged into main; title execution is still BLOCKED.
+[Evidence](docs/R286-IAT-DISJOINT.md).
 
 **Migration boundary:** the new SHA-256 repository currently has one
 `neptune-pe` package. The older SHA-1 `dev` workspace has nine Victory
