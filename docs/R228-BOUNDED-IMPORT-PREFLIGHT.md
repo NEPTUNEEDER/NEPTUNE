@@ -109,8 +109,8 @@ A separate private local PE was scanned read-only for import declarations
 without execution. Its metadata is not copied to this repository and no
 runtime compatibility is inferred.
 
-GitHub PR exact-source CI: NOT TESTED at this local evidence snapshot.
-GitHub post-merge CI: NOT TESTED at this local evidence snapshot.
+GitHub PR exact-source CI: PASS — PR #27 run 46776233375 completed SUCCESS for publication-policy and windows-native at e1e49d4272ee6cc291e28c63a7db38090436931c2fe3b3b5f833278c98e3c31e.
+GitHub post-merge CI: PASS — main run 46776538289 completed SUCCESS for both jobs at 62a689ef316200fa7d4bae389b46e5cf9d743906fd36ce99a4a4a2414991d0e9. PR head and merged-main tree SHA-256 both 6ceb94f43aea7aeb8d50884bb440151eda25dab9a2df1258e8ed2fef613f96b2.
 Independent human review approval: NOT OBSERVED.
 
 ## Divergence
@@ -165,3 +165,9 @@ explicit `exit 0` is required. The previous intentional malformed native
 exit remains tested as 2. This is not a weakening of the negative test.
 The corrected exact head must run on hosted Windows CI before R228 can
 claim integration PASS. Earlier success markers cannot override job FAIL.
+
+## Hosted CI closure and source identity
+
+R228 PR #27 exact head e1e49d4272ee6cc291e28c63a7db38090436931c2fe3b3b5f833278c98e3c31e ran publication-policy and windows-native to SUCCESS in Actions run 46776233375. The raw Windows log includes `R228_BOUNDED_IMPORT_SCAN_CI_PASS count=10 malformed_exit=2`, `R222_REAL_WINDOWS_LOADER_DIFFERENTIAL_PASS`, `R222_NATIVE_EVENT_ORDER_MUTANT_REJECTED`, `R222_OWNED_SCRATCH_CLEANED`, and `R216_NATIVE_EXE_SMOKE_PASS`. The earlier failed run 46775816200 remains evidence of the shell failure and cannot be relabeled green.
+
+Squash merge was non-force to main 62a689ef316200fa7d4bae389b46e5cf9d743906fd36ce99a4a4a2414991d0e9. The PR source and merged main Git tree SHA-256 both equal 6ceb94f43aea7aeb8d50884bb440151eda25dab9a2df1258e8ed2fef613f96b2. The post-merge main Actions 46776538289 completed SUCCESS for both required jobs on the exact merge commit. This closes R228 source integration, not game entrypoint execution, title compatibility, physical GPU rendering, FPS, soak, or release provenance.
