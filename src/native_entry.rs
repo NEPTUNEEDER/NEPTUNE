@@ -125,15 +125,15 @@ pub struct EntryObservation {
     pub released: bool,
 }
 
-fn execute_fixed(code: &'static [u8], args: [u32; 5]) -> io::Result<EntryObservation> {
-    // Only hardcoded, reviewed bytes are ever passed to this private function.
+fn execute_fixed(code: &[u8], args: [u32; 5]) -> io::Result<EntryObservation> {
+    // Only original leaf fixtures, exact-verified mapped bytes, and a bounded unit mutant enter here.
     let region = Allocation::new(code.len())?;
     let address = region.address.as_ptr();
     let before = protection(address)?;
     if before != PAGE_READWRITE {
         return Err(io::Error::other("R230_UNEXPECTED_INITIAL_PROTECTION"));
     }
-    // SAFETY: region owns at least code.len() RW bytes, code points to static source.
+    // SAFETY: region owns at least code.len() RW bytes; the borrowed code slice remains live.
     unsafe { ptr::copy_nonoverlapping(code.as_ptr(), address.cast::<u8>(), code.len()) };
     let mut prior = 0u32;
     // SAFETY: the exact private committed region is RW; transition to RX, never RWX.
@@ -153,7 +153,7 @@ fn execute_fixed(code: &'static [u8], args: [u32; 5]) -> io::Result<EntryObserva
     // leaf functions with Win64-compatible returns and no callee-saved writes.
     // We never treat untrusted PE bytes as callable code.
     let entry: EntryFn = unsafe { std::mem::transmute(address) };
-    // SAFETY: only two fixed, original, statically audited leaf probes are invoked.
+    // SAFETY: only the reviewed fixed leaf probes or an intentional bounded unit mutant are called.
     let value = unsafe { entry(args[0], args[1], args[2], args[3], args[4]) };
     region.release()?;
     Ok(EntryObservation {
@@ -174,6 +174,73 @@ pub fn run_five_arg_probe(args: [u32; 5]) -> io::Result<EntryObservation> {
 /// On correctly aligned Win64 calls the entry value must be 8.
 pub fn run_stack_alignment_probe() -> io::Result<EntryObservation> {
     execute_fixed(STACK_ALIGNMENT_CODE, [0; 5])
+}
+
+/// R233: execute only the original reviewed 15-byte leaf *after* it has passed
+/// through the existing bounded PE32+ data-only mapper.
+///
+/// Input is not a generic loader interface: the exact tiny one-section PE
+/// geometry, no directories, raw code bytes, empty raw tail, and image base
+/// must match this synthetic acceptance fixture. No arbitrary code is called.
+/// Windows imports, guest TLS, unwind, dynamic relocation and game entry
+/// execution remain intentionally unsupported.
+pub fn run_verified_synthetic_pe_entry(
+    source: &[u8],
+    args: [u32; 5],
+) -> io::Result<EntryObservation> {
+    if source.len() != 0x400 {
+        return Err(io::Error::other("R233_SYNTHETIC_FILE_LENGTH"));
+    }
+    let info = crate::inspect(source).map_err(|_| io::Error::other("R233_PE_REJECTED"))?;
+    if info.image_base != 0x1_4000_0000
+        || info.entry_rva != 0x1000
+        || info.image_size != 0x2000
+        || info.headers_size != 0x200
+        || info.section_count != 1
+    {
+        return Err(io::Error::other("R233_SYNTHETIC_ENTRY_RVA_MISMATCH"));
+    }
+    // Validated fixed 0x400-byte input. These constant offsets are in bounds.
+    let field = |at: usize| {
+        u32::from_le_bytes([source[at], source[at + 1], source[at + 2], source[at + 3]])
+    };
+    if &source[0x188..0x190] != b".text\0\0\0"
+        || field(0x188 + 8) != 0x200
+        || field(0x188 + 12) != 0x1000
+        || field(0x188 + 16) != 0x200
+        || field(0x188 + 20) != 0x200
+        || field(0x188 + 36) != 0x6000_0020
+    {
+        return Err(io::Error::other("R233_UNSUPPORTED_SECTION_LAYOUT"));
+    }
+    // Directory count and all 16 directory entries must be zero.
+    if source[0x98 + 108..0x188].iter().any(|&b| b != 0) {
+        return Err(io::Error::other("R233_UNSUPPORTED_DIRECTORIES"));
+    }
+    if &source[0x200..0x200 + FIVE_ARG_CODE.len()] != FIVE_ARG_CODE {
+        return Err(io::Error::other("R233_UNREVIEWED_ENTRY_BYTES"));
+    }
+    if source[0x200 + FIVE_ARG_CODE.len()..]
+        .iter()
+        .any(|&b| b != 0)
+    {
+        return Err(io::Error::other("R233_UNREVIEWED_RAW_TAIL"));
+    }
+    let mapped = crate::image_map::map_synthetic(source, info.image_base)
+        .map_err(|_| io::Error::other("R233_PE_MAP_REJECTED"))?;
+    if mapped.dir64_fixups != 0 {
+        return Err(io::Error::other("R233_UNEXPECTED_RELOCATION"));
+    }
+    let entry = mapped
+        .bytes
+        .get(info.entry_rva as usize..info.entry_rva as usize + FIVE_ARG_CODE.len())
+        .ok_or_else(|| io::Error::other("R233_MAPPED_ENTRY_OUT_OF_BOUNDS"))?;
+    if entry != FIVE_ARG_CODE {
+        return Err(io::Error::other("R233_MAPPED_ENTRY_MISMATCH"));
+    }
+    // The only executable copy is still the original reviewed Win64 leaf.
+    // The untrusted source PE never becomes an executable image.
+    execute_fixed(entry, args)
 }
 
 #[cfg(test)]

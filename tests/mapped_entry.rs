@@ -70,7 +70,11 @@ fn mapped_pe_entry_executes_fixed_win64_leaf_on_real_cpu() {
     ];
     for args in cases {
         let got = run_verified_synthetic_pe_entry(&pe, args).expect("R233 real native probe");
-        assert_eq!(got.value, oracle(args), "R233_FIRST_DIFFERENCE args={args:x?}");
+        assert_eq!(
+            got.value,
+            oracle(args),
+            "R233_FIRST_DIFFERENCE args={args:x?}"
+        );
         assert_eq!(got.protection_before, PAGE_READWRITE);
         assert_eq!(got.protection_after, PAGE_EXECUTE_READ);
         assert!(got.released);
