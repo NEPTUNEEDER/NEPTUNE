@@ -227,6 +227,21 @@ jobs:
           }
           $out | ForEach-Object { Write-Output $_ }
           Write-Output 'R307_WINDOWS_OFFLINE_EVIDENCE_CI_PASS'
+      # R308: full-frame synthetic PNG oracle; owner GPU captures stay private.
+      - name: R308 bounded full-frame pixel witness selftest
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $pixels = @(& powershell.exe -NoLogo -NoProfile -NonInteractive -File ./tools/r308-full-frame-pixels.ps1 -SelfTest)
+          if ($LASTEXITCODE -ne 0 -or
+              $pixels -cnotcontains 'R308_SYNTHETIC_POSITIVES=2' -or
+              $pixels -cnotcontains 'R308_SYNTHETIC_NEGATIVES=2' -or
+              $pixels -cnotcontains 'R308_FULL_PIXEL_SELFTEST=PASS') {
+            $pixels | ForEach-Object { Write-Output $_ }
+            throw 'R308_FULL_FRAME_ORACLE_FAILED'
+          }
+          $pixels | ForEach-Object { Write-Output $_ }
+          Write-Output 'R308_FULL_FRAME_WINDOWS_CI_PASS_NO_TITLE'
       # R303: native C/Windows SDK selftest only on CI; no physical GPU probe.
       - name: R303 native D3D12 descriptor heap ABI and CLI negatives
         shell: pwsh
