@@ -9,6 +9,94 @@ param(
 Set-StrictMode -Version Latest
 $ErrorActionPreference='Stop'
 
+function Assert-R302Pinned([byte[]]$Bytes,[string]$Before,[string]$Expected) {
+    if($null -eq $Bytes -or $Bytes.Length -le 0 -or $Bytes.Length -gt 1048576){
+        throw 'R302_BYTES_LENGTH_REJECTED'
+    }
+    $sha=[Security.Cryptography.SHA256]::Create()
+    try { $actual=[BitConverter]::ToString($sha.ComputeHash($Bytes)).Replace('-','') }
+    finally { $sha.Dispose() }
+    if($actual -cne $Before.ToUpperInvariant() -or
+       $actual -cne $Expected.ToUpperInvariant()){
+        throw 'R302_PARSED_BYTES_HASH_MISMATCH'
+    }
+    return $actual
+}
+
+# Parse only fixed warning classes. Do not print paths, addresses, descriptions
+# or executable-derived shader bytes from untrusted logs.
+function Assert-R302Triage([string]$Transcript) {
+    if([string]::IsNullOrWhiteSpace($Transcript)){throw 'R302_EMPTY_LOG_REJECTED'}
+    $clean=[regex]::Replace($Transcript,'\x1b\[[0-9;]*m','')
+    $counts=@{Pso=0;Descriptor=0;Bcpack=0;Upload=0;HostPolicy=0;CpuFallback=0}
+    $slots=@{}
+    $warnings=0
+    $first=''
+    [uint64]$request=0
+    [uint64]$hostlimit=0
+    foreach($line in @($clean -split '\r?\n')) {
+        if($line -notmatch '\b(?:WARN|ERROR)\b'){continue}
+        $header=[regex]::Match($line,
+            '^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3,9}Z) +WARN +')
+        if(-not $header.Success){throw 'R302_BAD_WARNING_HEADER'}
+        $stamp=$header.Groups[1].Value
+        if($first.Length -eq 0 -or [string]::CompareOrdinal($stamp,$first) -lt 0){$first=$stamp}
+        $warnings++
+        if($warnings -gt 65535){throw 'R302_TOO_MANY_WARNINGS'}
+        if($line.Contains('a pipeline creation method that is not implemented')) {
+            $m=[regex]::Match($line,'\bslot=0x([0-9a-fA-F]{1,4})\b')
+            $c=[regex]::Match($line,'\bcalls=(\d{1,9})\b')
+            if(!$m.Success -or !$c.Success -or [uint32]::Parse($c.Groups[1].Value) -eq 0){
+                throw 'R302_PSO_SLOT_OR_COUNT_MALFORMED'
+            }
+            $slots['0x'+$m.Groups[1].Value.ToLowerInvariant()]=1
+            if($slots.Count -gt 16){throw 'R302_TOO_MANY_PSO_SLOTS'}
+            $counts.Pso++
+        } elseif($line.Contains('host view heap capped at ')) {
+            $lim=[regex]::Match($line,'\bhost view heap capped at (\d{1,12});')
+            $asked=[regex]::Match($line,'\bcount=(\d{1,12})\b')
+            if(!$lim.Success -or !$asked.Success){throw 'R302_DESCRIPTOR_COUNT_MISSING'}
+            $l=[uint64]::Parse($lim.Groups[1].Value)
+            $a=[uint64]::Parse($asked.Groups[1].Value)
+            if($l -lt 1 -or $a -le $l){throw 'R302_DESCRIPTOR_ORDER_INVALID'}
+            if($counts.Descriptor -gt 0 -and ($hostlimit -ne $l -or $request -ne $a)){
+                throw 'R302_DESCRIPTOR_REPORT_CONFLICT'
+            }
+            $hostlimit=$l
+            $request=$a
+            $counts.Descriptor++
+        } elseif($line.Contains('BCPack requests fail:')) {
+            $counts.Bcpack++
+        } elseif($line.Contains('a texture picked by index changed after its upload')) {
+            $m=[regex]::Match($line,'\bbytes=(\d{1,12})\b')
+            if(!$m.Success -or [uint64]::Parse($m.Groups[1].Value) -eq 0){
+                throw 'R302_TEXTURE_SIZE_MALFORMED'
+            }
+            $counts.Upload++
+        } elseif($line.Contains('a host DLL outside the host policy: refused')) {
+            $counts.HostPolicy++
+        } elseif($line.Contains('a console CPU instruction this CPU lacks: emulated')) {
+            $counts.CpuFallback++
+        } else {
+            throw 'R302_UNKNOWN_WARNING_CLASS'
+        }
+    }
+    if($warnings -eq 0){throw 'R302_NO_WARNING_EVENTS'}
+    return [pscustomobject]@{
+        Warnings=$warnings
+        Pso=$counts.Pso
+        Descriptor=$counts.Descriptor
+        Bcpack=$counts.Bcpack
+        Upload=$counts.Upload
+        HostPolicy=$counts.HostPolicy
+        CpuFallback=$counts.CpuFallback
+        Slots=(@($slots.Keys | Sort-Object) -join ',')
+        HeapRequest=$request
+        HeapLimit=$hostlimit
+        FirstWarningUtc=$first
+    }
+}
+
 if ($SelfTest) {
     $base = @(
         '2026-12-03T00:00:01.000Z WARN victory_hle::modules::kernel: a host DLL outside the host policy: refused dll="synthetic.dll"'
