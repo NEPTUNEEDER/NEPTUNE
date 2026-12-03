@@ -1,5 +1,21 @@
 NEPTUNE TASK LEDGER
 
+Revision ID: R302-FIRST-HOP-GPU-WARNING-CLASSIFICATION
+Classification: INVESTIGATION / bounded original read-only parser
+Baseline main: 9a918326b921547e492012d851e4f5ed7930697c757f91a60a0b8f7c33bc895a
+Owner private stderr hash: 6B2F0528330DDAA184836DCB4882C12377502C9500004BC4008CF6AF7DB3CC6D
+RED 31c20e1 owner WinPS5.1 exit1; GREEN 4e43791 exit0
+Synthetic positive PASS; six negative cases PASS
+Real private log PASS: 51 warnings, PSO=29, cap=1, BCPack=1
+Texture reupload=14, host denied=2, CPU emulated=4
+Physical GPU heap-count probe NOT TESTED; MSVC C1060 blocked compile
+Game process not running at current inspection; no forced process kill
+Black-scene root cause UNKNOWN; gameplay and renderer FPS NOT TESTED
+Mandatory exact-head GitHub CI still required before integration
+Evidence: docs/R302-OWNER-FIRST-HOP-WARNING-CLASSIFICATION.md
+Rollback: revert only R302 squash merge; keep R50, GAME, ref, dev
+----------------------------------------
+
 Revision ID: R299-PARSED-BIND-BYTE-IDENTITY
 Classification: INTEGRATION / original read-only evidence verifier
 Base main: e5778af9ce161a8a12561a312bc70e7bf8dbd561a731df30d02ff1b38a4ca104
