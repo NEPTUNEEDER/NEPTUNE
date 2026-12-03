@@ -3,6 +3,24 @@
 Snapshot: 2026-12-04. Destination: NEPTUNEEDER/NEPTUNE. Default branch: main.
 
 
+R308 (2026-12-04 Asia/Bangkok):
+Separate legacy Victory `diagnostics` build from exact source a4d6749a
+replayed via offline Cargo diag (hash 125E5129...6F35AB1) using C: target
+to preserve D:. Owner native title process PID2292 exited naturally 0 in
+28.201s without protected game/runner mutation; 10 full-frame pre-Present
+GPU source texture PNGs captured through existing capture.rs/host.rs.
+All 960x540 PNGs were byte-identical (SHA 1D732A97...DE7FA3).
+Original SHA-pinned WinPS5.1 full-frame verifier decoded frame256:
+518400 black / 0 nonblack. Local synthetic 2 positives/2 negatives PASS,
+actual replay PASS and forged-hash rejection exit1 observed. Source GPU
+host draw path ran; indexed textures waiting for memory were reported.
+Root cause of black source remains UNKNOWN: target/PSO/binding/residency/
+fence versus legitimately black input not isolated. No title content
+published; no gameplay proof, no sustained soak, no FPS figure. Next:
+bounded correlation of first texture writer to Present source,
+without a new rendering framework. ETA UNKNOWN.
+[R308 evidence](R308-PREPRESENT-GPU-BLACK-SOURCE.md).
+
 R307 (2026-12-04 Asia/Bangkok):
 Already-running owner native legacy Victory process PID 3252, binary SHA256
 DE460C1F561D644FC45B01C5AE356B641CC1A2A3E01332A27589B588AC2709C3,
