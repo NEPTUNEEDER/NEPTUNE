@@ -2,6 +2,31 @@
 
 Snapshot: 2026-12-04. Destination: NEPTUNEEDER/NEPTUNE. Default branch: main.
 
+R312 (2026-12-04): authorized original Victory diagnostics ran owner GAME
+twice under pinned source a4d6749a and runner SHA F3FC34D6.
+R310 cold-cache frame2880 shot complete (done) 30 actual target PNG:
+20 nonblack, 10 black, one 1280x720 target 495841 nonblack pixels.
+R310 owner-private 6265-event SHA256
+88FD8A2DE481479FFBEA5DBF05FB9073C3DE54F2A54332CD267A966ED33C6B12;
+3917 dropped operations; queued 3699, builder claimed 74,
+RT builder disabled 143, refused 1; first dropped event index69.
+R311 isolated copy of 850 source-cache files, 183358120 logical bytes,
+hash-verified. Title naturally exited0 but shot-2431 lacked done and
+info.txt (partial); 9172 logged events and 4727 dropped, so the warm
+vs cold test cannot prove performance. Both title processes natural
+exit0 and unchanged source, game, runner hashes. Test-first R312 RED
+receipt 305d99901410cb9a22599aba, initial failed negative
+12ec7002edc6a947bc30b6e8, corrected PowerShell input generator,
+GREEN receipt 7acce94c7cef3350a627edd6. Exact owner R310/R311
+events replays receipts d7602ac1945b90c3dbb8ba83 and
+eaa78d9342f7f53f416c69f3, signed and verified.
+CI tests synthetic only; no shader addresses, private events or game
+data published. First scene-critical missing GPU op UNKNOWN.
+[Repro, hashes, permissions, rollback](R312-OWNER-PIPELINE-SHOT-DROP-EVIDENCE.md).
+ETA UNKNOWN.
+
+
+
 R309 (2026-12-04): owner-native legacy Victory diagnostics source a4d6749a
 ran the title with --execute and created fourteen GPU readback frame PNGs at
 960x540, sampled at powers of two through frame 8192. All fourteen owner
