@@ -49,7 +49,11 @@ function Assert-R302Triage([string]$Transcript) {
             if(!$m.Success -or !$c.Success -or [uint32]::Parse($c.Groups[1].Value) -eq 0){
                 throw 'R302_PSO_SLOT_OR_COUNT_MALFORMED'
             }
-            $slots['0x'+$m.Groups[1].Value.ToLowerInvariant()]=1
+            $slot='0x'+$m.Groups[1].Value.ToLowerInvariant()
+            [uint32]$calls=[uint32]::Parse($c.Groups[1].Value)
+            if(-not $slots.ContainsKey($slot) -or $calls -gt [uint32]$slots[$slot]){
+                $slots[$slot]=$calls
+            }
             if($slots.Count -gt 16){throw 'R302_TOO_MANY_PSO_SLOTS'}
             $counts.Pso++
         } elseif($line.Contains('host view heap capped at ')) {
@@ -98,6 +102,7 @@ function Assert-R302Triage([string]$Transcript) {
         HostPolicy=$counts.HostPolicy
         CpuFallback=$counts.CpuFallback
         Slots=(@($slots.Keys | Sort-Object) -join ',')
+        PsoCallHighwater=(@($slots.Keys | Sort-Object | ForEach-Object { $_+':'+$slots[$_] }) -join ',')
         HeapRequest=$request
         HeapLimit=$hostlimit
         FirstWarningUtc=$first
@@ -201,6 +206,8 @@ if($after -cne $before -or (Get-Item -LiteralPath $log.FullName).Length -ne $byt
 Write-Output ('R302_LOG_SHA256='+$after)
 Write-Output ('R302_WARNINGS='+$summary.Warnings)
 Write-Output ('R302_PSO_UNIMPLEMENTED='+$summary.Pso+' SLOTS='+$summary.Slots)
+# Max reported calls per vtable slot are lower bounds on attempts, not successful pipelines.
+Write-Output ('R303_PSO_CALL_HIGHWATER='+$summary.PsoCallHighwater)
 Write-Output ('R302_DESCRIPTOR_CAPPED='+$summary.Descriptor+' REQUEST='+$summary.HeapRequest+' HOST_LIMIT='+$summary.HeapLimit)
 Write-Output ('R302_BCPACK_UNAVAILABLE='+$summary.Bcpack)
 Write-Output ('R302_TEXTURE_REUPLOAD='+$summary.Upload)
