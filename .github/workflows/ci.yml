@@ -154,6 +154,19 @@ jobs:
           }
           $out | ForEach-Object { Write-Output $_ }
           Write-Output 'R300_WINDOWS_PROCESS_SOAK_CI_PASS'
+      - name: R302 owner graphics WARN source-pinned differential
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $out = @(& powershell.exe -NoLogo -NoProfile -NonInteractive -File ./tests/r302-graphics-log-triage.ps1)
+          if ($LASTEXITCODE -ne 0 -or
+              $out -cnotcontains 'R302_SYNTHETIC_POSITIVE_PASS' -or
+              $out -cnotcontains 'R302_NEGATIVE_CASES_PASS count=6' -or
+              $out -cnotcontains 'R302_LOG_TEST_PASS') {
+            throw 'R302_GRAPHICS_WARNING_CONTRACT_FAILED'
+          }
+          $out | ForEach-Object { Write-Output $_ }
+          Write-Output 'R302_GRAPHICS_WARNING_CI_PASS'
       - name: R298 legacy bind-only transcript differential
         shell: pwsh
         run: |
