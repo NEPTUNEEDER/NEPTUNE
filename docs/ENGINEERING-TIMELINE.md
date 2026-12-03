@@ -32,6 +32,23 @@ production completion UNKNOWN.
 
 Calendar deadline: UNKNOWN. No gameplay ETA is supported by current evidence.
 
+R302 (2026-12-03): owner native failure boundary from R301 stderr.
+Legacy owner Windows full runtime ran in prior R301; current R302 is
+read-only log forensics only. Exact 24,888-byte stderr digest checked
+before, during and after parse; original PowerShell 5.1 classifier counts
+29 PSO fallback warnings, 1 descriptor cap, 14 texture refresh, 2 host
+DLL policy denials, 1 missing BCPack table warning. DStorage source
+returns E_NOTIMPL from missing-path branch, but caller return and first
+DXGI Present result were not independently observed.
+Test-first 60ec152 missing-file RED, aaa617a forged-prefix RED,
+7c9df95 timestamp-anchored GREEN, six original negatives, plus four
+mandatory CI deletion mutants. Owner PowerShell and source-policy PASS.
+BCPack table file is not part of legacy source and reference fork
+redistribution rights remain unverified. No title re-launch in R302.
+GAME scene remains black in R301, boot into gameplay BLOCKED,
+FPS/title long-soak NOT TESTED, completion ETA UNKNOWN.
+[Evidence/rollback](R302-NATIVE-GPU-STORAGE-FAILURES.md).
+
 R301 (2026-12-03): independent owner live native Victory execution.
 Actual `victory.exe` PID 16160 launched through guarded interactive
 desktop from SHA-pinned original 9-crate legacy build. Native PowerShell
