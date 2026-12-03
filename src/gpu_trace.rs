@@ -93,6 +93,9 @@ pub fn verify_r240_gpu_trace(raw: &str) -> Result<GpuReceipt, TraceError> {
                     | "R240_UNCERTAIN_INFLIGHT_WORK_TERMINATE"
                     | "R240_CREATE_EVENT_FAIL"
                     | "R240_READBACK_MUTANT_ACCEPTED"
+                    | "R240_D3D12_DEVICE_LUID_MISMATCH"
+                    | "R240_ADAPTER_10DE_2882_NOT_FOUND"
+                    | "R240_UNSUPPORTED_MODE"
             )
         ) {
             return Err(failure(at, "native GPU failure marker"));
