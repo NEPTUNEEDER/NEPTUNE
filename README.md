@@ -10,6 +10,23 @@ runtime. Historical NEPTUNE/VIctory work is retained for architectural
 reference; historical guest execution does not prove current-main boot,
 GPU translation or gameplay.
 
+**R305 guest descriptor mirror boundary (2026-12-03 UTC, INVESTIGATION):**
+Read the existing legacy Victory host code rather than rewriting it.
+An RTX 4060 shader-visible heap holds 1,000,000 descriptors in the
+measured configuration; legacy Victory reserves 262,144 dynamic slots
+and one null descriptor. That leaves **737,855 title descriptors**
+(valid indices 0–737,854), not a million title slots.
+The legacy `HostHeap::mirror` already warns on a new out-of-range
+title-slot high-water and records `for_draw`.
+An original SHA-pinned read-only classifier was developed using
+a test-first RED, 2 synthetic positives and 9 negative cases on owner
+Windows PowerShell 5.1. The exact historical R297 title log showed
+**zero emitted mirror-OOB warnings**; this is `UNKNOWN` for actual
+shader index access, first GPU submission and gameplay.
+The managed owner title launch was denied by process profile argument
+bounds, so **no new game or long-soak run was performed**.
+[Actual source, signed native receipts and repro](docs/R305-DESCRIPTOR-MIRROR-FIRST-USE.md).
+
 **R303 owner physical RTX 4060 shader-visible descriptor capacity (2026-12-03, INVESTIGATION):**
 A new original C/Windows SDK native fixture **ran on the owner's actual RTX 4060**,
 PCI vendor 10DE, device 2882, WMI driver 32.0.16.2101, Windows 11 build 26300,
