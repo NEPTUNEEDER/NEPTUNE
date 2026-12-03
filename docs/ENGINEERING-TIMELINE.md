@@ -3,40 +3,42 @@
 Snapshot: 2026-12-04. Destination: NEPTUNEEDER/NEPTUNE. Default branch: main.
 
 
-R307 (2026-12-04): ACTUAL OWNER TITLE BOOT AND BOUNDED SOAK.
-Owner Victory legacy source a4d6749a, runner sha DE460C1F561D644F...
-Game executed with --execute series-s via correctly profiled process_session,
-PID 3252, start 2026-12-03T18:07:00.2767765Z,
-natural exit 2026-12-03T18:19:53.2464141Z, exit=0,
-runtime ~=772.97s, no forced termination. R50, GAME and original
-runner unchanged. Root cause previous launch denial: active process
-policy powershell max_args=1; previous code passed several argv
-arguments; new run used one authorized -Command argument.
-Intel-signed PresentMon, hash 9BEC3083069F58F911E6A512F4806DB51A27BD096103087BC1D05EF54C80A191,
-captured 357 exact PID3252 frames in 12s, present
-p50=33.3308ms,p95=33.8771ms,p99=34.4325ms, median cadence 30.002Hz.
-Owner 120s process soak 120 samples private +90112 bytes (first
-5893976064, last 5894066176), process alive after.
-GPU queue log frame8192: draws=77824 drawn=77824 dispatches=4096
-dispatched=4096 **since previous logged report**, not accumulated total.
-Two 1818x993 offscreen PrintWindow images at UTC18:12:01 and
-18:12:23 show HUD, all 1718874 pixels outside HUD black in both,
-zero pixel differences; nonforeground method may fail to capture
-DXGI contents. Actual GPU backbuffer before Present UNKNOWN.
-Test-first R307 RED missing frame comparator exit1 signed receipt
-38e586092fb710f2557b7a46; GREEN WinPS5.1 2 positive and 8
-negative synthetic tests PASS fresh execution nonce signed receipt
-9f8430ee728bf7cb7a1c3830. Exact title CSV SHA-pinned replay PASS
-signed receipt 0a1a416fd7db1aa287c3eee9. Verified coding receipts.
-No game data, proprietary binaries or private captures in public PR.
-[Evidence/rollback](R307-OWNER-NATIVE-TITLE-PRESENT-EVIDENCE.md).
-Current-main neptune-pe remains synthetic substrate; full Victory
-backend integration, visual gameplay, long soak GPU parity and release
-BLOCKED/NOT TESTED. Next: separately build the existing diagnostics
-feature and obtain a pre-Present GPU target readback. Completion ETA
-UNKNOWN, not extrapolated from someone else's reported FPS.
+R307 (2026-12-04 Asia/Bangkok):
+Already-running owner native legacy Victory process PID 3252, binary SHA256
+DE460C1F561D644FC45B01C5AE356B641CC1A2A3E01332A27589B588AC2709C3,
+had --execute and an owned window. Existing owner-only PresentMon CSV SHA256
+9BEC8007A45366F7658528EF1FA95CB0CC829578283A6C14DA242C73C2B6D19B
+contains 357 DXGI Present intervals: mean 33.332 ms, p50 33.331 ms,
+p95 33.877 ms, p99 34.433 ms, reciprocal mean 30.001 Hz. Owner-private
+120 process samples spanned 119.984 seconds. Two nonforeground PrintWindow
+captures had zero changing non-HUD pixels; black-frame root cause UNKNOWN.
+An original SHA-pinned read-only WinPS5.1 parser passed 1 positive,
+9 negatives, actual CSV replay and forged-hash rejection; three signed
+execution receipts verified. CI tests synthetic data only. No actual title
+launch, game data modification, scene frame, native gameplay FPS or
+playable evidence is claimed in this R307 work. Main remains small neptune-pe.
+[R307 source/evidence](R307-NATIVE-PRESENTMON-SOAK.md).
+ETA UNKNOWN.
 
-
+R307 owner title process lifecycle continuation:
+Original R304 owner SHA-pinned launcher invoked under active
+DEADBYTE powershell process profile max_args=1 using one -Command argv;
+PID3252 ran from UTC 18:07:00.2767765 to 18:19:53.2464141,
+772.970 seconds, natural exit0, no forced termination. Host queue
+log counted nonzero draw/dispatch activity; owner 120s CSV private
+bytes +90112B. Intel PresentMon 12s median present cadence 30.002Hz.
+Independent native pixel differential observed exactly 1718874
+non-HUD black pixels in each of two offscreen PrintWindow captures,
+0 changed; PrintWindow cannot prove actual D3D12 target color.
+Test-first RED exit1 receipt 38e586092fb710f2557b7a46; GREEN
+2 positive/8 negative WinPS5.1 exit0 receipt
+9f8430ee728bf7cb7a1c3830; exact SHA-pinned owner PresentMon
+CSV replay receipt 0a1a416fd7db1aa287c3eee9. Receipts verified.
+No private artifacts in Git.
+[Owner native boot, source, hashes, rollback](R307-OWNER-NATIVE-TITLE-PRESENT-EVIDENCE.md).
+Next: compile existing diagnostics feature separately and capture
+first actual GPU pre-Present render-target content. Gameplay NOT TESTED,
+completion ETA UNKNOWN.
 
 R306 (2026-12-04 Asia/Bangkok):
 Owner native Windows test-first RED exit 101 proved an R240/R254 GPU

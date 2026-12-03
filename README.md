@@ -10,24 +10,28 @@ runtime. Historical NEPTUNE/VIctory work is retained for architectural
 reference; historical guest execution does not prove current-main boot,
 GPU translation or gameplay.
 
-**R307 owner-native title DXGI Presents (2026-12-04, INVESTIGATION):**
-An owner-authorized SHA-pinned legacy Victory `--execute` process **actually ran on
-Windows x64/RTX 4060**, console profile series-s, PID 3252, from
-2026-12-03T18:07:00Z until 18:19:53Z, natural exit code 0. The process
-survived the 120-second native memory soak (120 samples), private bytes
-grew 90,112 B during that bounded window. Intel-signed PresentMon 2.5.1
-captured **357 per-PID DXGI Presents** across 12 seconds: interval
-p50 33.3308 ms, p95 33.8771 ms, p99 34.4325 ms, cadence 30.002 Hz.
-Source-bound Victory log counters show actual host draw/dispatch activity.
-Two offscreen Win32 `PrintWindow` captures remained entirely black outside
-the HUD (1,718,874 pixels compared per frame, zero changed across 22 s).
-**This is not verified gameplay or proof of correct scene output.**
-Native `PrintWindow` can miss D3D12 contents when nonforeground.
-Test-first RED/GREEN, exact SHA-pinned private artifact replay and native
-WinPS5.1 synthetic negatives passed; no title/data/caches uploaded.
-The original nine-crate Victory backend stays in the owner legacy workspace,
-not the `main` `neptune-pe` executable.
-[Raw-safe owner hardware evidence, first divergence and next capture action](docs/R307-OWNER-NATIVE-TITLE-PRESENT-EVIDENCE.md).
+**R307 owner native DXGI Present and process soak (2026-12-04, INVESTIGATION):**
+An already-running SHA-pinned legacy `victory.exe --execute` (PID 3252)
+produced 357 independently captured DXGI Present intervals on owner Windows
+(33.332 ms mean, 33.877 ms p95, 34.433 ms p99, 30.001 Hz cadence).
+A separate owner-private 120-sample process observer spanned 119.984 seconds.
+The original bounded, SHA-pinned, read-only PowerShell 5.1 verifier passed
+nine synthetic negatives and exact owner CSV replay; Windows CI runs only
+synthetic tests. Nonforeground PrintWindow captures showed black outside HUD,
+but cannot prove visible scene content. This validates Present cadence,
+NOT playable GTA VI, game-render FPS, scene pixels or a black-frame root cause.
+[Private-artifact hashes, replay and rollback](docs/R307-NATIVE-PRESENTMON-SOAK.md).
+
+The original owner R304 launcher was additionally **launched in this verified
+session** using the active DEADBYTE process profile's one allowed PowerShell
+`-Command` argument. PID 3252 ran 2026-12-03T18:07:00Z to 18:19:53Z,
+**natural exit 0 after about 773 s**, and source/game/runner hashes remained
+unchanged. Source-bound GPU queue reported nonzero host draw/dispatch paths.
+A separate native 24-bit per-pixel differential confirmed 1,718,874 black
+non-HUD pixels in both offscreen captures; this is **not** actual D3D12
+backbuffer readback, and is **not** gameplay evidence.
+The existing `diagnostics` feature has the next pre-Present readback path.
+[Owner launch receipts, source bounds, PNG differential and rollback](docs/R307-OWNER-NATIVE-TITLE-PRESENT-EVIDENCE.md).
 
 **R306 fatal native GPU marker regression (2026-12-04, INTEGRATION):**
 The original R240/R254 GPU event verifier could accept a complete
