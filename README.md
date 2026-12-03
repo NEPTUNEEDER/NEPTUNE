@@ -22,6 +22,17 @@ but cannot prove visible scene content. This validates Present cadence,
 NOT playable GTA VI, game-render FPS, scene pixels or a black-frame root cause.
 [Private-artifact hashes, replay and rollback](docs/R307-NATIVE-PRESENTMON-SOAK.md).
 
+The original owner R304 launcher was additionally **launched in this verified
+session** using the active DEADBYTE process profile's one allowed PowerShell
+`-Command` argument. PID 3252 ran 2026-12-03T18:07:00Z to 18:19:53Z,
+**natural exit 0 after about 773 s**, and source/game/runner hashes remained
+unchanged. Source-bound GPU queue reported nonzero host draw/dispatch paths.
+A separate native 24-bit per-pixel differential confirmed 1,718,874 black
+non-HUD pixels in both offscreen captures; this is **not** actual D3D12
+backbuffer readback, and is **not** gameplay evidence.
+The existing `diagnostics` feature has the next pre-Present readback path.
+[Owner launch receipts, source bounds, PNG differential and rollback](docs/R307-OWNER-NATIVE-TITLE-PRESENT-EVIDENCE.md).
+
 **R306 fatal native GPU marker regression (2026-12-04, INTEGRATION):**
 The original R240/R254 GPU event verifier could accept a complete
 synthetic PASS transcript alongside one of three native failure-exit tokens

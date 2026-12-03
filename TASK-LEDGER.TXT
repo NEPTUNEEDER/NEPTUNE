@@ -1,5 +1,36 @@
 NEPTUNE TASK LEDGER
 
+Revision ID: R307-OWNER-NATIVE-TITLE
+Classification: INVESTIGATION / real native Windows title process and DXGI capture
+Source baseline main: 2bbc8cc9d38bab38d6e4abc3c7fdcfc9b5ad1fe6a139b0bd2712a9345bef0c80
+Legacy Victory source: a4d6749a553b1213c7818ca84860781833122ae7
+Runner sha256: DE460C1F561D644FC45B01C5AE356B641CC1A2A3E01332A27589B588AC2709C3
+Game sha256: E95020B2FA4A721DB3DF59FDECF75621730AC559D8835252F6C3B658D5A08993
+Process-session single -Command argument allowed by live profile max_args=1
+Victory child pid3252, started 2026-12-03T18:07:00.2767765Z
+Exited 2026-12-03T18:19:53.2464141Z natural exit=0 ~=772.97s
+120-second 120-sample soak PASS. Private CSV sha
+9310575884910B3B813084F0804DC0770A677703D554CAC15DCE9BC4048B99C1
+Private bytes first=5893976064 last=5894066176 delta=+90112 bytes
+Intel-signed PresentMon PID3252 12s 357 rows and intervals
+Private CSV sha256 9BEC8007A45366F7658528EF1FA95CB0CC829578283A6C14DA242C73C2B6D19B
+Present p50=33.3308 ms p95=33.8771 ms p99=34.4325 ms, 30.002 Hz
+Two offscreen capture SHA: 59C3CCB78BB099F8F46D48E42752ABBE441B7B20FFF7A5DDBDF62ACD9FB9A32A
+8E35EE0F166D4EE212D71F8656FCCB99898F5330CAA10FC8A5C57CCA7A25A631
+Full per-pixel outside HUD: 1718874 black both, zero changed
+GPU host queue source counts frame8192 drawn=77824 dispatched=4096 per report
+Test-first RED missing tool exit1 signed receipt 38e586092fb710f2557b7a46
+GREEN synthetic positives 2 negatives 8 PASS signed receipt 9f8430ee728bf7cb7a1c3830
+Exact title PresentMon CSV replay PASS signed receipt 0a1a416fd7db1aa287c3eee9
+No physical forced termination. R50/Game/runner unchanged.
+Black frame root cause UNKNOWN; gameplay and renderer parity NOT TESTED.
+Main actual title backend integration BLOCKED; license/provenance audit needed.
+Evidence: docs/R307-OWNER-NATIVE-TITLE-PRESENT-EVIDENCE.md
+Rollback: revert R307 squash only; preserve all private game evidence.
+Next: build legacy Victory with diagnostics and direct pre-Present GPU target capture.
+Target completion ETA UNKNOWN, cannot infer from unrelated FPS reports.
+----------------------------------------
+
 Revision ID: R306-FATAL-GPU-RECEIPT-MARKERS
 Classification: INTEGRATION / original log verifier fail-closed fix
 Base main: 42dca5a97be177968db1a1b57f93d954a6e7f1e10d3e9a71982ca0b614cfada6
