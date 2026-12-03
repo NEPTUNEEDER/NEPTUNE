@@ -2,7 +2,28 @@
 
 Snapshot: 2026-12-03. Destination: NEPTUNEEDER/NEPTUNE. Default branch: main.
 
-R303 CI regression (2026-12-03): PR-head hosted Windows job 144116662175 caught MSVC C4127 constant expression, while owner local compiler did not. Portable C ABI check now uses volatile expected values and preserves /W4 /WX without disabling C4127. Latest original source SHA256 5E3896057ACD698D60101BDCF143F90307B6CC593F4E9FD4F8846B4E99FCAD36, updated script SHA256 62319F94B29286772F3BC926A893AE1936391CD12F77DE3C8647CA12087D9189. Owner rerun exit0, native exe 0283CB4AEC24D537956DB053330193EB777FFA724956A9FA386D8D43051AA14B, signed receipt d31809938a8b67fe99225ddb verified. Six GPU API HRESULTs unchanged. Exact PR-head CI after fix required; black frame remains UNKNOWN.\n\nR303 (2026-12-03): original native C / Direct3D12 owner physical
+
+R305 (2026-12-03 UTC / 2026-12-04 Asia/Bangkok):
+Legacy host.rs at source a4d6749a has PORTABLE_VIEWS 1000000,
+DYNAMIC 262144 and null slot 999999; therefore the actual
+title-visible capacity is only 737855 slots (indices 0..737854).
+Existing HostHeap::mirror warns with index/count/for_draw when an
+out-of-bounds slot produces a new highest index.
+Original read-only, SHA-pinned R305 parser implemented test-first.
+Owner WinPS5.1 RED exit1 receipt 8636d72da6924756538173aa;
+GREEN 2 positives + 9 negatives PASS receipt b95ec93bd5b5434f7ee4e97e.
+Exact historical title stderr SHA256
+6B2F0528330DDAA184836DCB4882C12377502C9500004BC4008CF6AF7DB3CC6D
+parsed PASS, zero out-of-bounds mirror warning, verdict UNKNOWN for first
+actual bind/draw access; receipt d646057135b2bc5cdd9b7414. All three
+receipts signature_valid=true. No game was launched this session:
+process_session twice denied start ("process arguments exceed profile
+bounds"), no bypass. Source/game/R50 untouched.
+[Evidence and rollback](R305-DESCRIPTOR-MIRROR-FIRST-USE.md).
+Title playable ETA UNKNOWN; first GPU queue submission/Present still BLOCKED.
+
+
+R303 CI regression (2026-12-03): PR-head hosted Windows job 144116662175 caught MSVC C4127 constant expression, while owner local compiler did not. Portable C ABI check now uses volatile expected values and preserves /W4 /WX without disabling C4127. Latest original source SHA256 5E3896057ACD698D60101BDCF143F90307B6CC593F4E9FD4F8846B4E99FCAD36, updated script SHA256 62319F94B29286772F3BC926A893AE1936391CD12F77DE3C8647CA12087D9189. Owner rerun exit0, native exe 0283CB4AEC24D537956DB053330193EB777FFA724956A9FA386D8D43051AA14B, signed receipt d31809938a8b67fe99225ddb verified. Six GPU API HRESULTs unchanged. Post-merge run 47069095945 completed SUCCESS on exact main 42dca5a9, both required jobs SUCCESS; black frame remains UNKNOWN.\n\nR303 (2026-12-03): original native C / Direct3D12 owner physical
 RTX 4060 descriptor heap admission. Owner Windows 11 Pro build 26300,
 GPU PCI vendor 10DE device 2882, driver 32.0.16.2101, binding Tier 3.
 C source SHA256 5E3896057ACD698D60101BDCF143F90307B6CC593F4E9FD4F8846B4E99FCAD36.
