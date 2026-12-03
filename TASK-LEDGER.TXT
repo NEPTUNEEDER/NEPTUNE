@@ -1,5 +1,38 @@
 NEPTUNE TASK LEDGER
 
+Revision ID: R313-SAME-FRAME-GPU-RT-FINAL
+Classification: INVESTIGATION / exact same-frame physical native D3D12 pixels
+Main baseline: f1cacd1dc30391e1bfaba8b3360908409de440489c2f046b0eeffe7d28c28166
+Actual legacy source: a4d6749a553b1213c7818ca84860781833122ae7
+Owner GPU: RTX4060 Windows x64
+Title PID3944 start 2026-12-03T19:18:37Z end 19:22:56Z natural exit0
+Process_session: ef8b5c55d5fdbec9706c977e5f1d0079e623c2483cc31f340ee5515ead74db5e
+Runner SHA256 F3FC34D6794236BD13BD84DEB58BBEA2056CF6ECA34207D583039993372810C8
+Game SHA256 E95020B2FA4A721DB3DF59FDECF75621730AC559D8835252F6C3B658D5A08993
+Shot frame2367 done=true ended=complete images21 saved21 failed0
+Stage RGB pixels: 12 nonblack targets, 9 all black
+Two 1280x720 format28 0x4 render-target -> 0x800 copy-source snapshots 100% nonblack
+Same-frame final frame-2367.png all 518400 RGB black pixels
+Private snaps metadata SHA256 0BFC67506E4E1ECCBDD58100CCB033002EBFFB8A8FEDBCADC89F7DA7BDE619E4
+Private frame SHA256 1D732A97D842004B253B50809FFB69612406394EF5A2E2A5DABE8E2DBADE7FA3
+Owner private stage image set digest 4AC62A79452D7E94F153C292BC2B4F102EFCC16BA06A96C15189EEBFF9E4FEDB
+Source R313 original verifier SHA256 A09EB74FDC10D8F4826AD703C25E852E1579EF2082D9D5D87D05E41BBDEDC00A
+Native synthetic R313 tests SHA256 77BDD1E631310F3C304EF31EE611D8C2F8C3D705801BFD0FA6FEFD73007E90C5
+RED missing implementation exit1 receipt 74b20790c535779603ea1f60
+First GREEN failed test-fixture line joining exit1 receipt ef7e28a3d784bb1603d94b6d
+GREEN 1 positive 6 negatives exit0 receipt 5667fd42b7ae9c02b6ad08f9
+Exact owner replay exit0 receipt 2787f6064427545be919a282
+All four receipts signature_valid=true
+R312 same-run event log rows6012 dropped2233, queued2010 claimed19 builder-off203 refused1
+Real stage/final black contrast PASS; source of scene-critical missing composite UNKNOWN
+No proof of actual playable gameplay, native renderer FPS, scene parity or 60 FPS
+No proprietary game images/shader cache/addresses published
+No R50, GAME or old source workspace modified
+ETA UNKNOWN
+Evidence: docs/R313-OWNER-SAME-FRAME-RT-BACKBUFFER-CONTRAST.md
+Rollback: revert R313 squash only and preserve all private owner evidence
+----------------------------------------
+
 Revision ID: R312-SOURCE-BOUND-PIPELINE-SHOT
 Classification: INVESTIGATION / real native GPU shot event evidence
 Baseline main: ffdb16033400aca7c276511f92c0108ab65bf2cda9438f28b82496755ad05bba
