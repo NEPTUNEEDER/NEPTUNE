@@ -154,6 +154,20 @@ jobs:
           }
           $out | ForEach-Object { Write-Output $_ }
           Write-Output 'R300_WINDOWS_PROCESS_SOAK_CI_PASS'
+      # Analyze only synthetic log records. Never run GAME on hosted CI.
+      - name: R302 owner title GPU warning differential
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $out = @(& powershell.exe -NoLogo -NoProfile -NonInteractive -File ./tests/r302-title-warning-audit.ps1 -RepoRoot $env:GITHUB_WORKSPACE)
+          if ($LASTEXITCODE -ne 0 -or
+              $out -cnotcontains 'R302_SYNTHETIC_POSITIVE_PASS' -or
+              $out -cnotcontains 'R302_SYNTHETIC_NEGATIVES_PASS cases=8' -or
+              $out -cnotcontains 'R302_WARNING_CONTRACT_PASS') {
+            throw 'R302_WARNING_DIFF_CI_FAILED'
+          }
+          $out | ForEach-Object { Write-Output $_ }
+          Write-Output 'R302_WARNINGS_WINDOWS_CI_PASS'
       - name: R298 legacy bind-only transcript differential
         shell: pwsh
         run: |
