@@ -71,7 +71,7 @@ Owner native scalar-only execution:
     R303_ARGUMENT_NEGATIVE_PASS
     R303_OWNED_SCRATCH_CLEANED
     Signed coding receipt ID a8bef1287bc8f8d0a20e9f2c
-    Receipt SHA256 179807E498E4432B5F9010B86C878C5B8FA30EF CF58F5558D9CC97412A8F0C49
+    Receipt SHA256 179807E498E4432B5F9010B86C878C5B8FA30EFCF58F5558D9CC97412A8F0C49
 
 Owner physical API execution:
     EXIT=0
@@ -81,10 +81,9 @@ Owner physical API execution:
     R303_PROBE_COMPLETE_NO_GPU_SUBMISSION
     R303_OWNED_SCRATCH_CLEANED
     Signed coding receipt ID 8884b71f1a1ef66da99b287f
-    Receipt SHA256 E680020E984E9FE63AC89BA7664F832F470E09E B575B47B8AE9406C13A1B549
+    Receipt SHA256 E680020E984E9FE63AC89BA7664F832F470E09EB575B47B8AE9406C13A1B549
 
-Note: the two receipt SHA strings above are printed with one readability
-space; remove the space to compare bytes. Receipt IDs are canonical.
+Receipt IDs and SHA-256 values above are canonical.
 
 A stale invocation using the old script hash failed with
 EBUSY at realpath while another engineer updated the source hash pin.
