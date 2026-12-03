@@ -166,6 +166,586 @@ jobs:
           }
           $triage | ForEach-Object { Write-Output $_ }
           Write-Output 'R302_WINDOWS_WARNING_CLASSIFIER_CI_PASS'
+      # R303: original Windows SDK C ABI compile and malformed CLI negative.
+      # GitHub hosts are not the owner's RTX 4060. Never pass -ProbeHardware here.
+      - name: R303 native D3D12 descriptor heap ABI and negative test
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $observed = @(& powershell.exe -NoLogo -NoProfile -NonInteractive -File ./tests/R303-D3D12-CAPACITY.ps1 -SelfTestOnly)
+          if ($LASTEXITCODE -ne 0 -or
+              $observed -cnotcontains 'R303_SCALAR_COUNTS_AND_ABI_PASS' -or
+              $observed -cnotcontains 'R303_ARGUMENT_NEGATIVE_PASS' -or
+              $observed -cnotcontains 'R303_OWNED_SCRATCH_CLEANED' -or
+              @($observed | Where-Object { $_ -cmatch '^R303_NATIVE_EXE_SHA256=[0-9A-F]{64}
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $out = @(& pwsh -NoProfile -NonInteractive -File ./tools/r298-legacy-bind-evidence.ps1 -SelfTest)
+          if ($LASTEXITCODE -ne 0 -or
+              $out -cnotcontains 'R298_SYNTHETIC_BIND_NEGATIVES_PASS cases=6' -or
+              $out -cnotcontains 'R298_SYNTHETIC_BIND_POSITIVE_PASS') {
+            throw 'R298_LEGACY_BIND_TRANSCRIPT_REGRESSION'
+          }
+          Write-Output 'R298_SYNTHETIC_LEGACY_BIND_CI_PASS'
+      - name: R228 bounded native import scan
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $false
+          $exe = Join-Path $env:GITHUB_WORKSPACE 'target\debug\neptune-pe.exe'
+          if (-not (Test-Path -LiteralPath $exe -PathType Leaf)) { throw 'R228_NATIVE_EXE_MISSING' }
+          $lines = @(& $exe imports $exe)
+          if ($LASTEXITCODE -ne 0) { throw 'R228_POSITIVE_IMPORT_SCAN_FAILED' }
+          $summary = @($lines | Where-Object { $_ -cmatch '^imports_count [0-9]+$' })
+          if ($summary.Count -ne 1) { throw 'R228_MISSING_IMPORT_SUMMARY' }
+          $found = @($lines | Where-Object { $_ -cmatch '^import_module ' })
+          $count = [int]($summary[0].Split(' ')[1])
+          if ($found.Count -ne $count) { throw 'R228_IMPORT_COUNT_DIVERGENCE' }
+          $stdout = Join-Path $env:RUNNER_TEMP 'r228-negative.stdout'
+          $stderr = Join-Path $env:RUNNER_TEMP 'r228-negative.stderr'
+          & $exe imports (Join-Path $env:GITHUB_WORKSPACE 'README.md') 1> $stdout 2> $stderr
+          if ($LASTEXITCODE -ne 2) { throw 'R228_NON_PE_IMPORT_ACCEPTED' }
+          if (-not ((Get-Content -LiteralPath $stderr -Raw) -match 'malformed image: DOS header')) {
+            throw 'R228_WRONG_REJECTION_CAUSE'
+          }
+          Write-Output ('R228_BOUNDED_IMPORT_SCAN_CI_PASS count=' + $count + ' malformed_exit=2')
+          # Native negative probe returned 2 by design; assertions above are the gate.
+          # Explicitly return success only after all checks have executed.
+          exit 0
+      # R253: use original synthetic inputs only; private title import names
+      # must never be emitted and no title entry can be admitted.
+      - name: R253 first-hop redacted import coverage differential
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $false
+          $firstHop = @(& cargo.exe test --locked --offline --test import_symbols r253_first_hop_coverage_is_redacted_and_never_admits_guest_execution -- --exact --nocapture --test-threads=1)
+          if ($LASTEXITCODE -ne 0 -or (($firstHop -join "`n") -notlike '*R253_FIRST_HOP_REDACTED_CANDIDATE_PASS positives=1 negatives=2*')) {
+            throw 'R253_NATIVE_FIRST_HOP_ORACLE_FAILED'
+          }
+          $firstHop | ForEach-Object { Write-Output $_ }
+          Write-Output 'R253_FIRST_HOP_NATIVE_CI_PASS'
+      # R255: original synthetic import coordinates; fail closed on absence
+      # or malformed data. No game code, private import names or XDK services.
+      - name: R255 first-uncovered import-coordinate differential
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $false
+          $uncovered = @(& cargo.exe test --locked --offline --test import_symbols r255_first_non_candidate_location_is_redacted_and_never_admits_guest_code -- --exact --nocapture --test-threads=1)
+          if ($LASTEXITCODE -ne 0 -or (($uncovered -join "`n") -notlike '*R255_FIRST_NON_CANDIDATE_DIFFERENTIAL_PASS cases=5*')) {
+            throw 'R255_NATIVE_FIRST_DIFFERENCE_FAILED'
+          }
+          $uncovered | ForEach-Object { Write-Output $_ }
+          Write-Output 'R255_FIRST_UNCOVERED_NATIVE_CI_PASS'
+      # R255: contract audit must run natively, not just appear among Rust
+      # fixtures. These witnesses come from the full original synthetic test.
+      - name: R255 source-bound import contract audit differential
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $false
+          $audit = @(& cargo.exe test --locked --offline --test import_contracts -- --nocapture --test-threads=1)
+          if ($LASTEXITCODE -ne 0) { throw 'R255_IMPORT_CONTRACT_NATIVE_TEST_FAILED' }
+          $r255ExpectedMarkers = @(
+              'R253_CONTRACT_FIRST_GAP_CLI_PASS',
+              'R253_LATE_INVALID_ORDINAL_NO_PARTIAL_RECEIPT_PASS',
+              'R253_DLL_CASE_AND_SYMBOL_CASE_DIFFERENTIAL_PASS',
+              'R253_MALFORMED_IAT_NO_PARTIAL_RECEIPT_PASS',
+              'R253_SHARED_PARSER_DIFFERENTIAL_PASS positives=2 negatives=2',
+              'R256_APISET_BOOST_FIRST_IMPORT_PASS',
+              'R256_APISET_CASE_VERSION_DIFFERENTIAL_PASS',
+              'R256_ALL_KNOWN_APISET_STILL_NO_BOOT_PASS',
+              'R256_APISET_ORDINAL_NO_INFERRED_NAME_PASS',
+              'R256_APISET_LATE_INVALID_NO_PARTIAL_REPORT_PASS',
+              'R257_APISET_PID_TID_SHARED_FIRST_HOP_PASS',
+              'R257_APISET_PID_TID_NEGATIVES_PASS'
+          )
+          foreach ($marker in $r255ExpectedMarkers) {
+            if (($audit -join "`n") -notlike ('*' + $marker + '*')) {
+              throw ('R255_IMPORT_CONTRACT_WITNESS_MISSING ' + $marker)
+            }
+          }
+          $audit | ForEach-Object { Write-Output $_ }
+          Write-Output 'R255_IMPORT_CONTRACT_CI_PASS cases=5'
+          Write-Output 'R256_APISET_TYPED_CONTRACT_CI_PASS cases=5'
+          Write-Output 'R257_APISET_PID_TID_CI_PASS cases=2'
+      # R257: synthetic observer contract only. Never launch a title in CI.
+      - name: R257 read-only external runtime observer selftest
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $probe = @(& pwsh -NoProfile -NonInteractive -File ./tests/r257-victory-live.ps1 -RepoRoot $env:GITHUB_WORKSPACE)
+          if ($LASTEXITCODE -ne 0 -or (($probe -join "`n") -notlike '*R257_NATIVE_OBSERVER_CONTRACT_PASS cases=5*')) {
+            throw 'R257_OBSERVER_CI_SELFTEST_FAILED'
+          }
+          $probe | ForEach-Object { Write-Output $_ }
+      # R258: synthetic WER only. No external process or dump access in CI.
+      - name: R258 bounded WER fail-fast signature differential
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $wer = @(& pwsh -NoProfile -NonInteractive -File ./tests/r258-wer-crash.ps1 -RepoRoot $env:GITHUB_WORKSPACE)
+          if ($LASTEXITCODE -ne 0 -or (($wer -join "`n") -notlike '*R258_NATIVE_WER_CONTRACT_PASS cases=9*')) {
+            throw 'R258_WER_CI_DIFFERENTIAL_FAILED'
+          }
+          $wer | ForEach-Object { Write-Output $_ }
+      # R260: original synthetic MINIDUMP only. No owner dump or game in CI.
+      - name: R260 bounded x64 minidump and CLI differential
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $dump = @(& cargo.exe test --locked --offline --test minidump_fault -- --nocapture --test-threads=1)
+          if ($LASTEXITCODE -ne 0 -or
+              (($dump -join "`n") -notlike '*R260_MINIDUMP_SYNTHETIC_PASS cases=9 negatives=8*') -or
+              (($dump -join "`n") -notlike '*R260_MINIDUMP_CLI_ROUNDTRIP_PASS*') -or
+              (($dump -join "`n") -notlike '*R260_MINIDUMP_CLI_BAD_MAGIC_REJECTED_PASS*') -or
+              (($dump -join "`n") -notlike '*R265_MINIDUMP_SYSTEM_INFO_BOUNDS_PASS negatives=4 positive=1*') -or
+              (($dump -join "`n") -notlike '*R265_MINIDUMP_CLI_SHORT_SYSTEM_REJECTED_PASS*')) {
+            throw 'R260_MINIDUMP_CI_DIFFERENTIAL_FAILED'
+          }
+          $dump | ForEach-Object { Write-Output $_ }
+      # R222 is mandatory: native Windows loader and NEPTUNE inspect the same
+      # newly built synthetic MSVC DLL. A C mutation must be rejected.
+      - name: R222 native Windows import TLS differential
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $script = Join-Path $env:GITHUB_WORKSPACE 'tests\r222-native-loader.ps1'
+          if (-not (Test-Path -LiteralPath $script -PathType Leaf)) { throw 'R222_CI_SCRIPT_MISSING' }
+          $observed = @(& $script -RepoRoot $env:GITHUB_WORKSPACE)
+          foreach ($marker in @(
+              'R222_REAL_WINDOWS_LOADER_DIFFERENTIAL_PASS',
+              'R222_NATIVE_EVENT_ORDER_MUTANT_REJECTED',
+              'R222_MISSING_DLL_NEGATIVE_PASS',
+              'R222_MISSING_EXPORT_NEGATIVE_PASS',
+              'R222_OWNED_SCRATCH_CLEANED'
+          )) {
+            if ($observed -cnotcontains $marker) { throw ('R222_CI_REQUIRED_MARKER_MISSING ' + $marker) }
+          }
+          $observed | ForEach-Object { Write-Output $_ }
+
+      # R230: real Windows execution of fixed original x86-64 leaf bytes.
+      # The test file is intentionally not ignored, unlike R222's DLL fixtures.
+      - name: R230 native x64 machine code differential
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $entryResults = @(& cargo.exe test --locked --offline --test native_entry -- --nocapture --test-threads=1)
+          if ($LASTEXITCODE -ne 0) { throw 'R230_NATIVE_ENTRY_EXECUTION_FAILED' }
+          foreach ($marker in @(
+              'R230_FIVE_ARGUMENT_NATIVE_ABI_PASS cases=4',
+              'R230_X64_STACK_ALIGNMENT_PASS',
+              'R230_ARGUMENT_SWAP_MUTANT_REJECTED',
+              'R230_PRIVATE_PAGE_LIFETIME_PASS iterations=4096'
+          )) {
+            if (($entryResults -join "`n") -notlike ('*' + $marker + '*')) { throw ('R230_NATIVE_MARKER_MISSING ' + $marker) }
+          }
+          $entryResults | ForEach-Object { Write-Output $_ }
+          $unit = @(& cargo.exe test --locked --offline --lib native_entry::tests::one_opcode_mutant_reaches_first_difference_not_same_answer -- --nocapture --test-threads=1)
+          if ($LASTEXITCODE -ne 0 -or (($unit -join "`n") -notlike '*R230_OPCODE_MUTANT_FIRST_DIFFERENCE*')) { throw 'R230_OPCODE_MUTANT_NOT_CAUGHT' }
+          $unit | ForEach-Object { Write-Output $_ }
+          Write-Output 'R230_REAL_WIN64_MACHINE_CODE_PASS'
+
+      # R233 executes only the original, byte-verified synthetic PE leaf.
+      # No image, service, import, TLS, or guest code is executed.
+      - name: R233 fixed synthetic PE entry differential
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $mappedResults = @(& cargo.exe test --locked --offline --test mapped_entry -- --nocapture --test-threads=1)
+          if ($LASTEXITCODE -ne 0) { throw 'R233_MAPPED_PE_NATIVE_FAILED' }
+          foreach ($marker in @(
+              'R233_MAPPED_PE_NATIVE_ABI_PASS cases=4',
+              'R233_OPCODE_MUTANT_REJECTED',
+              'R233_RAWLESS_ENTRY_REJECTED',
+              'R233_UNSUPPORTED_SEMANTICS_REJECTED',
+              'R233_BOUNDED_FILE_NEGATIVES_PASS'
+          )) {
+            if (($mappedResults -join "`n") -notlike ('*' + $marker + '*')) { throw ('R233_REQUIRED_MARKER_MISSING ' + $marker) }
+          }
+          $mappedResults | ForEach-Object { Write-Output $_ }
+          Write-Output 'R233_REAL_FIXED_PE_ENTRY_CI_PASS'
+      # R234: only a byte-verified original PE32+ fixture may bind one
+      # in-process Win64 service callback through a private RW IAT page.
+      - name: R234 fixed Win64 synthetic IAT callback differential
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $bridgeResults = @(& cargo.exe test --locked --offline --test import_bridge -- --nocapture --test-threads=1)
+          if ($LASTEXITCODE -ne 0) { throw 'R234_NATIVE_IMPORT_BRIDGE_FAILED' }
+          foreach ($marker in @(
+              'R234_NATIVE_IMPORT_ABI_PASS cases=6',
+              'R234_IMPORT_NAME_AND_THUNK_MUTANTS_REJECTED',
+              'R234_MACHINE_AND_LAYOUT_MUTANTS_REJECTED',
+              'R234_IMPORT_DIRECTORY_BOUNDS_REJECTED',
+              'R234_PRIVATE_IAT_LIFETIME_PASS iterations=256',
+              'R234_INDEPENDENT_IMPORT_PAGES_PASS workers=4 calls=128'
+          )) {
+            if (($bridgeResults -join "`n") -notlike ('*' + $marker + '*')) {
+              throw ('R234_REQUIRED_MARKER_MISSING ' + $marker)
+            }
+          }
+          $bridgeResults | ForEach-Object { Write-Output $_ }
+          $r250ExpectedMarkers = @(
+              'R250_TWO_IMPORT_WIN64_ABI_PASS cases=6',
+              'R250_TWO_IMPORT_MUTANTS_REJECTED cases=15',
+              'R250_CLI_TWO_IMPORT_PASS positives=6 negatives=5',
+              'R250_WIN32_HOST_IAT_NATIVE_PASS',
+              'R250_HOST_IMPORT_MUTANTS_REJECTED cases=8',
+              'R250_WIN32_HOST_IAT_CLI_PASS positives=1 negatives=2',
+              'R250_NAMED_PID_HOST_ABI_PASS cases=6 negatives=8',
+              'R250_CLI_PID_HOST_IAT_PASS positives=4 negatives=4'
+          )
+          foreach ($marker in $r250ExpectedMarkers) {
+            if (($bridgeResults -join "`n") -notlike ('*' + $marker + '*')) {
+              throw ('R250_REQUIRED_MARKER_MISSING ' + $marker)
+            }
+          }
+          $r259ExpectedMarkers = @(
+              'R259_APISET_NATIVE_TWO_IMPORT_PASS',
+              'R259_APISET_NEGATIVE_PASS mutants=7 oversized=1',
+              'R259_APISET_LIFETIMES_PASS serial=256 parallel=256'
+          )
+          foreach ($marker in $r259ExpectedMarkers) {
+            if (($bridgeResults -join [Environment]::NewLine) -notlike ('*' + $marker + '*')) {
+              throw ('R259_REQUIRED_MARKER_MISSING ' + $marker)
+            }
+          }
+          Write-Output 'R259_APISET_NATIVE_CI_PASS cases=3'
+          foreach ($marker in @(
+              'R290_NATIVE_PROCESS_HANDLE_ROUNDTRIP_PASS',
+              'R290_PROCESS_HANDLE_NEGATIVES_PASS mutants=5',
+              'R290_PROCESS_HANDLE_LIFETIMES_PASS serial=128 parallel=128'
+          )) {
+            if (($bridgeResults -join [Environment]::NewLine) -notlike ('*' + $marker + '*')) {
+              throw ('R290_REQUIRED_MARKER_MISSING ' + $marker)
+            }
+          }
+          Write-Output 'R290_PROCESS_HANDLE_NATIVE_CI_PASS cases=3'
+          Write-Output 'R234_REAL_WIN64_SYNTHETIC_IMPORT_CI_PASS'
+          Write-Output 'R252_R250_NATIVE_IMPORT_MARKERS_PASS cases=8'
+      # R235: independent original host-work admission accounting only.
+      # This is not a GPU residency query, async worker or title renderer.
+      - name: R235 bounded host work budget differential
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $false
+          $budgetResults = @(& cargo.exe test --locked --offline --test work_budget -- --nocapture --test-threads=1)
+          if ($LASTEXITCODE -ne 0) { throw 'R235_BUDGET_DIFFERENTIAL_FAILED' }
+          foreach ($marker in @(
+              'R235_BACKPRESSURE_NEGATIVES_PASS bytes=10 slots=2',
+              'R235_FENCE_FIRST_DIFFERENCE_REJECTED',
+              'R235_SCALAR_QUEUE_ORACLE_PASS events=4096',
+              'R235_SERIAL_OWNERSHIP_PASS workers=4 calls=512',
+              'R235_UINT64_AND_CONFIGURATION_NEGATIVES_PASS'
+          )) {
+            if (($budgetResults -join "`n") -notlike ('*' + $marker + '*')) {
+              throw ('R235_REQUIRED_MARKER_MISSING ' + $marker)
+            }
+          }
+          $budgetResults | ForEach-Object { Write-Output $_ }
+          Write-Output 'R235_BOUNDED_WORK_BUDGET_CI_PASS'
+      # R236 CI is a real Windows MSVC compile and deterministic native ABI
+      # selftest. GitHub hosted runners are NOT physical RTX 4060 witnesses.
+      - name: R236 native DXGI budget ABI selftest
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $observedDxgi = @(& pwsh -NoProfile -NonInteractive -File ./tests/r236-dxgi-budget.ps1 -RepoRoot $env:GITHUB_WORKSPACE)
+          if ($LASTEXITCODE -ne 0) { throw 'R236_NATIVE_DXGI_RUN_FAILED' }
+          foreach ($marker in @(
+              'R236_BUDGET_OVERAGE_MUTANT_REJECTED',
+              'R236_UINT64_HEADROOM_BOUNDARY_PASS',
+              'R236_RAW_SEGMENT_FIELDS_PASS',
+              'R236_DERIVE_INPUT_UNCHANGED_PASS',
+              'R236_DXGI_NATIVE_SELFTEST_PASS',
+              'R236_OWNED_SCRATCH_CLEANED'
+          )) {
+            if ($observedDxgi -cnotcontains $marker) {
+              throw ('R236_REQUIRED_MARKER_MISSING ' + $marker)
+            }
+          }
+          $observedDxgi | ForEach-Object { Write-Output $_ }
+          Write-Output 'R236_DXGI_NATIVE_CI_PASS'
+      # R237 is an independent original CPU-only changing-budget admission
+      # model. Hosted CI runs synthetic work, not a physical GPU query.
+      - name: R237 changing DXGI budget admission differential
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $false
+          $dynamicResults = @(& cargo.exe test --locked --offline --test dxgi_admission -- --nocapture --test-threads=1)
+          if ($LASTEXITCODE -ne 0) { throw 'R237_DYNAMIC_BUDGET_TEST_FAILED' }
+          foreach ($marker in @(
+              'R237_DYNAMIC_BUDGET_SCALAR_ORACLE_PASS events=4096',
+              'R237_BUDGET_SHRINK_NO_MUTATION_PASS',
+              'R237_ADAPTER_SEGMENT_MUTANTS_REJECTED',
+              'R237_SATURATING_HEADROOM_BOUNDARIES_PASS',
+              'R237_RESERVATION_HINTS_UNMODIFIED_PASS',
+              'R237_HOST_FENCE_LIFETIME_PRESERVED',
+              'R237_R236_RECORDED_BUDGET_FIXTURE_PASS'
+          )) {
+            if (($dynamicResults -join "`n") -notlike ('*' + $marker + '*')) {
+              throw ('R237_MARKER_MISSING ' + $marker)
+            }
+          }
+          $dynamicResults | ForEach-Object { Write-Output $_ }
+          Write-Output 'R237_DYNAMIC_BUDGET_CI_PASS'
+      # R240: native SDK compile, bounded scalar byte mutation and rejected
+      # unsupported-argument control. Physical D3D12 execution is owner-only.
+      - name: R240 native D3D12 copy fence selftest
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $d3d12Results = @(& pwsh -NoProfile -NonInteractive -File ./tests/r240-d3d12-lifetime.ps1 -RepoRoot $env:GITHUB_WORKSPACE)
+          if ($LASTEXITCODE -ne 0) { throw 'R240_NATIVE_D3D12_SELFTEST_FAILED' }
+          foreach ($marker in @(
+              'R240_FENCE_REMOVAL_SENTINEL_REJECTED',
+              'R240_FIRST_DIFFERENCE_MUTANT_REJECTED byte=127',
+              'R240_SYNTHETIC_PATTERN_PASS iterations=4 bytes=4096',
+              'R240_NATIVE_CPP_SELFTEST_PASS',
+              'R240_ARGUMENT_NEGATIVE_REJECTED exit=2',
+              'R244_INJECTED_TIMEOUT_FAIL_CLOSED exit=54',
+              'R244_INJECTED_PREMATURE_FAIL_CLOSED exit=54',
+              'R244_INJECTED_REMOVED_FAIL_CLOSED exit=54',
+              'R244_INJECTED_WAIT_FAILED_FAIL_CLOSED exit=54',
+              'R244_INJECTED_READY_SAFE_RELEASE_PASS',
+              'R244_FAIL_CLOSED_DIFFERENTIAL_PASS negatives=4 positive=1',
+              'R240_NATIVE_D3D12_CI_SELFTEST_PASS',
+              'R240_OWNED_SCRATCH_CLEANED'
+          )) {
+            if ($d3d12Results -cnotcontains $marker) {
+              throw ('R240_NATIVE_D3D12_MARKER_MISSING ' + $marker)
+            }
+          }
+          $d3d12Results | ForEach-Object { Write-Output $_ }
+          Write-Output 'R240_NATIVE_D3D12_CI_PASS'
+      # R271: source-keyed DXIL precompile cache with independent mutation tests.
+      # No downloaded SDK binaries, proprietary title shader or PSO reuse claim.
+      - name: R271 DXIL source-keyed precompile cache differential
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $cacheResults = @(& pwsh -NoProfile -NonInteractive -File ./tests/r271-precompile-cache.ps1 -RepoRoot $env:GITHUB_WORKSPACE)
+          if ($LASTEXITCODE -ne 0 -or $cacheResults -cnotcontains 'R271_DXIL_PRECOMPILE_HIT_MISS_PASS cases=2' -or $cacheResults -cnotcontains 'R271_DXIL_PRECOMPILE_NO_REWRITE_PASS' -or $cacheResults -cnotcontains 'R271_DXIL_PRECOMPILE_INVALIDATION_PASS cases=3' -or $cacheResults -cnotcontains 'R271_DXIL_PRECOMPILE_NEGATIVES_PASS cases=4' -or $cacheResults -cnotcontains 'R272_SOURCE_PREPROCESSOR_NEGATIVES_PASS cases=2' -or $cacheResults -cnotcontains 'R279_DXIL_FORGED_DIGEST_MAGIC_NEGATIVE_PASS cases=1' -or $cacheResults -cnotcontains 'R280_DXBC_CONTAINER_SIZE_NEGATIVE_PASS cases=1' -or $cacheResults -cnotcontains 'R284_DXBC_PART_BOUNDS_NEGATIVES_PASS cases=2' -or $cacheResults -cnotcontains 'R285_DXBC_PART_SPAN_NEGATIVES_PASS cases=2' -or $cacheResults -cnotcontains 'R271_OWNED_TEST_SCRATCH_CLEANED') {
+            throw 'R271_PRECOMPILE_NATIVE_CI_FAILED'
+          }
+          $cacheResults | ForEach-Object { Write-Output $_ }
+          Write-Output 'R271_PRECOMPILE_NATIVE_CI_PASS'
+      # R298: Windows PowerShell 5.1 turns native stderr into ErrorRecords.
+      # Exercise expected-failure branches under both hosts, not just pwsh 7.
+      - name: R298 Windows PowerShell 5.1 DXIL precompile negatives
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $legacy = @(& powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File ./tests/r271-precompile-cache.ps1 -RepoRoot $env:GITHUB_WORKSPACE)
+          if ($LASTEXITCODE -ne 0 -or
+              $legacy -cnotcontains 'R271_DXIL_PRECOMPILE_NEGATIVES_PASS cases=4' -or
+              $legacy -cnotcontains 'R272_SOURCE_PREPROCESSOR_NEGATIVES_PASS cases=2' -or
+              $legacy -cnotcontains 'R271_OWNED_TEST_SCRATCH_CLEANED') {
+            throw 'R298_PS51_PRECOMPILE_NEGATIVE_CI_FAILED'
+          }
+          $legacy | ForEach-Object { Write-Output $_ }
+          Write-Output 'R298_PS51_PRECOMPILE_NEGATIVE_CI_PASS'
+      # Public-SDK/DXC compilation and scalar negatives on the hosted runner.
+      # Physical GPU dispatch and readback are separately verified by the owner.
+      - name: R259 native DXIL compute selftest
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $computeResults = @(& pwsh -NoProfile -NonInteractive -File ./tests/r259-dxil-compute.ps1 -RepoRoot $env:GITHUB_WORKSPACE)
+          $computeResults | ForEach-Object { Write-Output $_ }
+          if ($LASTEXITCODE -ne 0) { throw 'R259_NATIVE_DXIL_SELFTEST_FAILED' }
+          foreach ($marker in @(
+              'R259_SCALAR_ORACLE_PASS words=256',
+              'R259_MUTANT_FIRST_DIFFERENCE_PASS index=127',
+              'R259_BOUNDS_PASS bytes=1024 wait_ms=10000 dxil_max=1048576',
+              'R259_NATIVE_SELFTEST_PASS',
+              'R271_R259_DXIL_CACHE_CONSUMED_PASS',
+              'R259_BAD_ARGUMENT_REJECTED exit=2',
+              'R259_MISSING_DXIL_REJECTED exit=20',
+              'R259_OWNED_SCRATCH_CLEANED'
+          )) {
+            if ($computeResults -cnotcontains $marker) { throw ('R259_NATIVE_MARKER_MISSING ' + $marker) }
+          }
+          Write-Output 'R259_NATIVE_DXIL_CI_PASS'
+      # R264: two FIXED public API-set versions and single-pass first gap.
+      # No guest code, inferred ABI, private DLL path or title execution.
+      - name: R264 public API-set loader first-gap differential
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $false
+          $apiSetProbe = @(& cargo.exe test --locked --offline --test import_contracts r264_ -- --nocapture --test-threads=1)
+          if ($LASTEXITCODE -ne 0 -or (($apiSetProbe -join [Environment]::NewLine) -notlike '*R264_SINGLE_SCAN_FIRST_GAP_PASS*') -or (($apiSetProbe -join [Environment]::NewLine) -notlike '*R264_APISET_LOADER_NAME_ONLY_PASS*') -or (($apiSetProbe -join [Environment]::NewLine) -notlike '*R264_V110_PUBLIC_APISET_LOADER_PASS*') -or (($apiSetProbe -join [Environment]::NewLine) -notlike '*R264_APISET_CASE_MODULE_ORDINAL_NEGATIVES_PASS cases=4*') -or (($apiSetProbe -join [Environment]::NewLine) -notlike '*R264_CORRUPT_IAT_NO_PARTIAL_OBSERVATION_PASS*')) {
+            throw 'R264_APISET_NATIVE_CI_FAILED'
+          }
+          $apiSetProbe | ForEach-Object { Write-Output $_ }
+          Write-Output 'R264_APISET_NATIVE_CI_PASS'
+      # R263/R264: inspect one complete validated import table exactly once.
+      # Do not execute guest code, infer ABI or claim title boot from a hit.
+      - name: R263 bounded first-gap host export name differential
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $false
+          $hostProbe = @(& cargo.exe test --locked --offline --test import_contracts r26 -- --nocapture --test-threads=1)
+          if ($LASTEXITCODE -ne 0 -or (($hostProbe -join [Environment]::NewLine) -notlike '*R263_PUBLIC_HOST_NAME_ONLY_PASS*') -or (($hostProbe -join [Environment]::NewLine) -notlike '*R263_WRONG_CASE_MODULE_ORDINAL_REJECTED cases=3*') -or (($hostProbe -join [Environment]::NewLine) -notlike '*R263_LATE_CORRUPT_IAT_NO_RECEIPT_PASS*') -or (($hostProbe -join [Environment]::NewLine) -notlike '*R264_SINGLE_VALIDATED_IMPORT_PASS*') -or (($hostProbe -join [Environment]::NewLine) -notlike '*R264_LATE_INVALID_IAT_NO_ADVISORY_PASS*')) {
+            throw 'R263_HOST_NAME_CI_FAILED'
+          }
+          $hostProbe | ForEach-Object { Write-Output $_ }
+          Write-Output 'R263_FIRST_GAP_HOST_NAME_CI_PASS'
+      # R261: the original R240/R254 live DXGI fields are required by the
+      # bounded offline GPU-fence receipt. Never run a game in hosted CI.
+      - name: R261 bounded live DXGI telemetry differential
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $false
+          $live = @(& cargo.exe test --locked --offline --test r256_gpu_fence_trace r261_ -- --nocapture --test-threads=1)
+          if ($LASTEXITCODE -ne 0 -or (($live -join "`n") -notlike '*R261_LIVE_DXGI_FIELDS_REJECTED cases=4*') -or (($live -join "`n") -notlike '*R261_LIVE_OVERBUDGET_ALLOWED cases=1*')) {
+            throw 'R261_GPU_LIVE_CI_FAILED'
+          }
+          $live | ForEach-Object { Write-Output $_ }
+          Write-Output 'R261_GPU_LIVE_NATIVE_CI_PASS'
+      # R262: virtual image geometry only. No guest title bytes in hosted CI.
+      # The original 192 MiB synthetic fixture stays 1 KiB on disk.
+      - name: R262 sparse PE image header-only native differential
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $sparse = @(& cargo.exe test --locked --offline --test sparse_layout -- --nocapture --test-threads=1)
+          if ($LASTEXITCODE -ne 0 -or (($sparse -join [Environment]::NewLine) -notlike '*R262_LARGE_LAYOUT_CLI_PASS*') -or (($sparse -join [Environment]::NewLine) -notlike '*R262_SPARSE_NEGATIVES_PASS cases=7*') -or (($sparse -join [Environment]::NewLine) -notlike '*R262_HEADER_ONLY_PLAN_PASS file_virtual=1073741824 header_read_limit=2048*') -or (($sparse -join [Environment]::NewLine) -notlike '*R262_REORDERED_NONOVERLAP_PASS*')) {
+            throw 'R262_SPARSE_NATIVE_CI_FAILED'
+          }
+          $sparse | ForEach-Object { Write-Output $_ }
+          Write-Output 'R262_SPARSE_NATIVE_CI_PASS cases=4'
+      # R264: real native Win32 VirtualAlloc reserve/commit, VirtualQuery,
+      # VirtualProtect read-only and VirtualFree. Synthetic data-only pages.
+      - name: R264 Windows sparse virtual memory ownership differential
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $vm = @(& cargo.exe test --locked --offline --test sparse_vm -- --nocapture --test-threads=1)
+          if ($LASTEXITCODE -ne 0 -or (($vm -join [Environment]::NewLine) -notlike '*R264_VIRTUAL_RESERVE_SELECTIVE_COMMIT_PASS reserved=201326592 committed=8192*') -or (($vm -join [Environment]::NewLine) -notlike '*R264_PRECOMMIT_FAIL_CLOSED_PASS negatives=7*') -or (($vm -join [Environment]::NewLine) -notlike '*R264_MALFORMED_RESERVATION_REJECTED cases=5*') -or (($vm -join [Environment]::NewLine) -notlike '*R264_RELEASE_CYCLES_PASS cycles=32 guest_executed=0*')) {
+            throw 'R264_SPARSE_VM_NATIVE_CI_FAILED'
+          }
+          $vm | ForEach-Object { Write-Output $_ }
+          Write-Output 'R264_SPARSE_VM_NATIVE_CI_PASS cases=4'
+      # R266: actual Win32 backing for selected original synthetic PE32+ bytes,
+      # read-only page state, zero-fill and budget/lifetime differential.
+      - name: R266 sparse PE raw-byte Win32 read-only differential
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $rawPages = @(& cargo.exe test --locked --offline --test sparse_raw_pages -- --nocapture --test-threads=1)
+          if ($LASTEXITCODE -ne 0 -or (($rawPages -join [Environment]::NewLine) -notlike '*R266_RAW_PAGE_ORACLE_PASS reserved=201326592 committed=12288 pages=3 guest_executed=0*') -or (($rawPages -join [Environment]::NewLine) -notlike '*R266_FILE_METADATA_NEGATIVES_PASS cases=5*') -or (($rawPages -join [Environment]::NewLine) -notlike '*R266_PAGE_PRECOMMIT_NEGATIVES_PASS cases=7*') -or (($rawPages -join [Environment]::NewLine) -notlike '*R266_PAGE_COPY_RELEASE_PASS cycles=64 guest_executed=0*')) {
+            throw 'R266_NATIVE_RAW_PAGE_CI_FAILED'
+          }
+          $rawPages | ForEach-Object { Write-Output $_ }
+          Write-Output 'R266_NATIVE_RAW_PAGE_CI_PASS cases=4'
+      # R266: host-only CreateThread(HANDLE, SIZE_T, callback, LPVOID, DWORD, LPDWORD).
+      # Synthetic owned callback. No guest import or Xbox service.
+      - name: R266 owned Win64 CreateThread six-argument host ABI
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $threadAbi = @(& cargo.exe test --locked --offline --test thread_abi -- --nocapture --test-threads=1)
+          if ($LASTEXITCODE -ne 0 -or (($threadAbi -join [Environment]::NewLine) -notlike '*R266_OWNED_THREAD_HOST_ABI_PASS cases=4*') -or (($threadAbi -join [Environment]::NewLine) -notlike '*R266_UNREVIEWED_FLAGS_REJECTED cases=5*') -or (($threadAbi -join [Environment]::NewLine) -notlike '*R266_SERIAL_HANDLE_LIFETIME_PASS iterations=32*')) {
+            throw 'R266_HOST_THREAD_CI_FAILED'
+          }
+          $threadAbi | ForEach-Object { Write-Output $_ }
+          Write-Output 'R266_HOST_THREAD_NATIVE_CI_PASS cases=3'
+      # R268: byte-exact original PE32+ -> private IAT -> six-argument Win64 callback.
+      - name: R268 exact PE Win64 six-argument indirect IAT differential
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $sixArgs = @(& cargo.exe test --locked --offline --test six_arg_import -- --nocapture --test-threads=1)
+          if ($LASTEXITCODE -ne 0 -or ($sixArgs -cnotcontains 'test r268_six_win64_arguments_survive_indirect_iat_call ... R268_SIX_ARG_IAT_NATIVE_PASS cases=10') -or ($sixArgs -cnotcontains 'test r268_nonallowlisted_machine_and_import_mutations_are_rejected ... R268_SIX_ARG_MUTANTS_REJECTED cases=12') -or ($sixArgs -cnotcontains 'test r268_repeat_native_wx_iat_and_unwind_lifetimes ... R268_SIX_ARG_LIFETIME_PASS iterations=32')) {
+            throw 'R268_SIX_ARG_NATIVE_CI_FAILED'
+          }
+          $sixArgs | ForEach-Object { Write-Output $_ }
+          Write-Output 'R268_SIX_ARG_CI_PASS cases=3'
+      # R269: original fixed PE IAT -> bounded owned Win32 thread provider.
+      # Not an Xbox service, game title, or unrestricted guest callback.
+      - name: R269 fixed PE owned Win64 thread IAT differential
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ownedThread = @(& cargo.exe test --locked --offline --test owned_thread_import -- --nocapture --test-threads=1)
+          if ($LASTEXITCODE -ne 0 -or (($ownedThread -join [Environment]::NewLine) -notlike '*R269_GUEST_IAT_OWNED_THREAD_PASS cases=4*') -or (($ownedThread -join [Environment]::NewLine) -notlike '*R269_GUEST_IAT_NEGATIVES_PASS cases=15*') -or (($ownedThread -join [Environment]::NewLine) -notlike '*R269_GUEST_IAT_THREAD_LIFETIME_PASS iterations=32*')) {
+            throw 'R269_OWNED_THREAD_IAT_CI_FAILED'
+          }
+          $ownedThread | ForEach-Object { Write-Output $_ }
+          Write-Output 'R269_OWNED_THREAD_IAT_NATIVE_CI_PASS cases=3'
+      # R269: a complete success transcript must not mask native GPU faults.
+      - name: R269 native GPU failure witness differential
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $fault = @(& cargo.exe test --locked --offline --test r256_gpu_fence_trace r269_native_gpu_failure_cannot_hide_behind_complete_success_receipt -- --exact --nocapture --test-threads=1)
+          if ($LASTEXITCODE -ne 0 -or (($fault -join [Environment]::NewLine) -notlike '*R269_GPU_FAULT_WITNESS_NEGATIVES_PASS cases=10*')) {
+            throw 'R269_NATIVE_GPU_FAULT_CI_FAILED'
+          }
+          $fault | ForEach-Object { Write-Output $_ }
+          Write-Output 'R269_NATIVE_GPU_FAULT_CI_PASS'
+      # R250: validate the Rust CONTEXT memory layout against the actual
+      # Win64 SDK and verify RtlVirtualUnwind with the registered live frame.
+      - name: R250 native Win64 virtual unwind and SDK layout oracle
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $false
+          $layout = @(& pwsh -NoProfile -NonInteractive -File ./tests/r250-win64-context-layout.ps1 -RepoRoot $env:GITHUB_WORKSPACE)
+          if ($LASTEXITCODE -ne 0) { throw 'R250_WIN64_CONTEXT_LAYOUT_FAILED' }
+          foreach ($marker in @(
+              'R250_WIN64_CONTEXT_LAYOUT_PASS bytes=1232 flags=0x100003',
+              'R250_MUTATED_CONTEXT_OFFSET_REJECTED',
+              'R250_NATIVE_CONTEXT_ABI_PASS',
+              'R250_OWNED_SCRATCH_CLEANED'
+          )) {
+            if ($layout -cnotcontains $marker) { throw ('R250_CONTEXT_ABI_MARKER_MISSING ' + $marker) }
+          }
+          $layout | ForEach-Object { Write-Output $_ }
+          $native = @(& cargo.exe test --locked --offline --test import_bridge r250_cli_reconstructs_native_prolog_body_and_epilog -- --nocapture --test-threads=1)
+          if ($LASTEXITCODE -ne 0 -or (($native -join "`n") -notlike '*R250_NATIVE_VIRTUAL_UNWIND_PASS cases=3*')) {
+            throw 'R250_NATIVE_UNWIND_ORACLE_FAILED'
+          }
+          $native | ForEach-Object { Write-Output $_ }
+          Write-Output 'R250_NATIVE_UNWIND_CI_PASS'
+      - name: Native executable positive and negative
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $false
+          $exe = Join-Path $env:GITHUB_WORKSPACE 'target\debug\neptune-pe.exe'
+          if (-not (Test-Path -LiteralPath $exe -PathType Leaf)) { throw 'R216_NATIVE_EXE_MISSING' }
+          $version = & $exe --version
+          if ($LASTEXITCODE -ne 0 -or $version -cne 'neptune-pe 0.1.0') { throw 'R216_NATIVE_VERSION_FAIL' }
+          $parsed = & $exe inspect $exe
+          if ($LASTEXITCODE -ne 0 -or $parsed -cnotcontains 'kind exe-machine-amd64-pe32plus') { throw 'R216_NATIVE_PE_SELF_INSPECT_FAIL' }
+          $stdout = Join-Path $env:RUNNER_TEMP 'r216-malformed.stdout'
+          $stderr = Join-Path $env:RUNNER_TEMP 'r216-malformed.stderr'
+          & $exe inspect (Join-Path $env:GITHUB_WORKSPACE 'README.md') 1> $stdout 2> $stderr
+          $negative = $LASTEXITCODE
+          if ($negative -ne 2) { throw "R216_MALFORMED_PE_ACCEPTED exit=$negative" }
+          $reason = Get-Content -LiteralPath $stderr -Raw
+          if ($reason -notmatch 'malformed image: DOS header') { throw 'R216_INVALID_PE_REJECTION_CAUSE' }
+          $sha = (Get-FileHash -LiteralPath $exe -Algorithm SHA256).Hash
+          Write-Output "R216_NATIVE_EXE_SMOKE_PASS sha256=$sha malformed_exit=2"
+          # The deliberate non-PE rejection leaves LASTEXITCODE=2; the surrounding assertions passed.
+          exit 0
+ }).Count -ne 1 -or
+              $observed -ccontains 'R303_PHYSICAL_CAPACITY_OBSERVED') {
+            $observed | ForEach-Object { Write-Output $_ }
+            throw 'R303_NATIVE_DESCRIPTOR_ABI_FAILED'
+          }
+          $observed | ForEach-Object { Write-Output $_ }
+          Write-Output 'R303_WINDOWS_ABI_CI_PASS_NON_PHYSICAL'
       - name: R298 legacy bind-only transcript differential
         shell: pwsh
         run: |
