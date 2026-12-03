@@ -32,11 +32,11 @@ $text = [regex]::Replace($source, '\x1b\[[0-9;]*m', '')
 if ($text.IndexOf([char]27) -ge 0) { throw 'R302_UNSUPPORTED_ESCAPE_SEQUENCE' }
 $counts = [int[]]@(0,0,0,0,0)
 foreach ($line in ($text -split "`r?`n")) {
-    if ($line -cmatch ' WARN[ ]+victory_gpu::device: a pipeline creation method that is not implemented: the title goes without this pipeline[ ]+slot=0x(218|1c8)[ ]') { $counts[0]++ }
-    if ($line -cmatch ' WARN[ ]+victory_gpu::descriptor::host: host view heap capped at [0-9]+; views past it read a null slot[ ]+count=[0-9]+') { $counts[1]++ }
-    if ($line -cmatch ' WARN[ ]+victory_gpu::draw: a texture picked by index changed after its upload with nothing to tell of it: uploaded again') { $counts[2]++ }
-    if ($line -cmatch ' WARN[ ]+victory_hle::modules::kernel: a host DLL outside the host policy: refused') { $counts[3]++ }
-    if ($line -cmatch ' WARN[ ]+victory_hle::modules::dstorage: dstorage: BCPack requests fail: BCPack tables not bundled: VICTORY_BCPACK_TABLES_PATH is unset') { $counts[4]++ }
+    if ($line -cmatch '^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:\.[0-9]+)?Z[ \t]+WARN[ ]+victory_gpu::device: a pipeline creation method that is not implemented: the title goes without this pipeline[ ]+slot=0x(218|1c8)[ ]') { $counts[0]++ }
+    if ($line -cmatch '^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:\.[0-9]+)?Z[ \t]+WARN[ ]+victory_gpu::descriptor::host: host view heap capped at [0-9]+; views past it read a null slot[ ]+count=[0-9]+') { $counts[1]++ }
+    if ($line -cmatch '^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:\.[0-9]+)?Z[ \t]+WARN[ ]+victory_gpu::draw: a texture picked by index changed after its upload with nothing to tell of it: uploaded again') { $counts[2]++ }
+    if ($line -cmatch '^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:\.[0-9]+)?Z[ \t]+WARN[ ]+victory_hle::modules::kernel: a host DLL outside the host policy: refused') { $counts[3]++ }
+    if ($line -cmatch '^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:\.[0-9]+)?Z[ \t]+WARN[ ]+victory_hle::modules::dstorage: dstorage: BCPack requests fail: BCPack tables not bundled: VICTORY_BCPACK_TABLES_PATH is unset') { $counts[4]++ }
 }
 $after = (Get-FileHash -LiteralPath $LogPath -Algorithm SHA256).Hash
 if ($after -cne $expected) { throw 'R302_LOG_CHANGED_DURING_CLASSIFICATION' }
