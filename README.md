@@ -10,6 +10,21 @@ runtime. Historical NEPTUNE/VIctory work is retained for architectural
 reference; historical guest execution does not prove current-main boot,
 GPU translation or gameplay.
 
+**R308 actual pre-Present GPU source pixels (2026-12-04, INVESTIGATION):**
+The separate SHA-pinned legacy Victory diagnostics build was replay-built offline
+on owner Windows x64 without changing the protected release. A new owner-native
+title test (PID 2292, natural exit 0 after **28.201 seconds**) captured
+10 GPU source-texture PNGs *before* DXGI Present. All 960x540 files
+had identical SHA-256; a full decoded image witness established
+**518,400 black pixels and zero nonblack pixels** in frame 256.
+This is more direct than nonforeground PrintWindow, but it does not
+prove which shader, descriptor, PSO, residency or fence caused the absence
+of scene color. It is **not gameplay**, not 120-second soak, and not FPS
+parity. The original bounded SHA-pinned Windows PowerShell pixel oracle
+passed its synthetic controls and exact private-frame replay; CI runs
+synthetic cases only. No private PNG, title executable or game data is
+published. [R308 proof boundary and private hashes](docs/R308-PREPRESENT-GPU-BLACK-SOURCE.md).
+
 **R307 owner native DXGI Present and process soak (2026-12-04, INVESTIGATION):**
 An already-running SHA-pinned legacy `victory.exe --execute` (PID 3252)
 produced 357 independently captured DXGI Present intervals on owner Windows
