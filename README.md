@@ -10,6 +10,20 @@ runtime. Historical NEPTUNE/VIctory work is retained for architectural
 reference; historical guest execution does not prove current-main boot,
 GPU translation or gameplay.
 
+**R304 physical RTX 4060 descriptor admission (2026-12-03, INVESTIGATION / INTEGRATION):**
+Native MSVC x64 `ID3D12Device::CreateDescriptorHeap` directly tested six
+shader-visible CBV/SRV/UAV heap sizes on owner RTX 4060 (binding tier 3).
+999,999 and 1,000,000 descriptors: `S_OK`. 1,000,001 and the title-side
+request of 1,245,184 plus larger tested counts: `E_INVALIDARG`.
+Original source and SHA-pinned PowerShell 5.1 harness were committed
+byte-for-byte from the owner-tested fixture; hosted Windows CI runs
+the scalar ABI plus invalid-mode negatives without assuming an RTX GPU.
+The observed request cannot be allocated as one shader-visible heap
+on this host; this is **not** proof of the black frame's root cause or
+GTA VI gameplay. Actual descriptor remapping, Present and title FPS
+remain NOT TESTED.
+[Hardware receipts, commands, and rollback](docs/R304-OWNER-D3D12-DESCRIPTOR-CAPACITY.md).
+
 **R302 strict native PSO-slot contract (2026-12-03, INTEGRATION):**
 The existing GPU warning classifier now rejects method slots other
 than 0x1c8 and 0x218, the only two documented unknown-pipeline methods
