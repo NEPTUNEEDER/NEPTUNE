@@ -92,6 +92,21 @@ jobs:
           pwsh -NoProfile -NonInteractive -File ./tests/r297-gpu-replay-selftest.ps1 -RepoRoot $env:GITHUB_WORKSPACE
           if ($LASTEXITCODE -ne 0) { throw 'R297_GPU_REPLAY_NEGATIVE_FAILED' }
           Write-Output 'R297_GPU_REPLAY_CI_PASS'
+      # Original, owner-validated Win64/MSVC synthetic descriptor ABI fixture.
+      # Hosted CI runs scalar/argument negatives only; no physical GPU assumption.
+      - name: R304 native D3D12 descriptor heap ABI selftest
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $out = @(& powershell.exe -NoLogo -NoProfile -NonInteractive -File ./tools/R303-D3D12-CAPACITY.ps1 -SelfTestOnly)
+          if ($LASTEXITCODE -ne 0 -or
+              $out -cnotcontains 'R303_SCALAR_COUNTS_AND_ABI_PASS' -or
+              $out -cnotcontains 'R303_ARGUMENT_NEGATIVE_PASS' -or
+              $out -cnotcontains 'R303_OWNED_SCRATCH_CLEANED') {
+            throw 'R304_NATIVE_DESCRIPTOR_ABI_CI_FAIL'
+          }
+          $out | ForEach-Object { Write-Output $_ }
+          Write-Output 'R304_NATIVE_DESCRIPTOR_ABI_WINDOWS_CI_PASS'
       - name: Cross-format Git blob SHA-1 and SHA-256
         shell: pwsh
         run: |

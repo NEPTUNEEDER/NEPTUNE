@@ -2,6 +2,22 @@
 
 Snapshot: 2026-12-03. Destination: NEPTUNEEDER/NEPTUNE. Default branch: main.
 
+R304 (2026-12-03): owner physical RTX 4060 D3D12 shader-visible
+descriptor admission. Native C x64 fixture PS5.1 scalar/argument
+negative PASS and six physical ID3D12Device::CreateDescriptorHeap
+calls PASS as measured API observations, exit=0. Tier=3 PCI
+10DE:2882. Counts 999999/1000000 S_OK; 1000001/1245184/
+1507328/2097152 E_INVALIDARG (0x80070057). Exactly 1245184
+matches previously observed title-side descriptor request.
+No draw, GPU queue submission, title frame or gameplay.
+Owner signed physical receipt 8884b71f1a1ef66da99b287f
+verified Ed25519. Publishing identical original C and pinned
+PS5.1 harness, with Windows synthetic-only CI, preserves source
+provenance. First missing title descriptor index and black-frame
+cause UNKNOWN; current-main boot NOT TESTED. Completion ETA UNKNOWN.
+[Raw receipt and limits](R304-OWNER-D3D12-DESCRIPTOR-CAPACITY.md).
+
+
 R303 PSO call high-water (2026-12-03): original R302
 warning parser preserves per-slot atomic call-counter maxima.
 Owner-private R297 24,888-byte stderr SHA-256
