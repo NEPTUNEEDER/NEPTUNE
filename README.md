@@ -10,6 +10,24 @@ runtime. Historical NEPTUNE/VIctory work is retained for architectural
 reference; historical guest execution does not prove current-main boot,
 GPU translation or gameplay.
 
+**R309 owner D3D12 GPU readback pixel proof (2026-12-04, INVESTIGATION):**
+Reused the original nine-crate Victory `diagnostics` build rather
+than rewriting its capture path. Owner native R308 `--execute`
+completed with normal exit 0 and emitted fourteen
+`frame-{1..8192}.png` D3D12 copy/readback captures at 960x540.
+All fourteen files had **identical SHA-256** and all 7,257,600
+decoded pixels were opaque black. An original SHA-pinned read-only
+WinPS5.1 verifier passed test-first RED/GREEN (2 positives,
+5 negatives), then exact 14-file owner replay with signed receipts.
+GitHub CI runs synthetic tests only; owner-private game PNGs remain
+on D:. This establishes **black output in the GPU readback
+capture path**, unlike earlier nonforeground PrintWindow only.
+It does not identify whether a shader, PSO, resource transition,
+copy or synchronization failure caused the black image, and it
+does not prove gameplay. The existing `VICTORY_SHOT` pass-level
+diagnostic is the next evidence boundary.
+[Reproduction, source, raw hashed results and rollback](docs/R309-OWNER-GPU-READBACK-BLACK-PNG.md).
+
 **R308 actual pre-Present GPU source pixels (2026-12-04, INVESTIGATION):**
 The separate SHA-pinned legacy Victory diagnostics build was replay-built offline
 on owner Windows x64 without changing the protected release. A new owner-native
