@@ -120,6 +120,7 @@ if ($SelfTest) {
     }
     $cases = @(
         ($base -creplace 'slot=0x1c8','slot=broken')
+        ($base -creplace 'slot=0x1c8','slot=0x3f8')
         ($base -creplace 'count=1245184','count=1')
         ($base -creplace '2026-12-03T00:00:01.000Z WARN','MISSING_TIME WARN')
         ($base + [Environment]::NewLine + '2026-12-03T00:00:08.000Z WARN mystery::module: new warning')
@@ -130,7 +131,7 @@ if ($SelfTest) {
         catch {$rejected++;continue}
         throw ('R302_BAD_TRACE_ACCEPTED index='+$rejected)
     }
-    if($rejected -ne 4){throw 'R302_NEGATIVE_CASE_COUNT_MISMATCH'}
+    if($rejected -ne 5){throw 'R302_NEGATIVE_CASE_COUNT_MISMATCH'}
     $raw=[Text.Encoding]::UTF8.GetBytes($base)
     $hash=[BitConverter]::ToString(([Security.Cryptography.SHA256]::Create()).ComputeHash($raw)).Replace('-','')
     $null=Assert-R302Pinned $raw $hash $hash
@@ -141,7 +142,7 @@ if ($SelfTest) {
     try {$null=Assert-R302Pinned $raw ('0'*64) $hash;throw 'R302_BAD_BEFORE_HASH_ACCEPTED'}
     catch {if($_.Exception.Message -ceq 'R302_BAD_BEFORE_HASH_ACCEPTED'){throw}}
     Write-Output 'R302_SYNTHETIC_POSITIVE_PASS'
-    Write-Output 'R302_SYNTHETIC_NEGATIVES_PASS cases=6'
+    Write-Output 'R302_SYNTHETIC_NEGATIVES_PASS cases=7'
     exit 0
 }
 
