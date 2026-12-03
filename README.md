@@ -10,6 +10,20 @@ runtime. Historical NEPTUNE/VIctory work is retained for architectural
 reference; historical guest execution does not prove current-main boot,
 GPU translation or gameplay.
 
+**R303 PSO atomic call high-water (2026-12-03, INVESTIGATION):**
+The original owner R297 24,888-byte SHA-256-pinned runtime warning log
+contains 29 sampled PSO-method notices, but their per-slot atomic
+`calls` counters report at least **16,384** attempts at vtable
+slot `0x1c8` and **2,048** at `0x218`.
+The existing R302 parser now keeps the per-slot maxima instead of
+discarding counters. A native Windows PowerShell 5.1 RED reproduced
+the missing field; GREEN passed the out-of-order-counter regression,
+existing six negatives, forged BCPack module control and owner log
+replay. All three selected execution receipts verified
+`signature_valid=true`. Neither count means pipeline creation
+success, a rendered scene, actual DXGI Presents or gameplay FPS.
+[Source, reproduce and rollback](docs/R303-PSO-CALL-HIGHWATER.md).
+
 **R302 owner native first-hop GPU warning analysis (2026-12-03, INVESTIGATION):**
 Post-R301 original Windows stderr is now classified with an exact
 in-memory SHA-256 pin, strict UTF-8, six synthetic negatives and a
