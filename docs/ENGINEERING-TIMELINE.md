@@ -20,6 +20,18 @@ ABI selftest / invalid argument rejection; not physical adapter run.
 Next: capture first actual GPU descriptor read/submission/Present.
 Estimated gameplay date UNKNOWN.
 
+
+R302 PSO-slot invariant (2026-12-03): original R302 first-hop
+warning classifier previously admitted slot=0x3f8 although
+historical device.rs has only unknown_pipeline at 0x1c8/0x218.
+Owner Windows PowerShell 5.1 test-first RED exit1:
+R302_BAD_TRACE_ACCEPTED index=1. Source guard GREEN: native
+synthetic seven negatives PASS, unchanged private SHA256-bound
+owner 51-warning replay PASS. CI marker now requires seven.
+No title runtime code altered, no new video frame or gameplay,
+black-screen cause UNKNOWN, ETA UNKNOWN.
+[Exact owner test, provenance, rollback](R302-PSO-SLOT-INVARIANT.md).
+
 R302 (2026-12-03): exact owner native black-frame warning triage.
 Owner previous R301 guest --execute physical process survived 206.129s
 but displayed no changing non-HUD pixels. It is no longer running.

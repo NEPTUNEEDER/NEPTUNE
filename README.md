@@ -28,6 +28,16 @@ verified. Hosted Windows CI builds only the native C ABI/CLI self-tests
 and is not a physical GPU witness.
 [Raw six-count hardware results, commands and rollback](docs/R303-PHYSICAL-D3D12-DESCRIPTOR-LIMIT.md).
 
+**R302 strict native PSO-slot contract (2026-12-03, INTEGRATION):**
+The existing GPU warning classifier now rejects method slots other
+than 0x1c8 and 0x218, the only two documented unknown-pipeline methods
+in the pinned historical device vtable. An owner Windows PowerShell
+5.1 test-first mutation previously accepted slot 0x3f8 (RED) and
+now rejects it (seven synthetic negatives PASS). Exact owner-private
+stderr replay still classifies 51 warnings with unchanged counts.
+This fixes diagnostic trust, NOT the game's black frame or FPS.
+[Evidence and rollback](docs/R302-PSO-SLOT-INVARIANT.md).
+
 **R302 owner native first-hop GPU warning analysis (2026-12-03, INVESTIGATION):**
 Post-R301 original Windows stderr is now classified with an exact
 in-memory SHA-256 pin, strict UTF-8, six synthetic negatives and a
@@ -39,8 +49,8 @@ refusals and 4 CPU instruction emulations. This is **not proof** of the
 root cause of black output; current guest RIP, Present provenance and
 gameplay remain UNKNOWN / NOT TESTED. The initial R302 C++
 heap-size experiment failed compilation with MSVC C1060. A later, separate
-R303 native C experiment *did* execute and verified the host capacity;
-see the R303 record above. No title, shader or
+R303 native C experiment executed successfully and measured the host limit;
+see the R303 physical hardware record above. No title, shader or
 proprietary bytes were pushed. Main remains the original small neptune-pe,
 while the legacy full runtime is not wholesale transferred.
 [Owner receipts, source correlation, limitations and rollback](docs/R302-OWNER-FIRST-HOP-WARNING-CLASSIFICATION.md).
