@@ -10,6 +10,25 @@ runtime. Historical NEPTUNE/VIctory work is retained for architectural
 reference; historical guest execution does not prove current-main boot,
 GPU translation or gameplay.
 
+**R312 owner-native per-pass GPU shot and pipeline readiness (2026-12-04, INVESTIGATION):**
+Used the original Victory `VICTORY_SHOT` diagnostics on the owner's
+authorized title without rewriting or publishing its GPU shaders.
+An R310 completed frame-2880 shot had 30 genuine D3D12 target
+snapshots: **20 contain nonblack RGB pixels** and 10 are all black.
+One 1280x720 intermediate target had **495,841 nonblack pixels**.
+The original SHA-pinned, WinPS5.1 read-only event parser, using
+one positive and five negative synthetic cases, replayed the actual
+6,265-row owner log: **3,917 dropped draw/dispatch events**,
+including 3,699 pipeline queued on first use and 74 claimed by a
+builder. The source uses a default 500-ms per-frame wait budget;
+these are observed pending phases, not proof of shader correctness.
+A separate R311 warm-cache test naturally exited but its shot was
+**incomplete** (no `done`), so its 4,727 observed drop rows
+cannot establish a speedup or regression. R308 final readback PNGs
+were black in a DIFFERENT native run. The exact first divergent
+graphics stage is still UNKNOWN and gameplay NOT TESTED.
+[Raw SHA-pinned local receipts, source bounds and rollback](docs/R312-OWNER-PIPELINE-SHOT-DROP-EVIDENCE.md).
+
 **R309 owner D3D12 GPU readback pixel proof (2026-12-04, INVESTIGATION):**
 Reused the original nine-crate Victory `diagnostics` build rather
 than rewriting its capture path. Owner native R308 `--execute`
