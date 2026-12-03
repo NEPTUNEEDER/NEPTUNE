@@ -1,6 +1,25 @@
 # NEPTUNE — Evidence-gated engineering timeline
 
 Snapshot: 2026-12-03. Destination: NEPTUNEEDER/NEPTUNE. Default branch: main.
+
+R303 (2026-12-03): original native C / Direct3D12 owner physical
+RTX 4060 descriptor heap admission. Owner Windows 11 Pro build 26300,
+GPU PCI vendor 10DE device 2882, driver 32.0.16.2101, binding Tier 3.
+C source SHA256 457FBEE53E2EB4EC1EFD764975FA31BD600878A59126AB9618D513E1DB3FEF15.
+First C toolchain attempt failed compile (C2220/C4005, SDK C4201,
+library parameters used as sources). Script corrected to compile /c
+then link, with SDK-only warning suppression; owner native test exit0,
+signed coding receipt 7c413ad81ca37f341bc17e63 verified.
+Physical D3D12 shader-visible CBV/SRV/UAV heap: 999999 and 1000000
+SUCCESS 0x00000000. 1000001, 1245184, 1507328, 2097152
+FAIL 0x80070057. Source unchanged; no guest executable or GPU command
+submitted; temp objects removed. Proves host capacity warning, not
+root cause of black frame. Required Windows CI performs only native
+ABI selftest / invalid argument rejection; not physical adapter run.
+[Evidence and rollback](R303-PHYSICAL-D3D12-DESCRIPTOR-LIMIT.md).
+Next: capture first actual GPU descriptor read/submission/Present.
+Estimated gameplay date UNKNOWN.
+
 R302 (2026-12-03): exact owner native black-frame warning triage.
 Owner previous R301 guest --execute physical process survived 206.129s
 but displayed no changing non-HUD pixels. It is no longer running.
