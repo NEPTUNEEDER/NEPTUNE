@@ -27,7 +27,7 @@ requested capacity, and records raw HRESULTs.
 ## Exact owned source and test
 
 `tests/R303-D3D12-CAPACITY.c`: original C source. SHA-256:
-`457FBEE53E2EB4EC1EFD764975FA31BD600878A59126AB9618D513E1DB3FEF15`
+`5E3896057ACD698D60101BDCF143F90307B6CC593F4E9FD4F8846B4E99FCAD36`
 
 `tests/R303-D3D12-CAPACITY.ps1`: builds using MSVC x64
 `cl.exe /W4 /WX /wd4201 /TC /c` then `link.exe` against
@@ -37,8 +37,8 @@ All generated objects, executable and command/stdio files stay in one
 random owned scratch path under TEMP, refused if reparse points appear,
 then are removed. The source SHA-256 is checked before and after.
 
-Owner file SHA-256 of tested PS1:
-`787A87FC3A77C5BB5346DCED13704FE2A21AF27FC6B9DAF97ED7EEB04722952D`.
+Owner PowerShell file SHA-256 of latest tested PS1:
+`62319F94B29286772F3BC926A893AE1936391CD12F77DE3C8647CA12087D9189`.
 
 Initial compile attempt failed with MSVC C2220/C4005 and incorrectly
 passed `d3d12.lib` as C source. It was not a D3D12 hardware test.
@@ -142,3 +142,7 @@ a successful heap creation alone does not establish remapping parity.
 Rollback: revert only the R303 squash merge, preserving R50, GAME,
 legacy workspaces, private logs and native receipts. Owner scratch
 objects have already been removed. Do not copy third-party game data.
+
+## R303 final cross-MSVC regression (2026-12-03)
+
+First PR native Windows job 144116662175 **FAIL** under MSVC C4127: constant conditional expression at original C source line 22. Other steps passed. The original owner MSVC had accepted the condition. Instead of suppressing MSVC C4127, the exact scalar ABI check now uses volatile expected values for sizeof(D3D12_DESCRIPTOR_HEAP_DESC) and 6 test counts. Exact C source SHA-256 `5E3896057ACD698D60101BDCF143F90307B6CC593F4E9FD4F8846B4E99FCAD36`. Updated PS1 pins that hash. A fresh owner physical native replay passed exit 0, signed DEADBYTE coding receipt `d31809938a8b67fe99225ddb` with independently verified Ed25519 signature. Native built EXE hash `0283CB4AEC24D537956DB053330193EB777FFA724956A9FA386D8D43051AA14B`. All six GPU HRESULTs **identical** to the prior physical run. Source unchanged after test, no GPU queues or guest executable loaded, randomized generated scratch removed. CI rerun for exact final PR source remains required before merge. The initial C/PS1 hashes, EXE hash and receipt above describe the historical first physical run, not the latest final source.
