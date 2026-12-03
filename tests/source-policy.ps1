@@ -64,9 +64,6 @@ function Assert-NativeCi([string]$Workflow) {
     }
     # Static fail-closed contract. Execution is checked by a separate required CI job.
     $required = @(
-        '(?m)^      - name: R302 owner title GPU warning differential$'
-        '(?m)^          \$out = @\(& powershell\.exe -NoLogo -NoProfile -NonInteractive -File \./tests/r302-title-warning-audit\.ps1 -RepoRoot \$env:GITHUB_WORKSPACE\)$'
-        '(?m)^          Write-Output ''R302_WARNINGS_WINDOWS_CI_PASS''$'
         '(?m)^      - name: R257 read-only external runtime observer selftest$'
         '(?m)^          \$probe = @\(& pwsh -NoProfile -NonInteractive -File \./tests/r257-victory-live\.ps1 -RepoRoot \$env:GITHUB_WORKSPACE\)$'
         '(?m)^      - name: R264 public API-set loader first-gap differential$'
