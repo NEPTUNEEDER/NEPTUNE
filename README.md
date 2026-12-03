@@ -10,6 +10,17 @@ runtime. Historical NEPTUNE/VIctory work is retained for architectural
 reference; historical guest execution does not prove current-main boot,
 GPU translation or gameplay.
 
+**R306 fatal native GPU marker regression (2026-12-04, INTEGRATION):**
+The original R240/R254 GPU event verifier could accept a complete
+synthetic PASS transcript alongside one of three native failure-exit tokens
+(adapter absent, device LUID mismatch or unsupported mode).
+Test-first RED exit 101 demonstrated the false receipt. The bounded fix
+rejects those tokens at either end of a transcript without changing GPU
+submission or resource ownership. Owner native Windows validation:
+263 Rust tests PASS, zero FAIL, 5 ignored, plus fmt, strict Clippy, build
+and source-policy PASS. Hosted exact-head CI is a separate merge gate.
+No new game execution, Present proof or gameplay FPS.
+[Source, negative controls and raw evidence](docs/R306-FATAL-GPU-RECEIPT-MARKERS.md).
 **R305 guest descriptor mirror boundary (2026-12-03 UTC, INVESTIGATION):**
 Read the existing legacy Victory host code rather than rewriting it.
 An RTX 4060 shader-visible heap holds 1,000,000 descriptors in the

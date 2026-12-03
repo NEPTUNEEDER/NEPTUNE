@@ -1,5 +1,19 @@
 NEPTUNE TASK LEDGER
 
+Revision ID: R306-FATAL-GPU-RECEIPT-MARKERS
+Classification: INTEGRATION / original log verifier fail-closed fix
+Base main: 42dca5a97be177968db1a1b57f93d954a6e7f1e10d3e9a71982ca0b614cfada6
+Current main merged normally: 1f3c5f35d1b573aa5d8b342add52680a458c5d96654e56df39af765805fc33ff
+Native R240 return-34/37/2 markers were not checked by GPU receipt verifier
+Test-first RED exit 101 (false success GpuReceipt jobs=4)
+Fix: three tokens in existing failure match, no new allocation or dependency
+Owner Windows Rust 1.100.0: 263 PASS, 0 FAIL, 5 ignored
+GPU trace 14 PASS, 1 ignored; fmt, strict Clippy, build, source-policy PASS
+Evidence: docs/R306-FATAL-GPU-RECEIPT-MARKERS.md
+Title queue, DXGI Present and gameplay remain NOT TESTED
+Host title relaunch BLOCKED by process profile argument bounds
+Hosted exact-head CI required before main merge; rollback R306 squash revert
+----------------------------------------
 Revision ID: R305-DESCRIPTOR-MIRROR-FIRST-USE
 Classification: INVESTIGATION / original source-bound log classifier
 Baseline main: 42dca5a97be177968db1a1b57f93d954a6e7f1e10d3e9a71982ca0b614cfada6

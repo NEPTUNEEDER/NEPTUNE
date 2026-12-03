@@ -1,8 +1,20 @@
 # NEPTUNE — Evidence-gated engineering timeline
 
-Snapshot: 2026-12-03. Destination: NEPTUNEEDER/NEPTUNE. Default branch: main.
+Snapshot: 2026-12-04. Destination: NEPTUNEEDER/NEPTUNE. Default branch: main.
 
 
+R306 (2026-12-04 Asia/Bangkok):
+Owner native Windows test-first RED exit 101 proved an R240/R254 GPU
+receipt accepted a complete synthetic success record plus fatal native
+adapter-missing, device-LUID-mismatch or invalid-mode markers.
+Exact original source at tests/r240-d3d12-lifetime.cpp exits 34, 37 and 2.
+Original two-file fix rejects those tokens and preserves a benign
+selftest control. Owner GREEN: GPU suite 14 PASS / 1 ignored; full
+workspace 263 PASS / 0 FAIL / 5 ignored; fmt, strict Clippy, native
+build and source policy PASS. Raw stdout SHA and repro commands in
+[R306 evidence](R306-FATAL-GPU-RECEIPT-MARKERS.md). Normal merge of
+R305 main 1f3c5f35 into the R306 branch; no force-push and no GAME changes.
+Title GPU submission/Present NOT TESTED; playable ETA UNKNOWN.
 R305 (2026-12-03 UTC / 2026-12-04 Asia/Bangkok):
 Legacy host.rs at source a4d6749a has PORTABLE_VIEWS 1000000,
 DYNAMIC 262144 and null slot 999999; therefore the actual
