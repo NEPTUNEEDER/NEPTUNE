@@ -10,6 +10,25 @@ runtime. Historical NEPTUNE/VIctory work is retained for architectural
 reference; historical guest execution does not prove current-main boot,
 GPU translation or gameplay.
 
+**R307 owner-native title DXGI Presents (2026-12-04, INVESTIGATION):**
+An owner-authorized SHA-pinned legacy Victory `--execute` process **actually ran on
+Windows x64/RTX 4060**, console profile series-s, PID 3252, from
+2026-12-03T18:07:00Z until 18:19:53Z, natural exit code 0. The process
+survived the 120-second native memory soak (120 samples), private bytes
+grew 90,112 B during that bounded window. Intel-signed PresentMon 2.5.1
+captured **357 per-PID DXGI Presents** across 12 seconds: interval
+p50 33.3308 ms, p95 33.8771 ms, p99 34.4325 ms, cadence 30.002 Hz.
+Source-bound Victory log counters show actual host draw/dispatch activity.
+Two offscreen Win32 `PrintWindow` captures remained entirely black outside
+the HUD (1,718,874 pixels compared per frame, zero changed across 22 s).
+**This is not verified gameplay or proof of correct scene output.**
+Native `PrintWindow` can miss D3D12 contents when nonforeground.
+Test-first RED/GREEN, exact SHA-pinned private artifact replay and native
+WinPS5.1 synthetic negatives passed; no title/data/caches uploaded.
+The original nine-crate Victory backend stays in the owner legacy workspace,
+not the `main` `neptune-pe` executable.
+[Raw-safe owner hardware evidence, first divergence and next capture action](docs/R307-OWNER-NATIVE-TITLE-PRESENT-EVIDENCE.md).
+
 **R306 fatal native GPU marker regression (2026-12-04, INTEGRATION):**
 The original R240/R254 GPU event verifier could accept a complete
 synthetic PASS transcript alongside one of three native failure-exit tokens
