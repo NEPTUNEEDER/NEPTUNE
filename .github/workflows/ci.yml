@@ -182,6 +182,22 @@ jobs:
           }
           $out | ForEach-Object { Write-Output $_ }
           Write-Output 'R305_WINDOWS_MIRROR_CI_PASS_NO_TITLE'
+      # R309 original GPU readback PNG negatives only. No private images or game data.
+      - name: R309 native D3D12 readback pixels synthetic negatives
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $result = @(& powershell.exe -NoLogo -NoProfile -NonInteractive -File ./tests/r309-capture-tests.ps1)
+          if ($LASTEXITCODE -ne 0 -or
+              $result -cnotcontains 'R309_SYNTHETIC_POSITIVES_PASS cases=2' -or
+              $result -cnotcontains 'R309_SYNTHETIC_NEGATIVES_PASS cases=5' -or
+              $result -cnotcontains 'R309_SCRATCH_CLEANED' -or
+              $result -cnotcontains 'R309_TESTS_COMPLETE') {
+            $result | ForEach-Object { Write-Output $_ }
+            throw 'R309_NATIVE_CI_FAILURE'
+          }
+          $result | ForEach-Object { Write-Output $_ }
+          Write-Output 'R309_WINDOWS_READBACK_CI_PASS'
       # R307: synthetic PresentMon parser only; no owner title or GPU data in CI.
       - name: R307 bounded owner PresentMon verifier selftest
         shell: pwsh
