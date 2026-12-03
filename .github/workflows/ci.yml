@@ -161,6 +161,7 @@ jobs:
           $triage = @(& powershell.exe -NoLogo -NoProfile -NonInteractive -File ./tools/r302-blackframe-first-hop.ps1 -SelfTest)
           if ($LASTEXITCODE -ne 0 -or
               $triage -cnotcontains 'R302_SYNTHETIC_POSITIVE_PASS' -or
+              $triage -cnotcontains 'R303_SYNTHETIC_PSO_CALL_HIGHWATER_PASS' -or
               $triage -cnotcontains 'R302_SYNTHETIC_NEGATIVES_PASS cases=7') {
             throw 'R302_FIRST_HOP_CLASSIFIER_CI_FAILED'
           }
