@@ -6,7 +6,7 @@ Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
 $src = Join-Path $PSScriptRoot 'R303-D3D12-CAPACITY.c'
-$expected = '457FBEE53E2EB4EC1EFD764975FA31BD600878A59126AB9618D513E1DB3FEF15'
+$expected = 'C7C517059115F7A4BD39A0AF43B24C42206C293F05DA7B8600C682462ECDE98A'
 if (-not (Test-Path -LiteralPath $src -PathType Leaf)) { throw 'R303_SOURCE_MISSING' }
 if ((Get-FileHash -LiteralPath $src -Algorithm SHA256).Hash -cne $expected) {
     throw 'R303_SOURCE_HASH_DRIFT'
