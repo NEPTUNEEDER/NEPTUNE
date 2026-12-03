@@ -49,7 +49,14 @@ function Assert-R302Triage([string]$Transcript) {
             if(!$m.Success -or !$c.Success -or [uint32]::Parse($c.Groups[1].Value) -eq 0){
                 throw 'R302_PSO_SLOT_OR_COUNT_MALFORMED'
             }
-            $slots['0x'+$m.Groups[1].Value.ToLowerInvariant()]=1
+            # The pinned historical device.rs exports only these two
+            # unknown_pipeline method slots. Unknown slots need a new source
+            # provenance check; never classify them as known.
+            $slotKey='0x'+$m.Groups[1].Value.ToLowerInvariant()
+            if($slotKey -cnotin @('0x1c8','0x218')){
+                throw 'R302_UNEXPECTED_PSO_SLOT'
+            }
+            $slots[$slotKey]=1
             if($slots.Count -gt 16){throw 'R302_TOO_MANY_PSO_SLOTS'}
             $counts.Pso++
         } elseif($line.Contains('host view heap capped at ')) {
@@ -127,6 +134,7 @@ if ($SelfTest) {
     }
     $cases = @(
         ($base -creplace 'slot=0x1c8','slot=broken')
+        ($base -creplace 'slot=0x1c8','slot=0x3f8')
         ($base -creplace 'count=1245184','count=1')
         ($base -creplace '2026-12-03T00:00:01.000Z WARN','MISSING_TIME WARN')
         ($base + [Environment]::NewLine + '2026-12-03T00:00:08.000Z WARN mystery::module: new warning')
@@ -137,7 +145,7 @@ if ($SelfTest) {
         catch {$rejected++;continue}
         throw ('R302_BAD_TRACE_ACCEPTED index='+$rejected)
     }
-    if($rejected -ne 4){throw 'R302_NEGATIVE_CASE_COUNT_MISMATCH'}
+    if($rejected -ne 5){throw 'R302_NEGATIVE_CASE_COUNT_MISMATCH'}
     $raw=[Text.Encoding]::UTF8.GetBytes($base)
     $hash=[BitConverter]::ToString(([Security.Cryptography.SHA256]::Create()).ComputeHash($raw)).Replace('-','')
     $null=Assert-R302Pinned $raw $hash $hash
@@ -156,7 +164,7 @@ if ($SelfTest) {
     if ($accepted) { throw 'R303_FORGED_BCPACK_MODULE_ACCEPTED' }
     Write-Output 'R303_FORGED_BCPACK_MODULE_NEGATIVE_PASS'
     Write-Output 'R302_SYNTHETIC_POSITIVE_PASS'
-    Write-Output 'R302_SYNTHETIC_NEGATIVES_PASS cases=6'
+    Write-Output 'R302_SYNTHETIC_NEGATIVES_PASS cases=7'
     exit 0
 }
 

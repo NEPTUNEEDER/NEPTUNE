@@ -10,6 +10,16 @@ runtime. Historical NEPTUNE/VIctory work is retained for architectural
 reference; historical guest execution does not prove current-main boot,
 GPU translation or gameplay.
 
+**R302 strict native PSO-slot contract (2026-12-03, INTEGRATION):**
+The existing GPU warning classifier now rejects method slots other
+than 0x1c8 and 0x218, the only two documented unknown-pipeline methods
+in the pinned historical device vtable. An owner Windows PowerShell
+5.1 test-first mutation previously accepted slot 0x3f8 (RED) and
+now rejects it (seven synthetic negatives PASS). Exact owner-private
+stderr replay still classifies 51 warnings with unchanged counts.
+This fixes diagnostic trust, NOT the game's black frame or FPS.
+[Evidence and rollback](docs/R302-PSO-SLOT-INVARIANT.md).
+
 **R302 owner native first-hop GPU warning analysis (2026-12-03, INVESTIGATION):**
 Post-R301 original Windows stderr is now classified with an exact
 in-memory SHA-256 pin, strict UTF-8, six synthetic negatives and a
