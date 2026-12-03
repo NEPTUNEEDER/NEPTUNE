@@ -1,5 +1,27 @@
 NEPTUNE TASK LEDGER
 
+Revision ID: R302-NATIVE-DSTORAGE-FIRST-FAULT
+Classification: INVESTIGATION / INTEGRATION
+Baseline main: 9a918326b921547e492012d851e4f5ed7930697c757f91a60a0b8f7c33bc895a
+Owner legacy source: a4d6749a553b1213c7818ca84860781833122ae7
+R301 owner process and black-frame witness already recorded; no new launch
+Owner private stderr 24888 bytes / 52 lines; pinned SHA256
+6B2F0528330DDAA184836DCB4882C12377502C9500004BC4008CF6AF7DB3CC6D
+R302 read-only counts: PSO fallback29 / descriptor cap1 /
+ texture refresh14 / host policy denied2 / BCPack missing1
+DStorage missing BCPack table branch returns E_NOTIMPL, guest return UNKNOWN
+RED: 60ec152 missing implementation and aaa617a forged logger accepted
+GREEN: 7c9df95 exact UTC logger anchors; owner PS51 test exit0
+CI: Windows PowerShell 5.1 selftest + four source-policy deletion mutants
+No file bytes of proprietary title, BCPack table, or private log in GitHub
+Actual DXGI Present outcome UNKNOWN; GAME visual progress FAIL (R301)
+Gameplay FPS and title long soak NOT TESTED. Production BLOCKED
+Evidence: docs/R302-NATIVE-GPU-STORAGE-FAILURES.md
+Rollback: targeted R302 squash revert; preserve R50/GAME/ref/dev
+----------------------------------------
+
+
+
 Revision ID: R299-PARSED-BIND-BYTE-IDENTITY
 Classification: INTEGRATION / original read-only evidence verifier
 Base main: e5778af9ce161a8a12561a312bc70e7bf8dbd561a731df30d02ff1b38a4ca104
