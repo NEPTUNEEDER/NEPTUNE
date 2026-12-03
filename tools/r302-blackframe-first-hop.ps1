@@ -66,6 +66,13 @@ function Assert-R302Triage([string]$Transcript) {
             $request=$a
             $counts.Descriptor++
         } elseif($line.Contains('BCPack requests fail:')) {
+            # The message body is untrusted. Only the exact native
+            # DStorage module can establish this BCPack failure class.
+            $body = $line.Substring($header.Length)
+            $prefix = 'victory_hle::modules::dstorage: dstorage: BCPack requests fail:'
+            if (-not $body.StartsWith($prefix, [StringComparison]::Ordinal)) {
+                throw 'R303_BCPACK_LOGGER_MODULE_MISMATCH'
+            }
             $counts.Bcpack++
         } elseif($line.Contains('a texture picked by index changed after its upload')) {
             $m=[regex]::Match($line,'\bbytes=(\d{1,12})\b')
@@ -140,6 +147,14 @@ if ($SelfTest) {
     catch {if($_.Exception.Message -ceq 'R302_TAMPERED_INPUT_ACCEPTED'){throw}}
     try {$null=Assert-R302Pinned $raw ('0'*64) $hash;throw 'R302_BAD_BEFORE_HASH_ACCEPTED'}
     catch {if($_.Exception.Message -ceq 'R302_BAD_BEFORE_HASH_ACCEPTED'){throw}}
+    # R303 test-first: an unrelated source must not impersonate DStorage.
+    # Exact UTC WARN syntax alone does not authenticate the module.
+    $forged = $base + [Environment]::NewLine +
+        '2026-12-03T00:00:08.000Z WARN unrelated::module: BCPack requests fail: synthetic forgery'
+    $accepted = $false
+    try { $null = Assert-R302Triage $forged; $accepted = $true } catch {}
+    if ($accepted) { throw 'R303_FORGED_BCPACK_MODULE_ACCEPTED' }
+    Write-Output 'R303_FORGED_BCPACK_MODULE_NEGATIVE_PASS'
     Write-Output 'R302_SYNTHETIC_POSITIVE_PASS'
     Write-Output 'R302_SYNTHETIC_NEGATIVES_PASS cases=6'
     exit 0
