@@ -10,6 +10,22 @@ runtime. Historical NEPTUNE/VIctory work is retained for architectural
 reference; historical guest execution does not prove current-main boot,
 GPU translation or gameplay.
 
+**R302 owner native first-hop GPU warning analysis (2026-12-03, INVESTIGATION):**
+Post-R301 original Windows stderr is now classified with an exact
+in-memory SHA-256 pin, strict UTF-8, six synthetic negatives and a
+positive test on Windows PowerShell 5.1. Owner log classification PASS:
+51 warnings, 29 unimplemented pipeline calls (slots 0x1c8/0x218),
+1 shader-visible descriptor heap cap (requested 1,245,184, host 1,000,000),
+1 missing BCPack table path, 14 repeated texture uploads, 2 host-policy
+refusals and 4 CPU instruction emulations. This is **not proof** of the
+root cause of black output; current guest RIP, Present provenance and
+gameplay remain UNKNOWN / NOT TESTED. A separate actual RTX 4060 heap-size
+probe did NOT execute because MSVC failed with C1060; do not infer a
+physical descriptor limit from the failed compile. No title, shader or
+proprietary bytes were pushed. Main remains the original small neptune-pe,
+while the legacy full runtime is not wholesale transferred.
+[Owner receipts, source correlation, limitations and rollback](docs/R302-OWNER-FIRST-HOP-WARNING-CLASSIFICATION.md).
+
 **R301 owner physical title-window black-frame witness (2026-12-03, INVESTIGATION):**
 A distinct owner interactive Windows session launched the existing original
 9-crate Victory-derived `victory.exe` with `--execute`, after SHA/AST/disk
