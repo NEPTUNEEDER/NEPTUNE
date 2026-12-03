@@ -1,6 +1,26 @@
 # NEPTUNE — Evidence-gated engineering timeline
 
 Snapshot: 2026-12-03. Destination: NEPTUNEEDER/NEPTUNE. Default branch: main.
+
+R302 (2026-12-03): owner physical R297 stderr recovered, SHA256
+6B2F0528330DDAA184836DCB4882C12377502C9500004BC4008CF6AF7DB3CC6D.
+Original bounded read-only WARN parser added plus 6 synthetic negatives.
+Owner test-first RED exit1 analyzer absent receipt ef6c91a52ac322c55a3daa9e.
+Exact same command replay initially returned deduplicated RED;
+fresh unique execution_nonce GREEN exit0 6/6 negatives receipt
+bf767cebec8413818179a59c. Owner real R297 24,888-byte
+log replay exit0 receipt 71dfa9ff16d8dedf746b49de.
+Independently checked all three signing receipts ok/signature_valid true.
+Counts: 51 WARN; 29 native PSO method E_NOTIMPL notices
+(slot 0x218=13, 0x1c8=16); one host descriptor cap
+1,245,184 requested / 1,000,000 host; one BCPack tables missing;
+four CPU instruction emulation categories; two refused host DLLs.
+Historical device.rs specifically documents create_stream PSO fallback;
+no unsupported claim that slot E_NOTIMPL causes black display.
+Historical queue.rs increments internal FRAMES before conditional
+host.present call, so HUD FPS is no independent Present proof.
+No current-main title execution; gameplay FPS NOT TESTED.
+[Source and rollback](R302-OWNER-GRAPHICS-WARNING-TRIAGE.md).
 R299 (2026-12-03): exact parsed-byte identity for owner bind-only
 evidence. Test-first RED d67acb4 on owner WinPS5.1 exit1
 (Assert-R299PinnedBytes absent). Fix 0a37395 owner GREEN exit0
