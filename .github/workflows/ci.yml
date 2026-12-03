@@ -182,6 +182,22 @@ jobs:
           }
           $out | ForEach-Object { Write-Output $_ }
           Write-Output 'R305_WINDOWS_MIRROR_CI_PASS_NO_TITLE'
+      # R312 synthetic frame-shot parser; owner title events remain local.
+      - name: R312 native source-bound drop event negatives
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $result = @(& powershell.exe -NoLogo -NoProfile -NonInteractive -File ./tests/r312-shot-drop-events-tests.ps1)
+          if ($LASTEXITCODE -ne 0 -or
+              $result -cnotcontains 'R312_SYNTHETIC_POSITIVES_PASS cases=1' -or
+              $result -cnotcontains 'R312_SYNTHETIC_NEGATIVES_PASS cases=5' -or
+              $result -cnotcontains 'R312_OWNED_SCRATCH_CLEANED' -or
+              $result -cnotcontains 'R312_WINDOWS_NATIVE_PARSER_PASS') {
+            $result | ForEach-Object { Write-Output $_ }
+            throw 'R312_NATIVE_SHOT_CI_FAILED'
+          }
+          $result | ForEach-Object { Write-Output $_ }
+          Write-Output 'R312_WINDOWS_NATIVE_SHOT_CI_PASS'
       # R309 original GPU readback PNG negatives only. No private images or game data.
       - name: R309 native D3D12 readback pixels synthetic negatives
         shell: pwsh
