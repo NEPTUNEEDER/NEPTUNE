@@ -196,6 +196,30 @@ fn r269_native_gpu_failure_cannot_hide_behind_complete_success_receipt() {
 }
 
 #[test]
+fn r306_fatal_device_events_cannot_hide_behind_complete_success() {
+    let completed = sample();
+    // Each marker is emitted by the native R240 executable on a failure exit.
+    for failure in [
+        "R240_D3D12_DEVICE_LUID_MISMATCH",
+        "R240_ADAPTER_10DE_2882_NOT_FOUND",
+        "R240_UNSUPPORTED_MODE",
+    ] {
+        must_fail(
+            &format!("{failure}\n{completed}"),
+            "native GPU failure marker",
+        );
+        must_fail(
+            &format!("{completed}\n{failure}"),
+            "native GPU failure marker",
+        );
+    }
+    // A benign self-test marker from that same executable remains allowed.
+    assert!(
+        verify_r240_gpu_trace(&format!("R240_NATIVE_CPP_SELFTEST_PASS\n{completed}")).is_ok()
+    );
+}
+
+#[test]
 fn input_is_bounded_and_no_gpu_data_bytes_are_logged() {
     must_fail(&"junk\n".repeat(35_000), "oversized GPU event log");
 }
