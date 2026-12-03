@@ -10,20 +10,21 @@ runtime. Historical NEPTUNE/VIctory work is retained for architectural
 reference; historical guest execution does not prove current-main boot,
 GPU translation or gameplay.
 
-**R302 native DStorage failure boundary (2026-12-03, INVESTIGATION):**
-The R301 owner-private stderr was replayed by a new original SHA256-pinned,
-strict-UTF8, read-only WinPS 5.1 classifier. Source inspection confirms that
-missing VICTORY_BCPACK_TABLES_PATH causes the legacy DStorage BCPack path to
-return E_NOTIMPL. The owner log contains one matching warning, 29 optional
-PSO creation warnings (existing fallback), one descriptor-cap warning,
-14 texture refresh warnings and two host-policy denials. A test-first
-forged-logger-prefix RED and Windows GREEN are documented, along with
-6 other negative controls. This does NOT prove the black-frame root cause;
-DXGI Present outcome and guest FPS remain UNKNOWN/NOT TESTED.
-BCPack table data in some reference forks has unresolved redistribution
-provenance and has NOT been copied, loaded or published. GAME unchanged,
-title entry not relaunched this session, production BLOCKED, ETA UNKNOWN.
-[Exact byte-bound witness and rollback](docs/R302-NATIVE-GPU-STORAGE-FAILURES.md).
+**R302 owner native first-hop GPU warning analysis (2026-12-03, INVESTIGATION):**
+Post-R301 original Windows stderr is now classified with an exact
+in-memory SHA-256 pin, strict UTF-8, six synthetic negatives and a
+positive test on Windows PowerShell 5.1. Owner log classification PASS:
+51 warnings, 29 unimplemented pipeline calls (slots 0x1c8/0x218),
+1 shader-visible descriptor heap cap (requested 1,245,184, host 1,000,000),
+1 missing BCPack table path, 14 repeated texture uploads, 2 host-policy
+refusals and 4 CPU instruction emulations. This is **not proof** of the
+root cause of black output; current guest RIP, Present provenance and
+gameplay remain UNKNOWN / NOT TESTED. A separate actual RTX 4060 heap-size
+probe did NOT execute because MSVC failed with C1060; do not infer a
+physical descriptor limit from the failed compile. No title, shader or
+proprietary bytes were pushed. Main remains the original small neptune-pe,
+while the legacy full runtime is not wholesale transferred.
+[Owner receipts, source correlation, limitations and rollback](docs/R302-OWNER-FIRST-HOP-WARNING-CLASSIFICATION.md).
 
 **R301 owner physical title-window black-frame witness (2026-12-03, INVESTIGATION):**
 A distinct owner interactive Windows session launched the existing original

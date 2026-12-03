@@ -1,6 +1,26 @@
 # NEPTUNE — Evidence-gated engineering timeline
 
 Snapshot: 2026-12-03. Destination: NEPTUNEEDER/NEPTUNE. Default branch: main.
+R302 (2026-12-03): exact owner native black-frame warning triage.
+Owner previous R301 guest --execute physical process survived 206.129s
+but displayed no changing non-HUD pixels. It is no longer running.
+Original R297 stderr SHA256
+6B2F0528330DDAA184836DCB4882C12377502C9500004BC4008CF6AF7DB3CC6D
+was read-only classified via test-first PowerShell 5.1 parser:
+RED 31c20e1 exit1 missing classifier; GREEN 4e43791 exit0
+synthetic positive and six negatives, actual log exit0.
+51 warnings: pipeline 29 (0x1c8 / 0x218), descriptor cap 1
+(request 1245184 / host 1000000), missing BCPack 1,
+texture reupload 14, host policy 2, CPU fallback 4.
+First observed warning UTC 2026-12-02T23:01:24.309931Z.
+New physical RTX 4060 descriptor admission probe BLOCKED by MSVC
+C1060 before executing GPU code; memory observations do not prove
+system-wide RAM exhaustion. Black-frame root cause UNKNOWN.
+Current-main guest runtime, real FPS and gameplay NOT TESTED.
+No calendar completion ETA, no unauthorized BCPack tables.
+[Evidence and rollback](R302-OWNER-FIRST-HOP-WARNING-CLASSIFICATION.md).
+
+
 R299 (2026-12-03): exact parsed-byte identity for owner bind-only
 evidence. Test-first RED d67acb4 on owner WinPS5.1 exit1
 (Assert-R299PinnedBytes absent). Fix 0a37395 owner GREEN exit0
@@ -31,23 +51,6 @@ production completion UNKNOWN.
 [Evidence, reproduction and rollback](R298-LEGACY-LOADER-BIND-EVIDENCE.md).
 
 Calendar deadline: UNKNOWN. No gameplay ETA is supported by current evidence.
-
-R302 (2026-12-03): owner native failure boundary from R301 stderr.
-Legacy owner Windows full runtime ran in prior R301; current R302 is
-read-only log forensics only. Exact 24,888-byte stderr digest checked
-before, during and after parse; original PowerShell 5.1 classifier counts
-29 PSO fallback warnings, 1 descriptor cap, 14 texture refresh, 2 host
-DLL policy denials, 1 missing BCPack table warning. DStorage source
-returns E_NOTIMPL from missing-path branch, but caller return and first
-DXGI Present result were not independently observed.
-Test-first 60ec152 missing-file RED, aaa617a forged-prefix RED,
-7c9df95 timestamp-anchored GREEN, six original negatives, plus four
-mandatory CI deletion mutants. Owner PowerShell and source-policy PASS.
-BCPack table file is not part of legacy source and reference fork
-redistribution rights remain unverified. No title re-launch in R302.
-GAME scene remains black in R301, boot into gameplay BLOCKED,
-FPS/title long-soak NOT TESTED, completion ETA UNKNOWN.
-[Evidence/rollback](R302-NATIVE-GPU-STORAGE-FAILURES.md).
 
 R301 (2026-12-03): independent owner live native Victory execution.
 Actual `victory.exe` PID 16160 launched through guarded interactive

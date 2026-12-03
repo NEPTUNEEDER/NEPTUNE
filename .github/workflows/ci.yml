@@ -154,19 +154,18 @@ jobs:
           }
           $out | ForEach-Object { Write-Output $_ }
           Write-Output 'R300_WINDOWS_PROCESS_SOAK_CI_PASS'
-      - name: R302 timestamp-anchored Victory fault classifier
+      - name: R302 first-hop native warning parser negatives on Windows PowerShell 5.1
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          $out = @(& powershell.exe -NoLogo -NoProfile -NonInteractive -File ./tests/r302-victory-faults.ps1)
+          $triage = @(& powershell.exe -NoLogo -NoProfile -NonInteractive -File ./tools/r302-blackframe-first-hop.ps1 -SelfTest)
           if ($LASTEXITCODE -ne 0 -or
-              $out -cnotcontains 'R302_SYNTHETIC_CLASSIFICATION_PASS' -or
-              $out -cnotcontains 'R302_LOGGER_PREFIX_NEGATIVE_PASS' -or
-              $out -cnotcontains 'R302_NEGATIVE_CONTROLS_PASS cases=6' -or
-              $out -cnotcontains 'R302_OWNER_LOG_CLASSIFIER_TEST_PASS') {
-            throw 'R302_VICTORY_FAULT_CLASSIFIER_FAILED'
+              $triage -cnotcontains 'R302_SYNTHETIC_POSITIVE_PASS' -or
+              $triage -cnotcontains 'R302_SYNTHETIC_NEGATIVES_PASS cases=6') {
+            throw 'R302_FIRST_HOP_CLASSIFIER_CI_FAILED'
           }
-          Write-Output 'R302_WINDOWS_FAULT_CLASSIFIER_CI_PASS'
+          $triage | ForEach-Object { Write-Output $_ }
+          Write-Output 'R302_WINDOWS_WARNING_CLASSIFIER_CI_PASS'
       - name: R298 legacy bind-only transcript differential
         shell: pwsh
         run: |
