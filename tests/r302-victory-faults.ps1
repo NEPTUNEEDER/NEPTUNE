@@ -69,6 +69,15 @@ try {
        ($other.Output -split "`n") -cnotcontains 'R302_BCPACK_TABLES_UNAVAILABLE=0'){
         throw 'R302_FALSE_BLOCKER_FROM_UNTRUSTED_LINE'
     }
+    # A plausible-looking warning nested in non-logger text must not be
+    # elevated to a real logged DStorage failure.
+    $spoof = Write-Fixture ('FORGED WARN victory_hle::modules::dstorage: dstorage: BCPack requests fail: BCPack tables not bundled: VICTORY_BCPACK_TABLES_PATH is unset')
+    $spoofResult = Invoke-Faults $spoof
+    if($spoofResult.Exit -ne 0 -or ($spoofResult.Output -split "`n") -cnotcontains 'R302_BCPACK_TABLES_UNAVAILABLE=0' -or
+       ($spoofResult.Output -split "`n") -cnotcontains 'R302_DATA_PATH_STATUS=UNKNOWN') {
+        throw 'R302_FORGED_LOGGER_PREFIX_ACCEPTED'
+    }
+    Write-Output 'R302_LOGGER_PREFIX_NEGATIVE_PASS'
     Write-Output 'R302_NEGATIVE_CONTROLS_PASS cases=6'
     Write-Output 'R302_OWNER_LOG_CLASSIFIER_TEST_PASS'
 }
