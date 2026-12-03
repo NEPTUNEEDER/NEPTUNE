@@ -10,6 +10,24 @@ runtime. Historical NEPTUNE/VIctory work is retained for architectural
 reference; historical guest execution does not prove current-main boot,
 GPU translation or gameplay.
 
+**R303 owner physical RTX 4060 shader-visible descriptor capacity (2026-12-03, INVESTIGATION):**
+A new original C/Windows SDK native fixture **ran on the owner's actual RTX 4060**,
+PCI vendor 10DE, device 2882, WMI driver 32.0.16.2101, Windows 11 build 26300,
+Resource Binding Tier 3. It directly called `CreateDescriptorHeap` for
+shader-visible CBV/SRV/UAV heaps and immediately released each created heap.
+999,999 and 1,000,000 views succeeded (HRESULT 0x00000000);
+1,000,001, 1,245,184, 1,507,328, and 2,097,152 were rejected
+(HRESULT 0x80070057). This **confirms the host-cap warning**
+seen in the earlier native title log, but does **not** prove
+which guest descriptors were accessed or why the game remained black.
+No game executed in the R303 experiment; renderer FPS and gameplay
+remain NOT TESTED. Exact original source SHA-256
+`5E3896057ACD698D60101BDCF143F90307B6CC593F4E9FD4F8846B4E99FCAD36`;
+signed owner native execution receipt `d31809938a8b67fe99225ddb`
+verified after cross-MSVC C4127 ABI fix (the first owner run is retained in the R303 evidence record). Hosted Windows CI builds only the native C ABI/CLI self-tests
+and is not a physical GPU witness.
+[Raw six-count hardware results, commands and rollback](docs/R303-PHYSICAL-D3D12-DESCRIPTOR-LIMIT.md).
+
 **R303 PSO atomic call high-water (2026-12-03, INVESTIGATION):**
 The 29 sampled PSO warnings in the owner's R297 log represent
 at least 16,384 native method calls (0x1c8) and 2,048 (0x218).
@@ -41,9 +59,10 @@ positive test on Windows PowerShell 5.1. Owner log classification PASS:
 1 missing BCPack table path, 14 repeated texture uploads, 2 host-policy
 refusals and 4 CPU instruction emulations. This is **not proof** of the
 root cause of black output; current guest RIP, Present provenance and
-gameplay remain UNKNOWN / NOT TESTED. A separate actual RTX 4060 heap-size
-probe did NOT execute because MSVC failed with C1060; do not infer a
-physical descriptor limit from the failed compile. No title, shader or
+gameplay remain UNKNOWN / NOT TESTED. The initial R302 C++
+heap-size experiment failed compilation with MSVC C1060. A later, separate
+R303 native C experiment executed successfully and measured the host limit;
+see the R303 physical hardware record above. No title, shader or
 proprietary bytes were pushed. Main remains the original small neptune-pe,
 while the legacy full runtime is not wholesale transferred.
 [Owner receipts, source correlation, limitations and rollback](docs/R302-OWNER-FIRST-HOP-WARNING-CLASSIFICATION.md).

@@ -1,5 +1,24 @@
 NEPTUNE TASK LEDGER
 
+Revision ID: R303-PHYSICAL-D3D12-DESCRIPTOR-HEAP
+Classification: INVESTIGATION / original native GPU fixture
+Baseline main: 6960cf6e5b9f6c74b4ae3c47d332d27e0582a6d33c14b75dc68f72c00153912d
+Owner hardware: Windows 11 Pro 26300, RTX 4060 10DE:2882
+Driver WMI: 32.0.16.2101; binding Tier 3
+Original C source SHA256: 5E3896057ACD698D60101BDCF143F90307B6CC593F4E9FD4F8846B4E99FCAD36
+MSVC first compile FAIL; fixed compile/link command, fresh run PASS; PR CI then caught C4127, volatile ABI scalar condition fixed; latest owner physical rerun PASS
+999999/1000000 descriptors: 0x00000000 PASS
+1000001/1245184/1507328/2097152: 0x80070057 FAIL
+Owned native EXE SHA256 EA625AAFDF4649D50FD240B191BBA3B2289D222EBF7B6B6F42514F95D4144FF8
+Owner signed receipt d31809938a8b67fe99225ddb signature_valid=true
+No GPU command submission, no game execution, owned scratch removed
+Root cause of R302 host cap warning: device/driver 1000000 threshold observed
+Root cause of black frame UNKNOWN, gameplay/FPS NOT TESTED
+CI: native C ABI test only; physical GPU output cannot come from GitHub CI
+Evidence: docs/R303-PHYSICAL-D3D12-DESCRIPTOR-LIMIT.md
+Rollback: revert R303 squash; preserve R50, GAME, ref, dev, private logs
+----------------------------------------
+
 Revision ID: R302-FIRST-HOP-GPU-WARNING-CLASSIFICATION
 Classification: INVESTIGATION / bounded original read-only parser
 Baseline main: 9a918326b921547e492012d851e4f5ed7930697c757f91a60a0b8f7c33bc895a
