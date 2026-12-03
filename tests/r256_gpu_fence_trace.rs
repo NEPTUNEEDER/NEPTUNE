@@ -214,9 +214,7 @@ fn r306_fatal_device_events_cannot_hide_behind_complete_success() {
         );
     }
     // A benign self-test marker from that same executable remains allowed.
-    assert!(
-        verify_r240_gpu_trace(&format!("R240_NATIVE_CPP_SELFTEST_PASS\n{completed}")).is_ok()
-    );
+    assert!(verify_r240_gpu_trace(&format!("R240_NATIVE_CPP_SELFTEST_PASS\n{completed}")).is_ok());
 }
 
 #[test]
