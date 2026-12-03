@@ -154,6 +154,19 @@ jobs:
           }
           $out | ForEach-Object { Write-Output $_ }
           Write-Output 'R300_WINDOWS_PROCESS_SOAK_CI_PASS'
+      - name: R302 timestamp-anchored Victory fault classifier
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $out = @(& powershell.exe -NoLogo -NoProfile -NonInteractive -File ./tests/r302-victory-faults.ps1)
+          if ($LASTEXITCODE -ne 0 -or
+              $out -cnotcontains 'R302_SYNTHETIC_CLASSIFICATION_PASS' -or
+              $out -cnotcontains 'R302_LOGGER_PREFIX_NEGATIVE_PASS' -or
+              $out -cnotcontains 'R302_NEGATIVE_CONTROLS_PASS cases=6' -or
+              $out -cnotcontains 'R302_OWNER_LOG_CLASSIFIER_TEST_PASS') {
+            throw 'R302_VICTORY_FAULT_CLASSIFIER_FAILED'
+          }
+          Write-Output 'R302_WINDOWS_FAULT_CLASSIFIER_CI_PASS'
       - name: R298 legacy bind-only transcript differential
         shell: pwsh
         run: |
