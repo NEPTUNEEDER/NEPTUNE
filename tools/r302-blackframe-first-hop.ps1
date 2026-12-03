@@ -125,6 +125,24 @@ if ($SelfTest) {
         $summary.FirstWarningUtc -cne '2026-12-03T00:00:01.000Z') {
         throw 'R302_POSITIVE_CLASSIFICATION_MISMATCH'
     }
+    # R303: counters are per-vtable-slot lower bounds, NOT PSO success totals.
+    if($summary.PsoCallHighwater -cne '0x1c8:1,0x218:1'){
+        throw 'R303_MISSING_BASELINE_PSO_CALL_HIGHWATER'
+    }
+    $extra = @(
+        '2026-12-03T00:00:08.000Z WARN victory_gpu::device: a pipeline creation method that is not implemented: the title goes without this pipeline slot=0x1c8 calls=64'
+        '2026-12-03T00:00:09.000Z WARN victory_gpu::device: a pipeline creation method that is not implemented: the title goes without this pipeline slot=0x218 calls=2048'
+        '2026-12-03T00:00:10.000Z WARN victory_gpu::device: a pipeline creation method that is not implemented: the title goes without this pipeline slot=0x1c8 calls=8'
+        '2026-12-03T00:00:11.000Z WARN victory_gpu::device: a pipeline creation method that is not implemented: the title goes without this pipeline slot=0x218 calls=16'
+    ) -join [Environment]::NewLine
+    $replayed=Assert-R302Triage ($base+[Environment]::NewLine+$extra)
+    if($replayed.PsoCallHighwater -cne '0x1c8:64,0x218:2048'){
+        throw 'R303_PSO_HIGHWATER_OVERCOUNT_OR_REORDER'
+    }
+    if($replayed.Pso -ne 6 -or $replayed.Warnings -ne 11){
+        throw 'R303_PSO_SAMPLE_COUNT_CHANGED'
+    }
+    Write-Output 'R303_SYNTHETIC_PSO_CALL_HIGHWATER_PASS'
     $cases = @(
         ($base -creplace 'slot=0x1c8','slot=broken')
         ($base -creplace 'count=1245184','count=1')
