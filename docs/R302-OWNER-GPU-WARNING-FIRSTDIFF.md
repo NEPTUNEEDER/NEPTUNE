@@ -104,8 +104,11 @@ Final owner local PS5.1:
 Tests reject: wrong digest, missing file, zero bytes, unknown GPU
 method slot, malformed timestamp, no relevant event, embedded NUL,
 invalid UTF-8. The code cannot prove the log's external provenance
-merely from its digest. The hosted Windows job must exercise all tests
-on the exact PR head; source-policy.ps1 pins the required CI step.
+merely from its digest. The hosted required windows-native CI job directly runs the R302
+synthetic tests on the exact PR head. The existing source-policy.ps1
+baseline was preserved unchanged: its internal negative-test fixture
+cannot be expanded with an extra required step without also updating
+that fixture. The required native job is the execution gate here.
 
 Final owner selftest stdout SHA256:
     D2F1D426DBA621D97A2F02ABE0DF11432BFBB951851A260B6571C72C2C6A59CC
