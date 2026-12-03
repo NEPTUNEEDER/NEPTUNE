@@ -2,6 +2,31 @@
 
 Snapshot: 2026-12-04. Destination: NEPTUNEEDER/NEPTUNE. Default branch: main.
 
+R316 (2026-12-04 Asia/Bangkok): local legacy Victory D3D12
+diagnostics false-nonblack probe fixed in isolated GPL worktree
+`investigation/r313-black-transition-20261204`, head `8b6bb98f`.
+Source queue.rs previously interpreted unmeasured `None` as a
+verified nonblack previous frame; host.rs:10693 separately converted
+absent `probe` into `Some(false)`. Original Win64 Rust TDD
+RED exit101 (actual Some(false), expected None), GREEN same test exit0;
+full native GPU tests 294 PASS / 0 FAIL / 34 ignored.
+Offline diag runner SHA256 8C1F0B5A89DA3569CCA4CDCF7057456E7393E93A5DE170939268748AB0394ACD.
+Actual owner Windows native game PID18780: UTC19:53:08–19:54:01,
+52.944 seconds, owner-window WM_CLOSE accepted, cooperative exit0,
+verified_stop and protected input SHA unchanged. R316 stderr SHA256
+E0E1985D7AF74A9362E52281ADF729107AB67ABD332F35E8B85DF296B1CC2E7F
+reports 0 misleading black transitions and 11 frame counters.
+11 captured GPU present SOURCE PNGs still black; no genuine game
+scene output, long-session new-binary stability or gameplay proven.
+Older R313 seven-minute run had 132 warnings but different settings,
+so don't call it a controlled head-to-head speed or quality improvement.
+Residual capture::black Map failure => false still requires own
+negative test. Public main retains original `neptune-pe` and does not
+yet integrate GPL Victory runtime. No game bytes or private artifacts
+published. Source file-size policy host.rs 524237 <= 524288.
+[R316 source and owner evidence](R316-OWNER-UNKNOWN-GPU-PROBE-FIX.md).
+ETA UNKNOWN.
+
 R314 (2026-12-04): source-provenance correction.
 Owner legacy host.rs SHA256
 3EC859FD57C9B29C98716B30C9289B631F5E22E2EF157C9FC6BDD340CA1936D0:
