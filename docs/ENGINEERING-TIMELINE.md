@@ -2,10 +2,10 @@
 
 Snapshot: 2026-12-03. Destination: NEPTUNEEDER/NEPTUNE. Default branch: main.
 
-R303 (2026-12-03): original native C / Direct3D12 owner physical
+R303 CI regression (2026-12-03): PR-head hosted Windows job 144116662175 caught MSVC C4127 constant expression, while owner local compiler did not. Portable C ABI check now uses volatile expected values and preserves /W4 /WX without disabling C4127. Latest original source SHA256 5E3896057ACD698D60101BDCF143F90307B6CC593F4E9FD4F8846B4E99FCAD36, updated script SHA256 62319F94B29286772F3BC926A893AE1936391CD12F77DE3C8647CA12087D9189. Owner rerun exit0, native exe 0283CB4AEC24D537956DB053330193EB777FFA724956A9FA386D8D43051AA14B, signed receipt d31809938a8b67fe99225ddb verified. Six GPU API HRESULTs unchanged. Exact PR-head CI after fix required; black frame remains UNKNOWN.\n\nR303 (2026-12-03): original native C / Direct3D12 owner physical
 RTX 4060 descriptor heap admission. Owner Windows 11 Pro build 26300,
 GPU PCI vendor 10DE device 2882, driver 32.0.16.2101, binding Tier 3.
-C source SHA256 457FBEE53E2EB4EC1EFD764975FA31BD600878A59126AB9618D513E1DB3FEF15.
+C source SHA256 5E3896057ACD698D60101BDCF143F90307B6CC593F4E9FD4F8846B4E99FCAD36.
 First C toolchain attempt failed compile (C2220/C4005, SDK C4201,
 library parameters used as sources). Script corrected to compile /c
 then link, with SDK-only warning suppression; owner native test exit0,
