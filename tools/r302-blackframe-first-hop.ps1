@@ -49,7 +49,14 @@ function Assert-R302Triage([string]$Transcript) {
             if(!$m.Success -or !$c.Success -or [uint32]::Parse($c.Groups[1].Value) -eq 0){
                 throw 'R302_PSO_SLOT_OR_COUNT_MALFORMED'
             }
-            $slots['0x'+$m.Groups[1].Value.ToLowerInvariant()]=1
+            # The pinned historical device.rs exports only these two
+            # unknown_pipeline method slots. Unknown slots need a new source
+            # provenance check; never classify them as known.
+            $slotKey='0x'+$m.Groups[1].Value.ToLowerInvariant()
+            if($slotKey -cnotin @('0x1c8','0x218')){
+                throw 'R302_UNEXPECTED_PSO_SLOT'
+            }
+            $slots[$slotKey]=1
             if($slots.Count -gt 16){throw 'R302_TOO_MANY_PSO_SLOTS'}
             $counts.Pso++
         } elseif($line.Contains('host view heap capped at ')) {
