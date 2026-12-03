@@ -8,6 +8,23 @@ GAME executable SHA256 `E95020B2FA4A721DB3DF59FDECF75621730AC559D8835252F6C3B658
 Protected diagnostics runner SHA256 `F3FC34D6794236BD13BD84DEB58BBEA2056CF6ECA34207D583039993372810C8`.
 No proprietary data, title screenshot, asset, shader binary, GPU address or GDK file in this repository.
 
+## R314 correction — the PNG is source texture, not swapchain backbuffer
+
+Physical owner source inspection after R313 established the exact hook:
+`host.rs:10649` copies `texture` into `back` via D3D12 `CopyResource`, but
+`host.rs:10654–10656` calls `capture::read_back(..., texture)`,
+which copies **the pre-Present source `texture`** into the PNG READBACK
+buffer; it does **not** copy the swapchain `back` texture.
+`host.rs:10684` then calls DXGI Present. Thus R313
+`frame-2367.png` black is a **black source texture/readback** finding,
+not a measured black swapchain backbuffer. The two nonblack RGBA8
+stage resources are not proven to be the intended presented texture.
+The first missing command may be a dropped writer, wrong guest-to-host
+output surface mapping, aliasing or source-readback defect. R314
+[exact source call-chain, file SHA identities and residual uncertainty](R314-PRESENT-SOURCE-TEXTURE-PROVENANCE.md)
+overrides any loose use of the word "backbuffer" elsewhere in this R313
+record.
+
 ## Why R313 exists
 
 R308/R309 previously established an all-black native GPU backbuffer/readback image; R310 had colored *intermediate* stage textures, but those were not from the same game process as R308. R311 warm-cache shot was partial and had no `done`; it did not establish an apples-to-apples differential. Therefore a new authorized single-run experiment enabled the existing Victory stage snapshots **and** existing final GPU readback in the same process, without rewriting the actual guest runtime.
@@ -82,7 +99,7 @@ R313_NATIVE_READBACK_DIFFERENTIAL_PASS
 ```text
 DIVERGENCE STATUS: UNKNOWN
 EVENT: R313 frame 2367
-SUBSYSTEM: RENDER_TARGET resource -> color composition -> swapchain backbuffer -> GPU readback
+SUBSYSTEM: RENDER_TARGET resources -> selected Host::present(source texture) -> source READBACK; separate CopyResource to backbuffer
 EXPECTED: correct title-authored final scene output (no validated console reference)
 ACTUAL: 2 fully nonblack RGBA8 render targets but black captured final backbuffer
 FIRST DIFFERENCE: UNKNOWN, which texture is semantically scene color not proven
