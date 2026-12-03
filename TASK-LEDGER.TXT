@@ -1,5 +1,31 @@
 NEPTUNE TASK LEDGER
 
+Revision ID: R309-GPU-PIXEL-READBACK
+Classification: INVESTIGATION / native owner D3D12 output pixels
+Main baseline: dfecd94449b044d3288990ecf1dd84c0affd5de06846f395513c87c871c44f12
+Actual legacy Victory source: a4d6749a553b1213c7818ca84860781833122ae7
+GPU diag title --execute: OWNER NATIVE TEST COMPLETED R308 PID 21280, exit 0
+Actual owner private 14 frame PNGs at 960x540, GPU readback path
+Each SHA256: 1D732A97D842004B253B50809FFB69612406394EF5A2E2A5DABE8E2DBADE7FA3
+Total decoded pixels 7257600, all 7257600 opaque RGB black
+Original tool SHA256: 5821C9B0B4D83B557ACE0ED73B7B27EB3990764E43D1762EAE43B49FF568C951
+Original tests SHA256: 7EB895922DE423BCD3E8BD2D0CBE85600725E8A75E17858891B01DC0251B37E8
+RED test missing implementation exit 1 receipt 67f6bcbb30f03379642e65f9
+GREEN two positives five negatives exit 0 receipt 0fcf492f5369b3d797837952
+Actual owner SHA-pinned 14-PNG replay exit 0 receipt 70b55adcd1c271fd5d3b30e3
+Ed25519 signatures of all three coding receipts independently verified true
+GPU readback classification PASS, output image uniformly BLACK
+First wrong shader, render pass, resource or copy UNKNOWN
+Actual playable gameplay, render parity, FPS NOT TESTED
+Do not confuse DXGI 30 Hz Present cadence with gameplay
+No private game image, executable or shader bytes published
+No GAME, R50, or dirty worktree mutation
+Next: existing VICTORY_SHOT per-pass snapshot diagnostic with memory bound
+Completion ETA UNKNOWN
+Evidence: docs/R309-OWNER-GPU-READBACK-BLACK-PNG.md
+Rollback: revert R309 squash only; preserve R50, GAME, ref, owner data
+----------------------------------------
+
 Revision ID: R307-OWNER-NATIVE-TITLE
 Classification: INVESTIGATION / real native Windows title process and DXGI capture
 Source baseline main: 2bbc8cc9d38bab38d6e4abc3c7fdcfc9b5ad1fe6a139b0bd2712a9345bef0c80
