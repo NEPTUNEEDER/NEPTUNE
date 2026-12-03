@@ -1,5 +1,37 @@
 NEPTUNE TASK LEDGER
 
+Revision ID: R312-SOURCE-BOUND-PIPELINE-SHOT
+Classification: INVESTIGATION / real native GPU shot event evidence
+Baseline main: ffdb16033400aca7c276511f92c0108ab65bf2cda9438f28b82496755ad05bba
+Legacy backend source: a4d6749a553b1213c7818ca84860781833122ae7
+Owner GPU: RTX 4060 Windows x64
+R310 actual authorized --execute PID15508 natural exit0 signed process terminal
+R310 complete shot frame2880 done=true; 30 per-target PNG, 20 nonblack, 10 black
+One 1280x720 intermediate target: 495841 nonblack pixels
+Owner-private R310 events SHA256: 88FD8A2DE481479FFBEA5DBF05FB9073C3DE54F2A54332CD267A966ED33C6B12
+R310 event rows=6265; dropped=3917; queued=3699; claimed=74; RT builder off=143; refused=1
+First drop event index=69, present markers=1
+R311 actual authorized warm-cache --execute PID13496 natural exit0
+R311 cache copied 850 files, 183358120 bytes and SHA256-verified against R310
+R311 shot incomplete, missing done and info.txt; source of output classification NOT COMPLETE
+R311 events SHA256: EABDB066C21E4022B34010DBBD81C8ADF7032A121E2F3581DD879879C31EBF0F
+R311 parsed event rows=9172; dropped=4727, queued=4012 claimed=21 RT off=691 refused=3
+Warm-cache effectiveness UNKNOWN (different frame/window; incomplete shot)
+Original R312 parser SHA256 E74964BF9068D38FE10D2BD36F3820361ABEF6BE734DD94DC9C03A65DF466DB5
+Original tests SHA256 1004C9F21F5AD1367E1B433BDDD62701B0D6FB02E78D3E3A31C78FAEED0B955F
+Test-first RED receipt 305d99901410cb9a22599aba exit1 expected missing impl
+First GREEN attempt failed malformed negative generation, receipt 12ec7002edc6a947bc30b6e8
+Corrected; synthetic positives=1 negatives=5 exit0 receipt 7acce94c7cef3350a627edd6
+Owner exact R310 replay receipt d7602ac1945b90c3dbb8ba83 signed verified
+Owner exact R311 log parse receipt eaa78d9342f7f53f416c69f3 signed verified
+No proprietary game/shader bytes uploaded, no protected GAME R50 changes
+Gameplay, frame parity, native game FPS NOT TESTED
+Pipeline-first critical scene divergence UNKNOWN
+Completion ETA UNKNOWN
+Evidence: docs/R312-OWNER-PIPELINE-SHOT-DROP-EVIDENCE.md
+Rollback: revert R312 squash only, preserve R50 GAME ref and owner data
+----------------------------------------
+
 Revision ID: R309-GPU-PIXEL-READBACK
 Classification: INVESTIGATION / native owner D3D12 output pixels
 Main baseline: dfecd94449b044d3288990ecf1dd84c0affd5de06846f395513c87c871c44f12
