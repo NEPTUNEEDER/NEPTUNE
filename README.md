@@ -22,9 +22,9 @@ seen in the earlier native title log, but does **not** prove
 which guest descriptors were accessed or why the game remained black.
 No game executed in the R303 experiment; renderer FPS and gameplay
 remain NOT TESTED. Exact original source SHA-256
-`457FBEE53E2EB4EC1EFD764975FA31BD600878A59126AB9618D513E1DB3FEF15`;
-signed owner native execution receipt `7c413ad81ca37f341bc17e63`
-verified. Hosted Windows CI builds only the native C ABI/CLI self-tests
+`5E3896057ACD698D60101BDCF143F90307B6CC593F4E9FD4F8846B4E99FCAD36`;
+signed owner native execution receipt `d31809938a8b67fe99225ddb`
+verified after cross-MSVC C4127 ABI fix (the first owner run is retained in the R303 evidence record). Hosted Windows CI builds only the native C ABI/CLI self-tests
 and is not a physical GPU witness.
 [Raw six-count hardware results, commands and rollback](docs/R303-PHYSICAL-D3D12-DESCRIPTOR-LIMIT.md).
 
