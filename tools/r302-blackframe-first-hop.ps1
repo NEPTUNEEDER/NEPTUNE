@@ -66,6 +66,13 @@ function Assert-R302Triage([string]$Transcript) {
             $request=$a
             $counts.Descriptor++
         } elseif($line.Contains('BCPack requests fail:')) {
+            # The message body is untrusted. Only the exact native
+            # DStorage module can establish this BCPack failure class.
+            $body = $line.Substring($header.Length)
+            $prefix = 'victory_hle::modules::dstorage: dstorage: BCPack requests fail:'
+            if (-not $body.StartsWith($prefix, [StringComparison]::Ordinal)) {
+                throw 'R303_BCPACK_LOGGER_MODULE_MISMATCH'
+            }
             $counts.Bcpack++
         } elseif($line.Contains('a texture picked by index changed after its upload')) {
             $m=[regex]::Match($line,'\bbytes=(\d{1,12})\b')
