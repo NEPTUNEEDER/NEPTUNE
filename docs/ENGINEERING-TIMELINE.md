@@ -2,6 +2,25 @@
 
 Snapshot: 2026-12-04. Destination: NEPTUNEEDER/NEPTUNE. Default branch: main.
 
+R309 (2026-12-04): owner-native legacy Victory diagnostics source a4d6749a
+ran the title with --execute and created fourteen GPU readback frame PNGs at
+960x540, sampled at powers of two through frame 8192. All fourteen owner
+private PNGs share SHA256
+1D732A97D842004B253B50809FFB69612406394EF5A2E2A5DABE8E2DBADE7FA3.
+The original SHA-pinned WinPS5.1 native pixel verifier passed test-first
+RED, two positive and five negative controls, and exact actual owner replay.
+7,257,600 opaque RGB-black pixels, zero nonblack pixels. Three native signed
+receipts verified: RED 67f6bcbb30f03379642e65f9, GREEN
+0fcf492f5369b3d797837952, physical replay 70b55adcd1c271fd5d3b30e3.
+Source capture.rs uses D3D12 CopyTextureRegion into READBACK buffer.
+GPU path black is observed; root cause and first divergent draw/pass UNKNOWN.
+Gameplay, scene parity and renderer FPS NOT TESTED. Existing legacy
+VICTORY_SHOT should record next render-target stage snapshots.
+[Evidence and rollback](R309-OWNER-GPU-READBACK-BLACK-PNG.md).
+ETA UNKNOWN.
+
+
+
 
 R307 (2026-12-04 Asia/Bangkok):
 Already-running owner native legacy Victory process PID 3252, binary SHA256
