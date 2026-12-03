@@ -1,5 +1,29 @@
 NEPTUNE TASK LEDGER
 
+Revision ID: R316-OWNER-GPU-UNKNOWN-PROBE-TRISTATE
+Classification: INVESTIGATION, owner physical GPU diagnostics
+Original GPL Victory source a4d6749a553b1213c7818ca84860781833122ae7
+Isolated local legacy fix HEAD 8b6bb98f7b6cd6d71d948b506ec50860c574679b
+Previous local commits a0f0bc3d, ae5add68, 7b89406b; last 8b6bb98f
+Root-cause diagnostic host.rs:10693 probe None became Some(false)
+Queue warning needs confirmed Some(false) -> Some(true)
+Test-first owner Win64 RED exit101 Some(false) vs None; GREEN 1/1
+Full original victory-gpu unit suite PASS 294; failed 0; ignored 34
+Replay built diag SHA256 8C1F0B5A89DA3569CCA4CDCF7057456E7393E93A5DE170939268748AB0394ACD
+Owner-local new game test PID18780, 52.944s, WM_CLOSE cooperative exit0
+R316 warning count 0; 11 black present source PNG; no scene
+Earlier R313 445s run PID8060 warning count132, 2 nonblack source
+PNG frames816/832, full nonblack pixels512349 each, not verified gameplay
+R316 vs R313 runtimes and capture configs different; no matched performance claim
+Both protected title and R50 remain unchanged; no private data published
+Legacy host.rs size 524237 of max524288 bytes; no new framework
+Residual capture::black Map failure classified false: separate open defect
+No actual gameplay, native main title launch, or sustained FPS proof
+Production READY=BLOCKED, completion ETA=UNKNOWN
+Evidence: docs/R316-OWNER-UNKNOWN-GPU-PROBE-FIX.md
+Rollback: targeted revert of local 8b6bb98f and 7b89406b commits
+Next safe action: isolated Map failure negative test before semantic fix
+
 Revision ID: R314-PRESENT-SOURCE-TEXTURE-CALLCHAIN
 Classification: INVESTIGATION / first source provenance correction
 Legacy source SHA: a4d6749a553b1213c7818ca84860781833122ae7

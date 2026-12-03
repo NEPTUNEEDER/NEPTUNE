@@ -10,6 +10,25 @@ runtime. Historical NEPTUNE/VIctory work is retained for architectural
 reference; historical guest execution does not prove current-main boot,
 GPU translation or gameplay.
 
+**R316 physical GPU probe unknown-state fix (2026-12-04, INVESTIGATION):**
+Original legacy Victory diagnostics contained a real false-positive boundary:
+`Host::present` coerced `probe=None` into `Some(false)`, and the
+queue later treated that as a confirmed nonblack frame. An isolated
+GPL-derived source worktree now preserves `None` end-to-end. Actual
+Win64 Rust RED returned exit101, `Some(false)` versus expected `None`;
+GREEN passed the same test and the **294 passed / 0 failed / 34 ignored**
+Victory GPU suite. New offline diag executable SHA256
+`8C1F0B5A89DA3569CCA4CDCF7057456E7393E93A5DE170939268748AB0394ACD`
+was used for an owner-native 53-second title test, PID18780, cooperative
+WM_CLOSE and exit0. **Zero black-transition warnings** were observed in
+that short run, compared to 132 in the earlier seven-minute R313 run;
+different settings and exposure mean this is NOT a matched performance
+comparison. Eleven GPU present-**source** PNGs were still fully black.
+No playable gameplay or corrected scene output is claimed. The code
+change remains in a separate GPL legacy investigation branch; public
+`main` still builds original `neptune-pe`, not this Victory title runtime.
+[Native hashes, negative regression, limitations and rollback](docs/R316-OWNER-UNKNOWN-GPU-PROBE-FIX.md).
+
 **R314 source-level Present provenance correction (2026-12-04):**
 Source inspection of the owner-pinned Victory `host.rs:10641–10684`
 shows the final PNG is `capture::read_back(..., texture)` of the
