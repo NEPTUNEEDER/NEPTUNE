@@ -1,5 +1,22 @@
 NEPTUNE TASK LEDGER
 
+Revision ID: R314-PRESENT-SOURCE-TEXTURE-CALLCHAIN
+Classification: INVESTIGATION / first source provenance correction
+Legacy source SHA: a4d6749a553b1213c7818ca84860781833122ae7
+host.rs source SHA256: 3EC859FD57C9B29C98716B30C9289B631F5E22E2EF157C9FC6BDD340CA1936D0
+capture.rs source SHA256: 5F46043F52CAC42D07B682676B170BE9A45394ACBD35B551D46DA3AB12E307A4
+host.rs:10649 CopyResource(&back, texture)
+host.rs:10654–10656 capture::read_back(&device,list,texture) SOURCE
+capture.rs:337–345 CopyTextureRegion from SOURCE texture to READBACK buffer
+host.rs:10684 swap_chain.Present after source readback
+R313 final PNG is SOURCE texture readback, not swapchain backbuffer
+Selected present SOURCE black, other RGBA8 intermediate targets nonblack
+First missing writer / selection of guest source texture UNKNOWN
+No runtime change, gameplay/FPS NOT TESTED
+Evidence: docs/R314-PRESENT-SOURCE-TEXTURE-PROVENANCE.md
+Rollback: revert only original documentation correction
+----------------------------------------
+
 Revision ID: R313-SAME-FRAME-GPU-RT-FINAL
 Classification: INVESTIGATION / exact same-frame physical native D3D12 pixels
 Main baseline: f1cacd1dc30391e1bfaba8b3360908409de440489c2f046b0eeffe7d28c28166
