@@ -21,6 +21,20 @@ Next: capture first actual GPU descriptor read/submission/Present.
 Estimated gameplay date UNKNOWN.
 
 
+R303 PSO call high-water (2026-12-03): original R302
+warning parser preserves per-slot atomic call-counter maxima.
+Owner-private R297 24,888-byte stderr SHA-256
+6B2F0528330DDAA184836DCB4882C12377502C9500004BC4008CF6AF7DB3CC6D.
+29 sampled PSO WARN rows but at least 16,384 method
+calls at 0x1c8 and 2,048 at 0x218. WinPS5.1
+RED exit1 (missing field), GREEN synthetic with
+out-of-order values and seven negative controls,
+owner exact SHA-pinned log replay exit0.
+Receipts independently verified signature_valid=true.
+No new host DXGI Present or title game FPS proven;
+R50, GAME, ref and dev unmodified.
+[Evidence, reproduction, rollback](R303-PSO-CALL-HIGHWATER.md).
+
 R302 PSO-slot invariant (2026-12-03): original R302 first-hop
 warning classifier previously admitted slot=0x3f8 although
 historical device.rs has only unknown_pipeline at 0x1c8/0x218.

@@ -56,7 +56,10 @@ function Assert-R302Triage([string]$Transcript) {
             if($slotKey -cnotin @('0x1c8','0x218')){
                 throw 'R302_UNEXPECTED_PSO_SLOT'
             }
-            $slots[$slotKey]=1
+            [uint32]$reportedCalls=[uint32]::Parse($c.Groups[1].Value)
+            if(-not $slots.ContainsKey($slotKey) -or $reportedCalls -gt [uint32]$slots[$slotKey]){
+                $slots[$slotKey]=$reportedCalls
+            }
             if($slots.Count -gt 16){throw 'R302_TOO_MANY_PSO_SLOTS'}
             $counts.Pso++
         } elseif($line.Contains('host view heap capped at ')) {
@@ -105,6 +108,7 @@ function Assert-R302Triage([string]$Transcript) {
         HostPolicy=$counts.HostPolicy
         CpuFallback=$counts.CpuFallback
         Slots=(@($slots.Keys | Sort-Object) -join ',')
+        PsoCallHighwater=(@($slots.Keys | Sort-Object | ForEach-Object { $_+':'+$slots[$_] }) -join ',')
         HeapRequest=$request
         HeapLimit=$hostlimit
         FirstWarningUtc=$first
@@ -132,6 +136,24 @@ if ($SelfTest) {
         $summary.FirstWarningUtc -cne '2026-12-03T00:00:01.000Z') {
         throw 'R302_POSITIVE_CLASSIFICATION_MISMATCH'
     }
+    # R303: counters are per-vtable-slot lower bounds, NOT PSO success totals.
+    if($summary.PsoCallHighwater -cne '0x1c8:1,0x218:1'){
+        throw 'R303_MISSING_BASELINE_PSO_CALL_HIGHWATER'
+    }
+    $extra = @(
+        '2026-12-03T00:00:08.000Z WARN victory_gpu::device: a pipeline creation method that is not implemented: the title goes without this pipeline slot=0x1c8 calls=64'
+        '2026-12-03T00:00:09.000Z WARN victory_gpu::device: a pipeline creation method that is not implemented: the title goes without this pipeline slot=0x218 calls=2048'
+        '2026-12-03T00:00:10.000Z WARN victory_gpu::device: a pipeline creation method that is not implemented: the title goes without this pipeline slot=0x1c8 calls=8'
+        '2026-12-03T00:00:11.000Z WARN victory_gpu::device: a pipeline creation method that is not implemented: the title goes without this pipeline slot=0x218 calls=16'
+    ) -join [Environment]::NewLine
+    $replayed=Assert-R302Triage ($base+[Environment]::NewLine+$extra)
+    if($replayed.PsoCallHighwater -cne '0x1c8:64,0x218:2048'){
+        throw 'R303_PSO_HIGHWATER_OVERCOUNT_OR_REORDER'
+    }
+    if($replayed.Pso -ne 6 -or $replayed.Warnings -ne 11){
+        throw 'R303_PSO_SAMPLE_COUNT_CHANGED'
+    }
+    Write-Output 'R303_SYNTHETIC_PSO_CALL_HIGHWATER_PASS'
     $cases = @(
         ($base -creplace 'slot=0x1c8','slot=broken')
         ($base -creplace 'slot=0x1c8','slot=0x3f8')
@@ -191,6 +213,8 @@ if($after -cne $before -or (Get-Item -LiteralPath $log.FullName).Length -ne $byt
 Write-Output ('R302_LOG_SHA256='+$after)
 Write-Output ('R302_WARNINGS='+$summary.Warnings)
 Write-Output ('R302_PSO_UNIMPLEMENTED='+$summary.Pso+' SLOTS='+$summary.Slots)
+# Max logged calls per slot are lower bounds on attempts, not successful PSOs.
+Write-Output ('R303_PSO_CALL_HIGHWATER='+$summary.PsoCallHighwater)
 Write-Output ('R302_DESCRIPTOR_CAPPED='+$summary.Descriptor+' REQUEST='+$summary.HeapRequest+' HOST_LIMIT='+$summary.HeapLimit)
 Write-Output ('R302_BCPACK_UNAVAILABLE='+$summary.Bcpack)
 Write-Output ('R302_TEXTURE_REUPLOAD='+$summary.Upload)
