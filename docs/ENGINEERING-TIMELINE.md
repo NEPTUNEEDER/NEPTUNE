@@ -1,6 +1,22 @@
 # NEPTUNE — Evidence-gated engineering timeline
 
 Snapshot: 2026-12-03. Destination: NEPTUNEEDER/NEPTUNE. Default branch: main.
+R303 (2026-12-03): retain PSO method call-counter high-water
+inside the original R302 bounded warning classifier. Owner R297
+stderr SHA256 6B2F0528330DD... contains 29 sampled
+PSO-warning rows, but native device.rs emits them at call-count
+powers of two; observed high-water 0x1c8=16384, 0x218=2048
+attempts, not successful PSO creations. Owner physical Windows
+PowerShell 5.1 test-first RED exit1 PropertyNotFoundStrict
+receipt d046b914ee33a66da77ebdd5. GREEN synthetic positive,
+out-of-order maxima, six existing negatives, forged DStorage
+module guard exit0 receipt 71eb0d9bde305657d1cf59c2.
+Real SHA-pinned private owner log exit0 receipt
+d915110d3058e6691308f516. All three signed receipts
+independently verified ok=true/signature_valid=true.
+Original R50, GAME, ref, dev, live backend unchanged.
+Gameplay, DXGI Present, causal black-frame bug remain NOT TESTED/UNKNOWN.
+[Reproduce and rollback](R303-PSO-CALL-HIGHWATER.md).
 R302 (2026-12-03): exact owner native black-frame warning triage.
 Owner previous R301 guest --execute physical process survived 206.129s
 but displayed no changing non-HUD pixels. It is no longer running.
