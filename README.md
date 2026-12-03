@@ -10,6 +10,21 @@ runtime. Historical NEPTUNE/VIctory work is retained for architectural
 reference; historical guest execution does not prove current-main boot,
 GPU translation or gameplay.
 
+**R302 native DStorage failure boundary (2026-12-03, INVESTIGATION):**
+The R301 owner-private stderr was replayed by a new original SHA256-pinned,
+strict-UTF8, read-only WinPS 5.1 classifier. Source inspection confirms that
+missing VICTORY_BCPACK_TABLES_PATH causes the legacy DStorage BCPack path to
+return E_NOTIMPL. The owner log contains one matching warning, 29 optional
+PSO creation warnings (existing fallback), one descriptor-cap warning,
+14 texture refresh warnings and two host-policy denials. A test-first
+forged-logger-prefix RED and Windows GREEN are documented, along with
+6 other negative controls. This does NOT prove the black-frame root cause;
+DXGI Present outcome and guest FPS remain UNKNOWN/NOT TESTED.
+BCPack table data in some reference forks has unresolved redistribution
+provenance and has NOT been copied, loaded or published. GAME unchanged,
+title entry not relaunched this session, production BLOCKED, ETA UNKNOWN.
+[Exact byte-bound witness and rollback](docs/R302-NATIVE-GPU-STORAGE-FAILURES.md).
+
 **R301 owner physical title-window black-frame witness (2026-12-03, INVESTIGATION):**
 A distinct owner interactive Windows session launched the existing original
 9-crate Victory-derived `victory.exe` with `--execute`, after SHA/AST/disk
