@@ -3,6 +3,41 @@
 Snapshot: 2026-12-04. Destination: NEPTUNEEDER/NEPTUNE. Default branch: main.
 
 
+R307 (2026-12-04): ACTUAL OWNER TITLE BOOT AND BOUNDED SOAK.
+Owner Victory legacy source a4d6749a, runner sha DE460C1F561D644F...
+Game executed with --execute series-s via correctly profiled process_session,
+PID 3252, start 2026-12-03T18:07:00.2767765Z,
+natural exit 2026-12-03T18:19:53.2464141Z, exit=0,
+runtime ~=772.97s, no forced termination. R50, GAME and original
+runner unchanged. Root cause previous launch denial: active process
+policy powershell max_args=1; previous code passed several argv
+arguments; new run used one authorized -Command argument.
+Intel-signed PresentMon, hash 9BEC3083069F58F911E6A512F4806DB51A27BD096103087BC1D05EF54C80A191,
+captured 357 exact PID3252 frames in 12s, present
+p50=33.3308ms,p95=33.8771ms,p99=34.4325ms, median cadence 30.002Hz.
+Owner 120s process soak 120 samples private +90112 bytes (first
+5893976064, last 5894066176), process alive after.
+GPU queue log frame8192: draws=77824 drawn=77824 dispatches=4096
+dispatched=4096 **since previous logged report**, not accumulated total.
+Two 1818x993 offscreen PrintWindow images at UTC18:12:01 and
+18:12:23 show HUD, all 1718874 pixels outside HUD black in both,
+zero pixel differences; nonforeground method may fail to capture
+DXGI contents. Actual GPU backbuffer before Present UNKNOWN.
+Test-first R307 RED missing frame comparator exit1 signed receipt
+38e586092fb710f2557b7a46; GREEN WinPS5.1 2 positive and 8
+negative synthetic tests PASS fresh execution nonce signed receipt
+9f8430ee728bf7cb7a1c3830. Exact title CSV SHA-pinned replay PASS
+signed receipt 0a1a416fd7db1aa287c3eee9. Verified coding receipts.
+No game data, proprietary binaries or private captures in public PR.
+[Evidence/rollback](R307-OWNER-NATIVE-TITLE-PRESENT-EVIDENCE.md).
+Current-main neptune-pe remains synthetic substrate; full Victory
+backend integration, visual gameplay, long soak GPU parity and release
+BLOCKED/NOT TESTED. Next: separately build the existing diagnostics
+feature and obtain a pre-Present GPU target readback. Completion ETA
+UNKNOWN, not extrapolated from someone else's reported FPS.
+
+
+
 R306 (2026-12-04 Asia/Bangkok):
 Owner native Windows test-first RED exit 101 proved an R240/R254 GPU
 receipt accepted a complete synthetic success record plus fatal native
