@@ -10,6 +10,18 @@ runtime. Historical NEPTUNE/VIctory work is retained for architectural
 reference; historical guest execution does not prove current-main boot,
 GPU translation or gameplay.
 
+**R307 owner native DXGI Present and process soak (2026-12-04, INVESTIGATION):**
+An already-running SHA-pinned legacy `victory.exe --execute` (PID 3252)
+produced 357 independently captured DXGI Present intervals on owner Windows
+(33.332 ms mean, 33.877 ms p95, 34.433 ms p99, 30.001 Hz cadence).
+A separate owner-private 120-sample process observer spanned 119.984 seconds.
+The original bounded, SHA-pinned, read-only PowerShell 5.1 verifier passed
+nine synthetic negatives and exact owner CSV replay; Windows CI runs only
+synthetic tests. Nonforeground PrintWindow captures showed black outside HUD,
+but cannot prove visible scene content. This validates Present cadence,
+NOT playable GTA VI, game-render FPS, scene pixels or a black-frame root cause.
+[Private-artifact hashes, replay and rollback](docs/R307-NATIVE-PRESENTMON-SOAK.md).
+
 **R306 fatal native GPU marker regression (2026-12-04, INTEGRATION):**
 The original R240/R254 GPU event verifier could accept a complete
 synthetic PASS transcript alongside one of three native failure-exit tokens

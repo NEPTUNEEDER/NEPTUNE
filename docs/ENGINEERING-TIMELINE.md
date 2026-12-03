@@ -3,6 +3,23 @@
 Snapshot: 2026-12-04. Destination: NEPTUNEEDER/NEPTUNE. Default branch: main.
 
 
+R307 (2026-12-04 Asia/Bangkok):
+Already-running owner native legacy Victory process PID 3252, binary SHA256
+DE460C1F561D644FC45B01C5AE356B641CC1A2A3E01332A27589B588AC2709C3,
+had --execute and an owned window. Existing owner-only PresentMon CSV SHA256
+9BEC8007A45366F7658528EF1FA95CB0CC829578283A6C14DA242C73C2B6D19B
+contains 357 DXGI Present intervals: mean 33.332 ms, p50 33.331 ms,
+p95 33.877 ms, p99 34.433 ms, reciprocal mean 30.001 Hz. Owner-private
+120 process samples spanned 119.984 seconds. Two nonforeground PrintWindow
+captures had zero changing non-HUD pixels; black-frame root cause UNKNOWN.
+An original SHA-pinned read-only WinPS5.1 parser passed 1 positive,
+9 negatives, actual CSV replay and forged-hash rejection; three signed
+execution receipts verified. CI tests synthetic data only. No actual title
+launch, game data modification, scene frame, native gameplay FPS or
+playable evidence is claimed in this R307 work. Main remains small neptune-pe.
+[R307 source/evidence](R307-NATIVE-PRESENTMON-SOAK.md).
+ETA UNKNOWN.
+
 R306 (2026-12-04 Asia/Bangkok):
 Owner native Windows test-first RED exit 101 proved an R240/R254 GPU
 receipt accepted a complete synthetic success record plus fatal native
