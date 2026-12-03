@@ -10,6 +10,22 @@ runtime. Historical NEPTUNE/VIctory work is retained for architectural
 reference; historical guest execution does not prove current-main boot,
 GPU translation or gameplay.
 
+**R302 owner black-frame GPU warning differential (2026-12-03, INVESTIGATION):**
+The R301 owner-private title stderr (24,888 bytes, SHA256
+6B2F0528330DDAA184836DCB4882C12377502C9500004BC4008CF6AF7DB3CC6D)
+was parsed on actual Windows PowerShell 5.1 by the new original
+read-only, byte-pinned warning classifier. It found 13 warning records
+for device slot 0x218, 16 for slot 0x1c8, and one missing-BCPack-tables
+warning, first seen 16,119 ms after the first pipeline warning.
+Original source confirms those slots return E_NOTIMPL but also describes
+a pipeline::create_stream fallback; no actual final-frame PSO failure is
+proven. A different live Victory PID exited before PresentMon
+could sample it; no frame CSV exists. Owner synthetic regression
+PASS (positive + eight negatives). GPU black-frame root cause
+UNKNOWN; actual renderer FPS/gameplay NOT TESTED. No game/shader
+data or historical backend source was published.
+[Reproduction, observed hashes and limits](docs/R302-OWNER-GPU-WARNING-FIRSTDIFF.md).
+
 **R301 owner physical title-window black-frame witness (2026-12-03, INVESTIGATION):**
 A distinct owner interactive Windows session launched the existing original
 9-crate Victory-derived `victory.exe` with `--execute`, after SHA/AST/disk
