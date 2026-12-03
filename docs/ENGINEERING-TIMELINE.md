@@ -2,6 +2,21 @@
 
 Snapshot: 2026-12-04. Destination: NEPTUNEEDER/NEPTUNE. Default branch: main.
 
+R314 (2026-12-04): source-provenance correction.
+Owner legacy host.rs SHA256
+3EC859FD57C9B29C98716B30C9289B631F5E22E2EF157C9FC6BDD340CA1936D0:
+Host::present(texture) transitions source texture -> COPY_SOURCE, calls
+CopyResource(&back,texture), then capture::read_back(...,texture),
+executes list, saves PNG from SOURCE texture, then calls DXGI Present.
+Owner capture.rs SHA256
+5F46043F52CAC42D07B682676B170BE9A45394ACBD35B551D46DA3AB12E307A4
+confirms CopyTextureRegion uses texture pointer, NOT swapchain back.
+Thus the R313 black frame2367 PNG is an observed black guest
+PRESENT SOURCE TEXTURE/readback rather than verified black swapchain.
+Next: correlate selected present source identity with prior RGBA8 RT
+pass writers; gameplay and title renderer FPS NOT TESTED.
+[Call chain, uncertainty, rollback](R314-PRESENT-SOURCE-TEXTURE-PROVENANCE.md).
+
 R313 (2026-12-04): actual owner-native authorized legacy Victory
 --execute title on RTX4060. Existing stage snapshot and final GPU
 readback enabled in ONE process, same frame 2367; natural exit0
