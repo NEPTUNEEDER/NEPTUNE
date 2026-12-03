@@ -10,6 +10,24 @@ runtime. Historical NEPTUNE/VIctory work is retained for architectural
 reference; historical guest execution does not prove current-main boot,
 GPU translation or gameplay.
 
+**R302 physical title graphics WARN triage (2026-12-03, INVESTIGATION):**
+Previously unreadable owner R297 stderr is now available as a private
+24,888-byte SHA-256-pinned log. A new original PowerShell 5.1 classifier
+reports 51 warnings: 29 console native-PSO method notices (13 slot
+0x218, 16 slot 0x1c8), one host descriptor-heap cap event, one missing
+DirectStorage BCPack-table event and four CPU opcode-emulation notices.
+The old Victory source explicitly documents the PSO-method fallback
+to `create_stream`, so these 29 warnings do **not** prove the black
+frame cause. The title requests 1,245,184 descriptor slots where the
+host heap is capped at 1,000,000; out-of-range title slots map to a null
+view. Actual index use and first incorrect GPU event remain UNKNOWN.
+Test-first owner WinPS5.1 RED/GREEN, six synthetic negatives and real
+log replay PASS, with independently verified signed action receipts.
+No game bytes, addresses or raw log were uploaded to GitHub.
+Current `main` still does not execute this title; gameplay and
+independently measured FPS are NOT TESTED.
+[Exact source, warnings, differential and rollback](docs/R302-OWNER-GRAPHICS-WARNING-TRIAGE.md).
+
 **R301 owner physical title-window black-frame witness (2026-12-03, INVESTIGATION):**
 A distinct owner interactive Windows session launched the existing original
 9-crate Victory-derived `victory.exe` with `--execute`, after SHA/AST/disk
