@@ -49,10 +49,16 @@ function Assert-R302Triage([string]$Transcript) {
             if(!$m.Success -or !$c.Success -or [uint32]::Parse($c.Groups[1].Value) -eq 0){
                 throw 'R302_PSO_SLOT_OR_COUNT_MALFORMED'
             }
-            $slot='0x'+$m.Groups[1].Value.ToLowerInvariant()
-            [uint32]$calls=[uint32]::Parse($c.Groups[1].Value)
-            if(-not $slots.ContainsKey($slot) -or $calls -gt [uint32]$slots[$slot]){
-                $slots[$slot]=$calls
+            # The pinned historical device.rs exports only these two
+            # unknown_pipeline method slots. Unknown slots need a new source
+            # provenance check; never classify them as known.
+            $slotKey='0x'+$m.Groups[1].Value.ToLowerInvariant()
+            if($slotKey -cnotin @('0x1c8','0x218')){
+                throw 'R302_UNEXPECTED_PSO_SLOT'
+            }
+            [uint32]$reportedCalls=[uint32]::Parse($c.Groups[1].Value)
+            if(-not $slots.ContainsKey($slotKey) -or $reportedCalls -gt [uint32]$slots[$slotKey]){
+                $slots[$slotKey]=$reportedCalls
             }
             if($slots.Count -gt 16){throw 'R302_TOO_MANY_PSO_SLOTS'}
             $counts.Pso++
@@ -150,6 +156,7 @@ if ($SelfTest) {
     Write-Output 'R303_SYNTHETIC_PSO_CALL_HIGHWATER_PASS'
     $cases = @(
         ($base -creplace 'slot=0x1c8','slot=broken')
+        ($base -creplace 'slot=0x1c8','slot=0x3f8')
         ($base -creplace 'count=1245184','count=1')
         ($base -creplace '2026-12-03T00:00:01.000Z WARN','MISSING_TIME WARN')
         ($base + [Environment]::NewLine + '2026-12-03T00:00:08.000Z WARN mystery::module: new warning')
@@ -160,7 +167,7 @@ if ($SelfTest) {
         catch {$rejected++;continue}
         throw ('R302_BAD_TRACE_ACCEPTED index='+$rejected)
     }
-    if($rejected -ne 4){throw 'R302_NEGATIVE_CASE_COUNT_MISMATCH'}
+    if($rejected -ne 5){throw 'R302_NEGATIVE_CASE_COUNT_MISMATCH'}
     $raw=[Text.Encoding]::UTF8.GetBytes($base)
     $hash=[BitConverter]::ToString(([Security.Cryptography.SHA256]::Create()).ComputeHash($raw)).Replace('-','')
     $null=Assert-R302Pinned $raw $hash $hash
@@ -179,7 +186,7 @@ if ($SelfTest) {
     if ($accepted) { throw 'R303_FORGED_BCPACK_MODULE_ACCEPTED' }
     Write-Output 'R303_FORGED_BCPACK_MODULE_NEGATIVE_PASS'
     Write-Output 'R302_SYNTHETIC_POSITIVE_PASS'
-    Write-Output 'R302_SYNTHETIC_NEGATIVES_PASS cases=6'
+    Write-Output 'R302_SYNTHETIC_NEGATIVES_PASS cases=7'
     exit 0
 }
 
@@ -206,7 +213,7 @@ if($after -cne $before -or (Get-Item -LiteralPath $log.FullName).Length -ne $byt
 Write-Output ('R302_LOG_SHA256='+$after)
 Write-Output ('R302_WARNINGS='+$summary.Warnings)
 Write-Output ('R302_PSO_UNIMPLEMENTED='+$summary.Pso+' SLOTS='+$summary.Slots)
-# Max reported calls per vtable slot are lower bounds on attempts, not successful pipelines.
+# Max logged calls per slot are lower bounds on attempts, not successful PSOs.
 Write-Output ('R303_PSO_CALL_HIGHWATER='+$summary.PsoCallHighwater)
 Write-Output ('R302_DESCRIPTOR_CAPPED='+$summary.Descriptor+' REQUEST='+$summary.HeapRequest+' HOST_LIMIT='+$summary.HeapLimit)
 Write-Output ('R302_BCPACK_UNAVAILABLE='+$summary.Bcpack)

@@ -1,22 +1,32 @@
 # NEPTUNE — Evidence-gated engineering timeline
 
 Snapshot: 2026-12-03. Destination: NEPTUNEEDER/NEPTUNE. Default branch: main.
-R303 (2026-12-03): retain PSO method call-counter high-water
-inside the original R302 bounded warning classifier. Owner R297
-stderr SHA256 6B2F0528330DD... contains 29 sampled
-PSO-warning rows, but native device.rs emits them at call-count
-powers of two; observed high-water 0x1c8=16384, 0x218=2048
-attempts, not successful PSO creations. Owner physical Windows
-PowerShell 5.1 test-first RED exit1 PropertyNotFoundStrict
-receipt d046b914ee33a66da77ebdd5. GREEN synthetic positive,
-out-of-order maxima, six existing negatives, forged DStorage
-module guard exit0 receipt 71eb0d9bde305657d1cf59c2.
-Real SHA-pinned private owner log exit0 receipt
-d915110d3058e6691308f516. All three signed receipts
-independently verified ok=true/signature_valid=true.
-Original R50, GAME, ref, dev, live backend unchanged.
-Gameplay, DXGI Present, causal black-frame bug remain NOT TESTED/UNKNOWN.
-[Reproduce and rollback](R303-PSO-CALL-HIGHWATER.md).
+
+R303 PSO call high-water (2026-12-03): original R302
+warning parser preserves per-slot atomic call-counter maxima.
+Owner-private R297 24,888-byte stderr SHA-256
+6B2F0528330DDAA184836DCB4882C12377502C9500004BC4008CF6AF7DB3CC6D.
+29 sampled PSO WARN rows but at least 16,384 method
+calls at 0x1c8 and 2,048 at 0x218. WinPS5.1
+RED exit1 (missing field), GREEN synthetic with
+out-of-order values and seven negative controls,
+owner exact SHA-pinned log replay exit0.
+Receipts independently verified signature_valid=true.
+No new host DXGI Present or title game FPS proven;
+R50, GAME, ref and dev unmodified.
+[Evidence, reproduction, rollback](R303-PSO-CALL-HIGHWATER.md).
+
+R302 PSO-slot invariant (2026-12-03): original R302 first-hop
+warning classifier previously admitted slot=0x3f8 although
+historical device.rs has only unknown_pipeline at 0x1c8/0x218.
+Owner Windows PowerShell 5.1 test-first RED exit1:
+R302_BAD_TRACE_ACCEPTED index=1. Source guard GREEN: native
+synthetic seven negatives PASS, unchanged private SHA256-bound
+owner 51-warning replay PASS. CI marker now requires seven.
+No title runtime code altered, no new video frame or gameplay,
+black-screen cause UNKNOWN, ETA UNKNOWN.
+[Exact owner test, provenance, rollback](R302-PSO-SLOT-INVARIANT.md).
+
 R302 (2026-12-03): exact owner native black-frame warning triage.
 Owner previous R301 guest --execute physical process survived 206.129s
 but displayed no changing non-HUD pixels. It is no longer running.

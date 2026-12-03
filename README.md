@@ -11,18 +11,26 @@ reference; historical guest execution does not prove current-main boot,
 GPU translation or gameplay.
 
 **R303 PSO atomic call high-water (2026-12-03, INVESTIGATION):**
-The original owner R297 24,888-byte SHA-256-pinned runtime warning log
-contains 29 sampled PSO-method notices, but their per-slot atomic
-`calls` counters report at least **16,384** attempts at vtable
-slot `0x1c8` and **2,048** at `0x218`.
-The existing R302 parser now keeps the per-slot maxima instead of
-discarding counters. A native Windows PowerShell 5.1 RED reproduced
-the missing field; GREEN passed the out-of-order-counter regression,
-existing six negatives, forged BCPack module control and owner log
-replay. All three selected execution receipts verified
-`signature_valid=true`. Neither count means pipeline creation
-success, a rendered scene, actual DXGI Presents or gameplay FPS.
-[Source, reproduce and rollback](docs/R303-PSO-CALL-HIGHWATER.md).
+The 29 sampled PSO warnings in the owner's R297 log represent
+at least 16,384 native method calls (0x1c8) and 2,048 (0x218).
+The original R302 source-bound classifier now preserves
+per-slot maxima and still rejects unknown vtable slots.
+Owner Windows PowerShell 5.1 RED/GREEN and exact pinned
+24,888-byte owner log replay PASS; seven synthetic negatives
+and the forged BCPack module guard remain intact.
+These are attempted method calls, not successful pipelines,
+title rendering, DXGI Presents or gameplay FPS.
+[Source, original receipts and rollback](docs/R303-PSO-CALL-HIGHWATER.md).
+
+**R302 strict native PSO-slot contract (2026-12-03, INTEGRATION):**
+The existing GPU warning classifier now rejects method slots other
+than 0x1c8 and 0x218, the only two documented unknown-pipeline methods
+in the pinned historical device vtable. An owner Windows PowerShell
+5.1 test-first mutation previously accepted slot 0x3f8 (RED) and
+now rejects it (seven synthetic negatives PASS). Exact owner-private
+stderr replay still classifies 51 warnings with unchanged counts.
+This fixes diagnostic trust, NOT the game's black frame or FPS.
+[Evidence and rollback](docs/R302-PSO-SLOT-INVARIANT.md).
 
 **R302 owner native first-hop GPU warning analysis (2026-12-03, INVESTIGATION):**
 Post-R301 original Windows stderr is now classified with an exact
