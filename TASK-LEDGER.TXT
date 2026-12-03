@@ -760,3 +760,4 @@ R290 GitHub Verification Addendum (2026-12-03):
 - GAME SHA-256 after merge still
   E95020B2FA4A721DB3DF59FDECF75621730AC559D8835252F6C3B658D5A08993.
 - This is a remote execution receipt; signed receipt NOT GENERATED.
+R303-PSO-CALL-HIGHWATER | 2026-12-03 | INVESTIGATION | PASS owner WinPS5.1 parser selftest + R297 pinned 24,888-byte log | 0x1c8 >=16384 calls, 0x218 >=2048 calls | gameplay NOT TESTED | docs/R303-PSO-CALL-HIGHWATER.md | rollback revert R303 squash only
