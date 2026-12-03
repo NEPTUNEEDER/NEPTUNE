@@ -10,6 +10,18 @@ runtime. Historical NEPTUNE/VIctory work is retained for architectural
 reference; historical guest execution does not prove current-main boot,
 GPU translation or gameplay.
 
+**R314 source-level Present provenance correction (2026-12-04):**
+Source inspection of the owner-pinned Victory `host.rs:10641–10684`
+shows the final PNG is `capture::read_back(..., texture)` of the
+**source texture passed to `Host::present()`**, NOT of the
+swapchain backbuffer. `CopyResource(&back, texture)` and DXGI Present
+are distinct subsequent operations. Thus the same-frame evidence
+means two colored intermediate targets and a BLACK **selected source
+texture/readback**, not proof that the swapchain turned colored pixels
+black. First missing guest output-writer or resource-identity
+divergence remains UNKNOWN.
+[Source SHA and API call chain](docs/R314-PRESENT-SOURCE-TEXTURE-PROVENANCE.md).
+
 **R313 owner same-frame GPU render-target versus black final (2026-12-04, INVESTIGATION):**
 Ran the original Victory diagnostics runner with `VICTORY_SHOT` and
 `VICTORY_CAPTURE` together on authorized owner hardware, natural
