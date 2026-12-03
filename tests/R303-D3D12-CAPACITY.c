@@ -19,7 +19,9 @@ static const UINT sizes[] = {
 static int self_test(void) {
     D3D12_DESCRIPTOR_HEAP_DESC d;
     memset(&d, 0, sizeof d);
-    if (sizeof d != 16u || COUNT != 6u) return 21;
+    /* ABI mismatches are compile failures, not constant-conditional runtime checks. */
+    typedef char r303_descriptor_desc_must_be_16[(sizeof d == 16u) ? 1 : -1];
+    typedef char r303_capacity_case_count_must_be_6[(COUNT == 6u) ? 1 : -1];
     if (sizes[0] != 999999u || sizes[1] != 1000000u ||
         sizes[2] != 1000001u || sizes[3] != 1245184u ||
         sizes[4] != sizes[3] + (1u << 18) ||
