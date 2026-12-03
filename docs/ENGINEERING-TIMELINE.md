@@ -2,6 +2,47 @@
 
 Snapshot: 2026-12-04. Destination: NEPTUNEEDER/NEPTUNE. Default branch: main.
 
+R314 (2026-12-04): source-provenance correction.
+Owner legacy host.rs SHA256
+3EC859FD57C9B29C98716B30C9289B631F5E22E2EF157C9FC6BDD340CA1936D0:
+Host::present(texture) transitions source texture -> COPY_SOURCE, calls
+CopyResource(&back,texture), then capture::read_back(...,texture),
+executes list, saves PNG from SOURCE texture, then calls DXGI Present.
+Owner capture.rs SHA256
+5F46043F52CAC42D07B682676B170BE9A45394ACBD35B551D46DA3AB12E307A4
+confirms CopyTextureRegion uses texture pointer, NOT swapchain back.
+Thus the R313 black frame2367 PNG is an observed black guest
+PRESENT SOURCE TEXTURE/readback rather than verified black swapchain.
+Next: correlate selected present source identity with prior RGBA8 RT
+pass writers; gameplay and title renderer FPS NOT TESTED.
+[Call chain, uncertainty, rollback](R314-PRESENT-SOURCE-TEXTURE-PROVENANCE.md).
+
+R313 (2026-12-04): actual owner-native authorized legacy Victory
+--execute title on RTX4060. Existing stage snapshot and final GPU
+readback enabled in ONE process, same frame 2367; natural exit0
+PID3944, start19:18:37 UTC, end19:22:56 UTC and verified process stop.
+Original source a4d6749a, runner SHA F3FC34D6, game SHA E95020B2
+unchanged. Shot done + info ended complete, 21 stage PNG:
+12 nonblack, 9 black; 2 RGBA8 render-target-to-copy-source
+1280x720 images each 921600/921600 nonblack pixels.
+Same-frame final GPU frame-2367.png 960x540 entirely black,
+SHA256 1D732A97D842004B253B50809FFB69612406394EF5A2E2A5DABE8E2DBADE7FA3.
+Private snaps.txt SHA256 0BFC67506E4E1ECCBDD58100CCB033002EBFFB8A8FEDBCADC89F7DA7BDE619E4;
+snapshot-set digest 4AC62A79452D7E94F153C292BC2B4F102EFCC16BA06A96C15189EEBFF9E4FEDB.
+Owner event R312 parser records 6012 rows, 2233 dropped ops,
+2010 queued/19 making/203 disabled RT builder/1 refused.
+Original strict read-only GDI+ verifier built test-first.
+RED receipt 74b20790c535779603ea1f60; initial bad synthetic
+fixture failed receipt ef7e28a3d784bb1603d94b6d; corrected
+GREEN 1 positive 6 negatives receipt 5667fd42b7ae9c02b6ad08f9;
+exact physical replay receipt 2787f6064427545be919a282.
+All signed receipts signature-valid. No private images uploaded.
+First incorrect composition/descriptor/command UNKNOWN;
+gameplay/FPS NOT TESTED, ETA UNKNOWN.
+[Source, reproduction, hashes, rollback](R313-OWNER-SAME-FRAME-RT-BACKBUFFER-CONTRAST.md).
+
+
+
 R312 (2026-12-04): authorized original Victory diagnostics ran owner GAME
 twice under pinned source a4d6749a and runner SHA F3FC34D6.
 R310 cold-cache frame2880 shot complete (done) 30 actual target PNG:

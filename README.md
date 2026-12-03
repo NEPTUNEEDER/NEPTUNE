@@ -10,6 +10,34 @@ runtime. Historical NEPTUNE/VIctory work is retained for architectural
 reference; historical guest execution does not prove current-main boot,
 GPU translation or gameplay.
 
+**R314 source-level Present provenance correction (2026-12-04):**
+Source inspection of the owner-pinned Victory `host.rs:10641–10684`
+shows the final PNG is `capture::read_back(..., texture)` of the
+**source texture passed to `Host::present()`**, NOT of the
+swapchain backbuffer. `CopyResource(&back, texture)` and DXGI Present
+are distinct subsequent operations. Thus the same-frame evidence
+means two colored intermediate targets and a BLACK **selected source
+texture/readback**, not proof that the swapchain turned colored pixels
+black. First missing guest output-writer or resource-identity
+divergence remains UNKNOWN.
+[Source SHA and API call chain](docs/R314-PRESENT-SOURCE-TEXTURE-PROVENANCE.md).
+
+**R313 owner same-frame GPU render-target versus black final (2026-12-04, INVESTIGATION):**
+Ran the original Victory diagnostics runner with `VICTORY_SHOT` and
+`VICTORY_CAPTURE` together on authorized owner hardware, natural
+exit0 and source/GAME/runner SHA unchanged. The completed frame2367
+shot contains 21 real D3D12 target snapshots (12 nonblack, 9 black).
+Two 1280x720 RGBA8 render-target snapshots, transitioning from
+`RENDER_TARGET` to `COPY_SOURCE`, have nonblack RGB in **all**
+921,600 pixels each. The final GPU readback of **the same frame2367**
+remains entirely black (518,400 pixels). An original SHA-pinned
+WinPS5.1 verifier passed test-first RED/GREEN, 1 positive and 6
+negative cases, plus exact owner 21-stage/final replay with signed
+receipts. This is same-run GPU output evidence, NOT verified gameplay:
+these colors could be debug/fallback data. First incorrect composition
+command, descriptor binding or resource identity remains UNKNOWN.
+[Exact source, execution receipts, SHA metadata and rollback](docs/R313-OWNER-SAME-FRAME-RT-BACKBUFFER-CONTRAST.md).
+
 **R312 owner-native per-pass GPU shot and pipeline readiness (2026-12-04, INVESTIGATION):**
 Used the original Victory `VICTORY_SHOT` diagnostics on the owner's
 authorized title without rewriting or publishing its GPU shaders.

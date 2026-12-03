@@ -182,6 +182,22 @@ jobs:
           }
           $out | ForEach-Object { Write-Output $_ }
           Write-Output 'R305_WINDOWS_MIRROR_CI_PASS_NO_TITLE'
+      # R313 same-frame native stage/final source contrast, synthetic only.
+      - name: R313 native same-frame GPU contrast negative tests
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $result = @(& powershell.exe -NoLogo -NoProfile -NonInteractive -File ./tests/r313-stage-final-tests.ps1)
+          if ($LASTEXITCODE -ne 0 -or
+              $result -cnotcontains 'R313_SYNTHETIC_POSITIVES_PASS cases=1' -or
+              $result -cnotcontains 'R313_SYNTHETIC_NEGATIVES_PASS cases=6' -or
+              $result -cnotcontains 'R313_OWNED_SCRATCH_CLEANED' -or
+              $result -cnotcontains 'R313_SYNTHETIC_NATIVE_CI_PASS') {
+            $result | ForEach-Object { Write-Output $_ }
+            throw 'R313_NATIVE_GPU_CONTRAST_FAILED'
+          }
+          $result | ForEach-Object { Write-Output $_ }
+          Write-Output 'R313_WINDOWS_STAGE_FINAL_CI_PASS'
       # R312 synthetic frame-shot parser; owner title events remain local.
       - name: R312 native source-bound drop event negatives
         shell: pwsh
