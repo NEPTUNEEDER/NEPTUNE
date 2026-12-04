@@ -1,5 +1,43 @@
 NEPTUNE TASK LEDGER
 
+Revision ID: R315-PHYSICAL-DUAL-PLANE-OWNER
+Classification: INVESTIGATION / bounded Xbox Present plane diagnostics
+Public main baseline: 7098d8f84df2e478097a22ba75169c8c3508cae6dee880d144215ceeb2e794b3
+Legacy Victory branch: investigation/r315-plane-identity-20261204
+Legacy base: 8b6bb98f7b6cd6d71d948b506ec50860c574679b
+RED test commit: ea0e32a28581a5b3b67f414332494f5d5775d4c7
+Diagnostic code commit: 8629e341dc74a39748a98404221ebae5ea208310
+Local source queue.rs SHA256 3CEBA2E118EDC9C2EDCE370A5DB7E167543898A19D2034E6B5EF25031AE29342
+Native focused Rust Windows test 1 PASS 0 FAIL
+Full Windows GPU suite 295 PASS 0 FAIL 34 IGNORED --test-threads=1
+Native diag binary SHA256 165820DD559B5FAB947108366E9FA66055F8DC3CA8EB73B610611C3114F32027
+Actual authorized title from GAME ran PID19156 exit0 verified_stop
+Start UTC 2026-12-04T06:39:24Z end 06:40:17Z, cooperative WM_CLOSE, no force
+Game and protected executable SHA256 readback unchanged
+Native owner stderr SHA256 7D5522C0F25D5236B13C2001ADCE5125A91A8F25EB3F71C3C19BDB456C2790F5
+Sampled Present event rows 37, all planes=2 first_count=1 async_present=false
+Selected source opaque identity count 2, no raw addresses publicly disclosed
+Legacy queue.rs:1405-1418 selects only plane[0].resources[0]
+11 owner source-readback PNG frames, 960x540, all 5702400 RGB pixels black
+Scene and second plane contents UNKNOWN, source input is not swapchain backbuffer
+Original Windows PowerShell parser SHA256 F851501A086D102F52E42D50D5D35296CDE24BDAB2AD0579DD94C2B01A8BBC18
+Synthetic tests SHA256 E8908FE255AF74F00ED52970245378CA15ED6A33B60E5A2CBFABD7A569610F81
+RED missing script exit1 receipt 07352103c0adeb0f5d520844
+GREEN 1 positive 8 negative tests receipt 4ef35d8be4ae11cc705d375d
+Exact 37-event private owner log receipt 32b851a06f6446b55f1a0021
+All three receipts verified signed
+Legacy Rust compile RED outcome UNVERIFIED due competing builds; no claim
+Public source does not include proprietary game or GPL Victory backend
+R318 GPU Map unknown-state and parallel WARP failure remain separate
+Owner private GAME, R50, dirty dev and legacy github-workspace preserved
+Playable gameplay FPS frame parity full soak NOT TESTED
+First scene-critical wrong command UNKNOWN; release BLOCKED
+Completion ETA UNKNOWN
+Evidence: docs/R315-OWNER-DUAL-PLANE-PRESENT-EVIDENCE.md
+Next action: guarded plane[1] count and resource identity probe before altering compositor
+Rollback: revert R315 public evidence squash, local git revert 8629e341 and ea0e32a2 in isolated branch only
+----------------------------------------
+
 Revision ID: R318-MAP-ERROR-IS-UNKNOWN
 Classification: INVESTIGATION / GPU diagnostic fail-closed
 Public main initial 11ec1f754a1763e92a69808db4de023267cd4dfacc61a2ebd2fb158f09f2512a
