@@ -3,6 +3,42 @@
 Snapshot: 2026-12-04. Destination: NEPTUNEEDER/NEPTUNE. Default branch: main.
 
 
+R340 (2026-12-04 Asia/Bangkok): owner-local GPL-derived Victory
+source R335 commit b07d0b2d4c2d11c4adcc4ce92612774315aef6d7,
+evidence TASK-LEDGER commit 1267db9f9a7d621190a406a316a49c3867b1aba9.
+Added opt-in 1,500ms hold after native host Present for exact
+frame1024 while allowing an external owned-window capture.
+Focused boundary test PASS 1/1; full native serial GPU diagnostics
+350 passed / 0 failed / 37 ignored. Native diag exe build PASS,
+11,303,936 bytes, SHA256
+07EFEBE3121EF96565989E5FFD55AC09E68EAAF1134B45A51A4AD6B5F3C696EA.
+Original R334 executable separately preserved.
+Actual owner Windows title PID15544 signed command receipt
+7a83a30da8815b0833fdee97 independently verified signature true.
+GPU source PNG and swap-chain back buffer frame1024 byte-identical
+SHA256 8CEEECB8ABE8DE5C35E171FD27B4B85D547C8ABA98F216C6040629A23229BB20.
+Marker created 12:54:10.279789Z, screen PNG saved
+12:54:10.749999Z, hold completed 12:54:11.781266Z.
+Host logs before=1024 after=1024, concurrent_present=false,
+held_ms=1500. Verified foreground game-window capture
+1834x1032 had ROI 1500/1500 nonblack and bright pixels,
+99 sampled distinct colors. PrintWindow reported success, but PNG
+save 12:54:11.892483Z occurred AFTER hold, no exact-frame PrintWindow
+parity. Window size differs from GPU source; no byte-perfect
+source-to-window claim. Frame1024 native-window visibility PASS,
+intermittent black-window root cause UNKNOWN and world gameplay
+NOT TESTED.
+Process private bytes at sample second60.125 were 13,587,632,128;
+resource guard triggered, cooperative WM_CLOSE exit0. Soak FAIL.
+No owner title, screenshot, shader asset or inherited GPL code
+was published to original main. R340 owner-private raw state SHA256
+0CADE8B54D78D8A0403CE6B3BF124491487F6254916E881B6C6A3F245B68DB76.
+[Signed receipt, pixel/timestamp proof, controls and rollback](R340-NATIVE-WINDOW-WITNESS.md).
+Next: reproduce intermittent black window using same held-frame witness
+and locate the first differing surface while preserving memory guards.
+Native FPS optimization, shader prewarm and world gameplay NOT TESTED.
+ETA UNKNOWN.
+
 R338 (2026-12-04 Asia/Bangkok): isolated owner-private GPL
 Victory research branch based on R332, RED commit acf67016 (E0432
 missing helper) then GREEN commit a700393b implementing a bounded
