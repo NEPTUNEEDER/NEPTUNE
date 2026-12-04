@@ -71,9 +71,55 @@ REPRO COMMAND: powershell_script NEPTUNE/tools/R333-OWNER-D-SECOND-PLANE.ps1
 ARTIFACT: owner-local private-evidence/R333-OWNER-D-SECOND-PLANE-20261204
 REGRESSION TEST: queue::tests::experimental_second_plane_selection_rejects_invalid_headers
 
+## R334 same-binary plane[0] negative control — PASS
+
+Date: 2026-12-04. R334 reused the **identical R332 native executable**
+SHA-256 00C53D2D6C2DAC4526AA34CA4E7557781056114330F4575D4031D8971610117D
+and the same R332 Git source commit 0908f6d09a4b9fdb870d3d032602ad8e244341a6.
+Only the option was changed from VICTORY_PRESENT_SECOND_PLANE=1 to 0;
+the launcher's private evidence destination and R334 diagnostic labels were
+also changed to avoid overwriting old receipts. Both runs were intended for
+100 seconds and retained process ownership, memory guard and cooperative
+WM_CLOSE behavior.
+
+- R334 script: NEPTUNE/tools/R334-OWNER-D-FIRST-PLANE-CONTROL.ps1;
+  SHA-256 1315275613165D3B31F3ED63A50B8AFD6976EC3BC16988595BCFC17D76964615.
+- Signed command receipt: 9024b15f5573e8e67288f900;
+  SHA-256 3e7e3d49617031fb8a1c572a32cceb96c16ce63d24e756d32aed42a456d6a945,
+  independently verified signature_valid=true.
+- Command status passed, exit0, timed_out=false, elapsed 105,099.306 ms.
+  Native state: START_UTC=2026-12-04T11:59:11.4751987Z,
+  END_UTC=2026-12-04T12:00:55.8257287Z, PID=18644,
+  CLOSE_REASON=TIME_BOUND, WM_CLOSE_ACCEPTED=1, original game SHA unchanged.
+- 20 private-memory samples, peak **6,060,232,704** bytes, at second76
+  6,051,741,696 bytes and at second91 **6,051,741,696** bytes.
+  The last sample at second96 was 6,051,741,696 bytes. No guard fired.
+- All **12** owner-private PNG captures had identical SHA-256
+  1D732A97D842004B253B50809FFB69612406394EF5A2E2A5DABE8E2DBADE7FA3,
+  matching all-black R330 captures. Full native RGB decode of frame1024
+  960x540 found **0 nonblack / 518,400 pixels**. No R332 experimental
+  plane[1] Present event occurred. 29 original pipeline-method warnings remain.
+- Private evidence: D:\Projects\NEPTUNE\private-evidence\R334-OWNER-D-FIRST-PLANE-CONTROL-20261204
+  state.private.txt SHA-256 03A4EBD59DFD4A66488AA851DCA944A8382AB1D1C5696E74811FB9550D2CB871;
+  stderr.private.log SHA-256 81F8E32761153941F52D1BBB0D0CC99EB1E9F3BC6ECEDCB1DED133A910B38A47;
+  stdout.private.log SHA-256 3EEDB68D66D5D6AC4D814A89D5741E374A4710044AA02B9ED1925D180AECD8C0.
+
+**Controlled difference:** Same executable, source and private game, with
+plane[1] on yields nonblack sampled output and a 13.74 GB memory-guard
+failure; plane[1] off yields all-black samples and stable ~6.05 GB private
+memory over the bounded interval. The switch therefore changes observable
+color and memory behavior, but the owner of the extra allocations and whether
+workload progression changed remain UNKNOWN. Do not claim the selector
+itself leaks 7.7 GB or that any frame proves gameplay.
+
+Next evidence gate: attribute the memory rise using bounded GPU/CPU
+resource ownership and residency telemetry, while protecting the working
+same-binary control and all game inputs. No shader prewarm or FPS optimization
+until that gate is understood.
+
 ## Next safe action and rollback
 
-Run a same-binary negative control (R334, plane1 option disabled, new evidence path, 100-second guard) to isolate selector effects. Probe allocation ownership and GPU budget before any shader prewarming, residency caching or FPS claims.
+The same-binary R334 negative control passed as documented above. The next safe action is allocation-owner attribution for the R333 private-memory spike and a bounded GPU residency comparison; do not assume a leak or ship a full-plane compositor before host resource lifetime is understood.
 
 Rollback: experimental selector is OFF by default. Preserve original R325 source and executable, protected R50/R297 binaries and game inputs. Public documentation can be reverted independently.
 
