@@ -1,5 +1,36 @@
 NEPTUNE TASK LEDGER
 
+Revision ID: R325-NATIVE-PRESENT-WRITER-EVENT-CORRELATION
+Classification: INVESTIGATION / owner Windows x64 local GPL-derived Victory backend
+Public preimage b39af41999510cc37f86398127eae10fd9178a152ea16aa67235752f40ff61d8
+Local source parent 68b04865e76d107dd398604ba246f52ea6d2e2c8
+Local source commit 7f8eee997d974dfaeae3ecf8e357df8524b04910
+Source crates/victory-gpu/src/queue.rs only 21 added lines
+Source SHA256 4815B2FCA5014152EB1E9CFBD2D5581EB2DC9FC2A22D78258F63642E2AE62EB7
+Owner native executable SHA256 657386C5829B9A4A9C097E3686293FB37A7503C77900C7BC0F8232AF2F2B256B
+Owner launcher SHA256 4A23F2CC66F17EC619A8C34D2D635E4E75E37CB136461130264526D44DB9EF34
+Source edit signed receipt ID 66e3e3e6045ba669d67eda77
+Native focused bounded guest-read 1 PASS / 0 FAIL
+Native GPU serial 297 PASS / 0 FAIL / 34 IGNORED, stdout SHA C424BF63DADF0EAD8BD5DA1BE5AAABD93F6A92169791BCD4D1568248931D3679
+Native GPU four-thread 297 PASS / 0 FAIL / 34 IGNORED, stdout SHA B9507BE23185A30F2C56455A84A351FB1094ED11EC33E6A33D2D6061259A75C1
+Four-thread wrapper exited 1 on PowerShell reporting syntax after Cargo succeeded exit0, not a native GPU test failure
+Historical R324 intermittent WARP MEM_DECOMMIT regression FAIL remains OPEN
+Owner title process PID8544 start 09:25:09.421Z end 09:27:13.852Z, WM_CLOSE accepted and exit0
+Owner source stderr SHA 51850EF8461BC441EC23D2C06E54A2E8646A7E47711953E569DB3B683383C138
+Owner 24 private memory samples, peak 5940260864 bytes
+Same-frame Present witness events 4 of 4 frames 32 64 128 256 with both guest plane identities
+Matching sampled recorded draw target identity 0 of 4 frames for both planes
+12 selected source PNGs identical SHA 1D732A97D842004B253B50809FFB69612406394EF5A2E2A5DABE8E2DBADE7FA3
+Native image frame128 960x540 0 of 518400 nonblack RGB
+Original title and protected artifacts SHA unchanged PASS
+First actual GPU writer UNKNOWN, second plane RGB UNKNOWN, final swapchain RGB UNKNOWN
+Gameplay and native FPS BLOCKED, full long-session stability NOT TESTED
+Public main executable remains neptune-pe synthetic PE/ABI/D3D12 fixtures, not Victory title runner
+Release ETA UNKNOWN
+Evidence docs/R325-OWNER-NATIVE-PRESENT-WRITER-CORRELATION.md
+Rollback source git revert 7f8eee997d974dfaeae3ecf8e357df8524b04910 within isolated local worktree
+Next correlate actual write/submit/fence resource history for both guest Present identities
+
 Revision ID: R324-NATIVE-PRESENT-PAIR-WARP-HEAP-LIFETIME
 Classification: INVESTIGATION / owner Win64 actual title and isolated GPU regression
 Public preimage 31a1af31ade49b99f0c7e48453a637c5fcb07c695a7a5da2edcf74454f61c77f
