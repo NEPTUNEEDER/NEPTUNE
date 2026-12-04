@@ -1,5 +1,29 @@
 NEPTUNE TASK LEDGER
 
+Revision ID: R318-MAP-ERROR-IS-UNKNOWN
+Classification: INVESTIGATION / GPU diagnostic fail-closed
+Public main initial 11ec1f754a1763e92a69808db4de023267cd4dfacc61a2ebd2fb158f09f2512a
+Legacy source branch investigation/r318-map-unknown-20261204
+Original source baseline 8b6bb98f7b6cd6d71d948b506ec50860c574679b
+Test commit 79b7bff1868db4c0e84acb80dd790ab2313c9abd
+Code commit c16a98a423e334fb49409088b5716dabaa95bcae
+Only crates/victory-gpu/src/capture.rs changed
+Map failure/null data => None, no brightness history update
+Mapped level 0-7 => Some(true), 8+ => Some(false)
+Native focused test 1 PASS / 0 FAIL
+Full default-parallel GPU suite 295 PASS / 1 FAIL / 34 IGNORED
+Failing inplace.rs:1387 WARP VirtualFree(MEM_DECOMMIT) returned 0
+Failing WARP test isolated 1 PASS / 0 FAIL
+Independent Windows VirtualAlloc MEM_WRITE_WATCH/decommit/release PASS
+This does not prove WARP heap lifetime or eliminate the failure
+Physical R318 game workload: NOT TESTED
+First incorrect scene writer: UNKNOWN
+Release readiness: BLOCKED
+Divergence evidence docs/R318-GPU-MAP-UNKNOWN-AND-WARP-REGRESSION.md
+Next gate: isolate WARP test under single-thread full suite and record Win32 error
+Rollback: revert only c16a98a4 and 79b7bff1 on local legacy branch
+ETA playable game UNKNOWN
+
 Revision ID: R316-OWNER-GPU-UNKNOWN-PROBE-TRISTATE
 Classification: INVESTIGATION, owner physical GPU diagnostics
 Original GPL Victory source a4d6749a553b1213c7818ca84860781833122ae7
