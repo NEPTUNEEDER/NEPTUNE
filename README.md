@@ -10,6 +10,29 @@ runtime. Historical NEPTUNE/VIctory work is retained for architectural
 reference; historical guest execution does not prove current-main boot,
 GPU translation or gameplay.
 
+**R338 native shadow allocation origin (2026-12-04, INVESTIGATION):**
+Isolated owner-local GPL Victory R337 worktree (RED `acf67016`,
+GREEN `a700393b`) introduced diagnostics-only
+`VICTORY_ALLOC_ORIGIN=1` for successful shadow shared-buffer
+allocations >=1 MiB, without changing default lifetime or GPU policy.
+Focused regression **1/1 PASS**, full serial GPU diagnostics
+**299/0/34 ignored PASS**, pinned native build and reproducible
+rebuild PASS. The owner-only R338 native title run returned
+cooperatively (signed receipt verified), but **memory soak FAILED**:
+process-private bytes reached **13,771,722,752** at memory-guard
+sample second181. The trace recorded **701 `title_memory` calls
+totaling 3,040 MiB** and **82 `title_buffer` calls totaling
+667.88 MiB**; **0 `title_view` calls**.
+The largest event burst was frames 4720–4731. Existing shadow
+sweeps retired 49 window copies totaling 244 MiB. GPU local usage
+peaked at 4,143 MiB against minimum observed budget 7,188 MiB.
+Cumulative allocated sizes **do not prove live or leaked bytes**;
+some events were during cooperative shutdown. Owner of outstanding
+references still UNKNOWN; dynamic colorful frame content did not
+recur in R338. No game data, private imagery, or GPL source was
+published. [R338 source, receipts, allocation breakdown and
+rollback](docs/R338-SHADOW-SHARED-ALLOC-ORIGIN.md).
+
 **R335/R336 DXGI allocator evidence (2026-12-04, INVESTIGATION):**
 The exact same owner-local GPL-derived R332 executable with plane[1]
 enabled produced **different** native outcomes in repeated bounded runs.
