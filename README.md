@@ -10,6 +10,22 @@ runtime. Historical NEPTUNE/VIctory work is retained for architectural
 reference; historical guest execution does not prove current-main boot,
 GPU translation or gameplay.
 
+**R333 experimental second-plane owner-native A/B (2026-12-04, INVESTIGATION):**
+Test-first isolated GPL Victory research (commits `e509438b`, `0908f6d0`)
+adds a diagnostics-only opt-in selection of the second Present plane;
+the default plane[0] behavior is unchanged. Focused Windows regression
+**1/1 PASS**, full serial GPU suite **298/0/34 ignored PASS**, native
+build/rebuild **PASS** with pinned executable hash. The owner-local
+100-second native test recorded **nonblack pixel output** starting at
+frame256; native decode of frame1024 yielded **2,073,600/2,073,600
+nonblack RGB pixels**, versus R330 selected-source black frames.
+This is **not proof of gameplay or graphics parity**.
+At 91 seconds Win32 private memory reached **13,739,364,352 bytes**,
+the 12 GiB guard triggered, WM_CLOSE accepted and exit0. **Soak FAIL**;
+allocation owner UNKNOWN. A same-binary plane[0] negative control is
+pending. No owner game data or inherited GPL code were published.
+[Source evidence, signed run, pixel verification and rollback](docs/R333-SECOND-PLANE-NONBLACK-MEMORY-GUARD.md).
+
 **R330 owner-native D-workspace 240-second execution (2026-12-04, INVESTIGATION):**  
 Owner research workspace was restored to `D:\Projects\NEPTUNE`, with
 `E:\NEPTUNE` removed after full per-file SHA-256 verification. The existing
