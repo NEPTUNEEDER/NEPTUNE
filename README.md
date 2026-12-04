@@ -10,6 +10,22 @@ runtime. Historical NEPTUNE/VIctory work is retained for architectural
 reference; historical guest execution does not prove current-main boot,
 GPU translation or gameplay.
 
+**R318 GPU Map unknown-state and WARP regression (2026-12-04, INVESTIGATION):**
+Inherited Victory `capture::black` still fabricated a nonblack
+result when GPU `Map` failed. The isolated legacy GPL worktree now
+returns `None` for failed/null mapped readbacks, and preserves
+`Some(true/false)` only for valid samples. Two local commits
+`79b7bff1` (negative tests) and `c16a98a4` (small fix) were
+recorded. Native Windows focused regression: **PASS 1/1**.
+Default-parallel GPU suite: **FAIL 295/1/34 ignored** at an unrelated
+WARP `VirtualFree(MEM_DECOMMIT)` assertion in `inplace.rs:1387`.
+The exact failing test separately passed **1/1**, so concurrency or
+GPU ownership remains **UNKNOWN**, not repaired. No R318 physical
+gameplay run or scene-output proof exists. Public `main` remains
+`neptune-pe`, not the GPL legacy game launcher.
+[Raw evidence, source hashes and blockers](docs/R318-GPU-MAP-UNKNOWN-AND-WARP-REGRESSION.md).
+Do not claim release readiness from the focused test.
+
 **R316 physical GPU probe unknown-state fix (2026-12-04, INVESTIGATION):**
 Original legacy Victory diagnostics contained a real false-positive boundary:
 `Host::present` coerced `probe=None` into `Some(false)`, and the
