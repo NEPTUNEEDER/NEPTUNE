@@ -3,6 +3,28 @@
 Snapshot: 2026-12-04. Destination: NEPTUNEEDER/NEPTUNE. Default branch: main.
 
 
+R333 (2026-12-04 Asia/Bangkok): Isolated GPL-derived owner-local
+Victory source changed only queue.rs after test-first RED E0425,
+local commits e509438b and 0908f6d0. The diagnostics opt-in switch
+VICTORY_PRESENT_SECOND_PLANE=1 selects plane[1]; default plane[0]
+unchanged, invalid resource fails closed. Windows focused 1/1 PASS,
+native full serial GPU 298/0/34 ignored PASS; pinned diag executable
+built and rebuilt successfully (SHA256 00C53D2D6C2DAC4526AA34CA4E7557781056114330F4575D4031D8971610117D).
+Real owner authorized title, signed receipt 7d78144d02a0cd2d9b1f5095
+verified, process cooperatively exited 0 after memory guard.
+Native full PNG pixel check frame128: 0/2,073,600 nonblack;
+frame256: 2,070,092/2,073,600 nonblack; frame1024:
+2,073,600/2,073,600 nonblack, average RGB 147.61,116.66,94.08.
+This is nonblack output evidence only, not proven gameplay.
+Private memory at second76 6,650,408,960; second81 7,967,027,200;
+second86 9,144,385,536; second91 13,739,364,352 bytes triggered
+12 GiB guard. MEMORY SOAK FAIL. Allocation owner and full two-plane
+composition UNKNOWN. Prior WARP parallel lifetime failure still OPEN.
+No proprietary title, screenshot, shader or inherited GPL code on main.
+[Native evidence/negative tests/rollback](R333-SECOND-PLANE-NONBLACK-MEMORY-GUARD.md).
+Next same-executable option-disabled R334 negative control;
+then GPU allocation-owner profiling. Release ETA UNKNOWN.
+
 R330 (2026-12-04 Asia/Bangkok): owner workspace returned to
 D:\Projects\NEPTUNE and stale E:\NEPTUNE removed after byte-for-byte
 SHA-256 comparison of 83,508 development files. Git worktrees repaired.
