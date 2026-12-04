@@ -2,6 +2,30 @@
 
 Snapshot: 2026-12-04. Destination: NEPTUNEEDER/NEPTUNE. Default branch: main.
 
+R324 (2026-12-04 Asia/Bangkok): actual owner Windows x64 title
+run PID12240, source commit 68b04865, runner SHA
+C40FD2DF044FFC5DB3026256FCC5009BC8BC40378578613475BCE5AB435D171A.
+123.83s bounded execution 08:57:59.033–09:00:02.859 UTC,
+cooperative WM_CLOSE exit0, original game checksum unchanged.
+38/38 same-frame first/second PresentX resource descriptors
+read; selected plane[0] TEXTURE2D 1920x1080 RGBA8, plane[1]
+TEXTURE2D 3840x2160 RGBA8. Selected source snapshots 12/12
+byte-identical and black. Plane1 pixels and final backbuffer
+UNKNOWN, no playable scene evidence. Private log SHA
+4E2FD4E9DCC36DE4028E952BB3037F6480CBC7F094B5616CBB3937E50F779BAD.
+Native isolated Cargo target verified R321 test present.
+Full 4-thread GPU tests 297 passed/34 ignored twice;
+third replay 296 passed/1 failed/34 ignored exit101.
+Failure test `inplace::tests::warp_a_title_buffer_in_place_shows_its_bytes_at_its_offset`
+at inplace.rs:1395: `VirtualFree(MEM_DECOMMIT)` after dropping
+WARP command rig and placed resource returned 0 with Win32
+error87. That exact test alone passed 5 independent runs.
+Parallel WARP heap lifetime remains FAIL. No sleep/retry,
+test skip, test weakening or game mutation.
+[Native source and raw receipt checks](R324-NATIVE-PRESENT-PAIR-WARP-LIFETIME.md).
+Next: minimize parallel WARP test interference with exact
+resource ownership and isolation checks. ETA UNKNOWN.
+
 R323 (2026-12-04 Asia/Bangkok): owner R322 native stderr
 SHA256 7762F854614C101F66E6DF3925C0875E0858368A01BD20400490F97D00B1EC6E
 inspected against exact original GPL-derived legacy Victory

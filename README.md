@@ -10,6 +10,21 @@ runtime. Historical NEPTUNE/VIctory work is retained for architectural
 reference; historical guest execution does not prove current-main boot,
 GPU translation or gameplay.
 
+**R324 physical Present pair and intermittent WARP heap lifetime (2026-12-04, INVESTIGATION):**
+Owner Windows x64 title ran ~123.83 s with a cooperative exit.
+Matched **38/38 same-frame** Present resource descriptors:
+selected plane[0] **1920x1080 RGBA8** and plane[1]
+**3840x2160 RGBA8**. Twelve selected-source PNGs remain
+byte-identical black; second-plane pixels are **UNKNOWN**.
+On a source-verified isolated Cargo target, the R321 four-thread
+GPU suite passed 297/0/34 twice but reproduced **296/1/34 FAIL**
+on another run: `inplace::tests::warp_a_title_buffer_in_place_shows_its_bytes_at_its_offset`
+could not `VirtualFree(MEM_DECOMMIT)` after dropping its
+WARP rig/heap; Win32 error **87**. Five single-test runs passed.
+This is an intermittent resource-lifetime/concurrency defect,
+not a reason to disable tests or claim gameplay.
+[Exact native receipts, source and negative gate](docs/R324-NATIVE-PRESENT-PAIR-WARP-LIFETIME.md).
+
 **R323 pipeline-slot and test-binary provenance (2026-12-04, INVESTIGATION):**
 R322 owner stderr has **29/35 warnings** for unimplemented
 D3D12 device pipeline methods at vtable offsets `0x1c8` and
