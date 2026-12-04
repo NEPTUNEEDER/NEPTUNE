@@ -10,6 +10,20 @@ runtime. Historical NEPTUNE/VIctory work is retained for architectural
 reference; historical guest execution does not prove current-main boot,
 GPU translation or gameplay.
 
+**R321 secondary Present plane retail ABI (2026-12-04, INVESTIGATION):**
+The owner GPL legacy `queue::present_now` still copies only
+plane[0]. Original R321 instrumentation incorrectly treated its
+24-byte prefix as the full plane stride. Reference source inspection
+(VIctory-NVIDIA, foxhound, ReVIctory) confirms **retail PresentX
+descriptors are 72 bytes apart**. Isolated legacy commits `a928071c`
+and `b6dec653` add a 72-byte layout invariant and checked reads of
+unused plane[1] metadata. **Native Windows focused 1/1 PASS**;
+**full serial GPU 297/0/34 ignored PASS**; **full four-thread GPU
+FAIL** (test process access violation `0xC0000005`, cause UNKNOWN).
+R321 game executable and physical scene NOT TESTED. Public main still
+does not contain the inherited GPL runtime. No gameplay or FPS claim.
+[Bounded source and native evidence](docs/R321-SECOND-PRESENT-PLANE-RETAIL-ABI.md).
+
 **R320 WARP heap lifetime negative control (2026-12-04, INVESTIGATION):**
 On original GPL legacy Victory source in an isolated local branch
 `investigation/r319-warp-rig-lifetime-20261204`, exact commit

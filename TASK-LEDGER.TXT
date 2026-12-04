@@ -1,5 +1,23 @@
 NEPTUNE TASK LEDGER
 
+Revision ID: R321-SECOND-PLANE-RETAIL-ABI
+Classification: INVESTIGATION / owner-local GPL-derived diagnostics
+Public main preimage d4b59ffcd601e8a50d017191cef88e88e8bdcaed9338a31880ee078d8a54f381
+Local legacy branch investigation/r321-present-plane-metadata-20261204
+Initial commit a928071c98d2c220fa878aa2d54c710865d10fde
+Retail 72-byte descriptor correction b6dec653e4e3655e844a248d725537da97e90a66
+Changed source crates/victory-gpu/src/queue.rs SHA256 D812C9A50A51F75C18EDD7FCAD1CD1436C845D6BF7D29865BFA1874BA7DE8DE6
+Referential sources: VIctory-NVIDIA/foxhound/ReVIctory retail PresentX 72-byte stride
+First attempted 24-byte stride wrong; test-first source corrected
+Win64 focused 1 PASS 0 FAIL
+Native GPU serial 297 PASS 0 FAIL 34 IGNORED
+Native GPU 4-thread suite FAIL process 0xC0000005 STATUS_ACCESS_VIOLATION
+Native title workload R321 NOT TESTED; second plane pixel contents UNKNOWN
+Actual gameplay FAIL at prior R319 black source; R321 gameplay NOT TESTED
+Public production readiness BLOCKED; ETA UNKNOWN
+Evidence docs/R321-SECOND-PRESENT-PLANE-RETAIL-ABI.md
+Rollback local b6dec653 then a928071c; no protected artifact touched
+
 Revision ID: R320-WARP-NATIVE-REGRESSION-GREEN
 Classification: INVESTIGATION / isolated GPL legacy WARP fixture
 Public main preimage 098f9ba351d0919517e83c700de5f4df65d1182830e8603971d9077fac73b436
