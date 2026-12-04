@@ -1,5 +1,26 @@
 NEPTUNE TASK LEDGER
 
+Revision ID: R324-NATIVE-PRESENT-PAIR-WARP-HEAP-LIFETIME
+Classification: INVESTIGATION / owner Win64 actual title and isolated GPU regression
+Public preimage 31a1af31ade49b99f0c7e48453a637c5fcb07c695a7a5da2edcf74454f61c77f
+Owner native source 68b04865e76d107dd398604ba246f52ea6d2e2c8 (local GPL)
+Owner title PID12240 08:57:59.033Z to 09:00:02.859Z cooperative EXIT0
+Owner runner SHA C40FD2DF044FFC5DB3026256FCC5009BC8BC40378578613475BCE5AB435D171A
+Private stderr SHA 4E2FD4E9DCC36DE4028E952BB3037F6480CBC7F094B5616CBB3937E50F779BAD
+First/second plane D3D12 metadata paired 38 of 38 same frames
+First TEXTURE2D 1920x1080 DXGI28; second TEXTURE2D 3840x2160 DXGI28
+Selected-source 12 identical 960x540 black PNG; second-plane pixel content UNKNOWN
+R321 isolated GPU full 4-thread run PASS 297 / 0 / 34 stdout SHA 25AC394E6F93E68434A8AB3BB32DE5A45B5D8CF645BC04618AC94D79B4B55FFB
+R321 isolated GPU replay1 PASS 297 / 0 / 34 stdout SHA 91667BC10A54440611C76D12B8BB2FA252A8E2CBEE8E48431E418E6DC83008B0
+R321 isolated GPU replay2 FAIL 296 / 1 / 34 stdout SHA 7EA0DEA39001899CB1BDB3656B4E4B790DE3625FBC71E20A6AFA8AB2DFFA9270
+Replayed failure inplace::tests::warp_a_title_buffer_in_place_shows_its_bytes_at_its_offset
+Failure inplace.rs line1395 after drop rig/placed VirtualFree MEM_DECOMMIT returns 0 Win32 87
+Isolated same named test alone 5 runs PASS; concurrency/deferred WARP COM lifetime UNKNOWN
+No benchmark/gameplay progress from HUD 30 FPS. Production BLOCKED. ETA UNKNOWN.
+Evidence docs/R324-NATIVE-PRESENT-PAIR-WARP-LIFETIME.md
+NEXT: isolate smallest concurrent native WARP test pair and prove heap ownership
+ROLLBACK: revert R324 documentation squash only; retain R50/GAME/legacy source
+
 Revision ID: R323-PIPELINE-VTABLE-AND-CARGO-TEST-IDENTITY
 Classification: INVESTIGATION / owner-local Win64 GPL legacy
 Public baseline d76c35d0b686d0e9a306cd3d15b4161b21264ba1e5999851904901fee58eae12
