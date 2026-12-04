@@ -10,6 +10,19 @@ runtime. Historical NEPTUNE/VIctory work is retained for architectural
 reference; historical guest execution does not prove current-main boot,
 GPU translation or gameplay.
 
+**R327 E workspace migration and owner-native memory guard (2026-12-04, INVESTIGATION):**
+The public Git SHA-256 main checkout is now on E:, separate from the
+historical SHA-1 Victory research repository. The owner reference tree
+was copied to E: and all 66,757 files (5,964,858,782 bytes) matched
+per-file SHA-256; R50 and R325 checkpoints also matched their sources.
+The existing R325 native research executable ran the authorized owner
+workload from its original D: storage path, but the bounded R327 run
+crossed its 12 GiB private-memory guard at sample second 216
+(13,491,208,192 bytes). Cooperative exit 0 is **not** a soak PASS.
+Allocation owner, gameplay, second-plane pixels and FPS remain
+UNKNOWN/BLOCKED. No destructive D: cleanup or inherited GPL runtime
+release is claimed. [R327 migration and memory evidence](docs/R327-E-MIGRATION-MEMORY-GUARD.md).
+
 **R325 owner-native Present writer correlation (2026-12-04, INVESTIGATION):**
 On the existing GPL-derived Victory backend, local commit
 `7f8eee997d974dfaeae3ecf8e357df8524b04910` records
