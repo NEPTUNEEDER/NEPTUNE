@@ -10,6 +10,20 @@ runtime. Historical NEPTUNE/VIctory work is retained for architectural
 reference; historical guest execution does not prove current-main boot,
 GPU translation or gameplay.
 
+**R323 pipeline-slot and test-binary provenance (2026-12-04, INVESTIGATION):**
+R322 owner stderr has **29/35 warnings** for unimplemented
+D3D12 device pipeline methods at vtable offsets `0x1c8` and
+`0x218`. Source inspection found the same stub mappings in
+VIctory, VIctory-NVIDIA, foxhound and ReVIctory; neither their
+presence nor copy-pasting a fork proves the cause of black frames.
+A separate verification defect was detected: with one shared
+Cargo target directory, R321 full suite reported 296/34 tests
+and omitted its R321-only test, though R321 source requires
+297/34. That green output is **not valid R321 regression evidence**.
+An isolated target has shown the missing focused test (1 pass,
+330 filtered); full parallel isolation remains unresolved.
+[Raw test identifiers, source hashes and hypotheses](docs/R323-GPU-PIPELINE-AND-CARGO-PROVENANCE.md).
+
 **R323 paired owner-native Present resource shapes (2026-12-04, INVESTIGATION):**
 The continued, isolated GPL legacy backend now reports bounded first-plane
 and second-plane resource descriptors at the same sampled Present frame.
