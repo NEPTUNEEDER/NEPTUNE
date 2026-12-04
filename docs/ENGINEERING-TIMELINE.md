@@ -2,6 +2,26 @@
 
 Snapshot: 2026-12-04. Destination: NEPTUNEEDER/NEPTUNE. Default branch: main.
 
+R321 (2026-12-04 Asia/Bangkok): investigation of a second
+guest PresentX plane, without new GPU copies or resource transitions.
+Owner-local original GPL-derived Victory source branch
+investigation/r321-present-plane-metadata-20261204,
+initial commit a928071c and ABI correction b6dec653.
+The first implementation indexed 24-byte plane prefixes at an
+incorrect stride. Independent local source comparisons of
+VIctory-NVIDIA, foxhound and ReVIctory identified the 72-byte
+retail PresentX descriptor. Corrected source uses existing
+checked guest reads and a fixed 72-byte layout assertion;
+the original compositor still selects plane[0].
+Native Windows focused 1/1 PASS; full serial 297/0/34 ignored
+PASS. Full four-thread GPU suite terminated abnormally with
+0xC0000005 STATUS_ACCESS_VIOLATION, no completed test summary.
+Cause UNKNOWN; no R321 native title run or second-plane pixel
+evidence. Public neptune-pe production remains BLOCKED.
+[Source hashes and commands](R321-SECOND-PRESENT-PLANE-RETAIL-ABI.md).
+Next: reproduce the crash on unchanged R319 baseline before
+running new diagnostics against the title. Playable ETA UNKNOWN.
+
 R317 (2026-12-04 Asia/Bangkok): test-first owner-native
 PresentX second-plane ABI fix on isolated legacy GPL Victory branch
 investigation/r315-plane-identity-20261204.
