@@ -1,5 +1,31 @@
 NEPTUNE TASK LEDGER
 
+Revision ID: R319-OWNER-NATIVE-120S-WARP-LIFETIME
+Classification: INVESTIGATION / Win64 owner native + WARP lifetime
+Public main baseline 322907b86d5527b76e7408285be2c9f6905e0a5fc822aeff7ea9fa7d5472e9d3
+Game executor legacy source c16a98a423e334fb49409088b5716dabaa95bcae
+Native diag PE32+ SHA DABE1C26846F455D1D2411BCF89E3D8EB1193DF2E221C81A63982235FB1E63CA
+Win64 diag build exit0, native --version smoke exit0
+First R319 launch attempt verified prestart R319_CONCURRENT_EXECUTION, no game process
+Owner successful process_session 5cc71a67f0630fdcdc05d3caa36095565f05d10a22fe8766dd99ca2fa4f9d9fc
+Actual title PID 13356 exit0, native --execute; 2026-12-04 07:04:35.113Z to 07:06:39.403Z
+124.289 seconds, WM_CLOSE accepted, verified_stop, no forced process termination
+Owner source/game/runner/protected binary SHA256 unchanged
+12 pre-Present source images frames 1..2048 all SHA 1D732A97D842004B253B50809FFB69612406394EF5A2E2A5DABE8E2DBADE7FA3
+Exact full image 960x540: 518400 black pixels, zero nonblack
+Owner state SHA256 24A3CABA00724638F6B3EA4AFCEF42359A953A78DFB64D6C2F2E24D9185C284F
+24 Win32 memory samples; 20 from sec21..116 net +8339456 private bytes
+No scene, no gameplay FPS, no multi-hour soak or cross-GPU verification
+R318 full native GPU suite --test-threads=1 296 PASS 0 FAIL 34 IGNORED
+R318 full native GPU suite --test-threads=4 296 PASS 0 FAIL 34 IGNORED
+Previous default-parallel WARP VirtualFree decommit failure remains intermittent
+Local isolated test-only legacy commits a871d8d6 and 3a17fd39 NOT TESTED
+Legacy source still separate GPL provenance; public main still neptune-pe
+R319 evidence docs/R319-OWNER-NATIVE-120S-AND-WARP-RIG.md
+Release readiness BLOCKED, gameplay FAIL, exact first black writer UNKNOWN
+Rollback legacy test-only commits 3a17fd39 then a871d8d6
+ETA playable UNKNOWN
+
 Revision ID: R315-PHYSICAL-DUAL-PLANE-OWNER
 Classification: INVESTIGATION / bounded Xbox Present plane diagnostics
 Public main baseline: 7098d8f84df2e478097a22ba75169c8c3508cae6dee880d144215ceeb2e794b3

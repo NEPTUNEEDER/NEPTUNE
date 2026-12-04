@@ -2,6 +2,35 @@
 
 Snapshot: 2026-12-04. Destination: NEPTUNEEDER/NEPTUNE. Default branch: main.
 
+R319 (2026-12-04 Asia/Bangkok): owner native game process and
+GPU black-frame reproduction using new GPL legacy Victory
+diagnostics built at c16a98a4, PE32+ SHA DABE1C26...
+Native Win64 build and version smoke PASS, plus signed
+owner process_session 5cc71a67... run PID13356
+from 07:04:35.113Z to 07:06:39.403Z = 124.289s.
+120-second bounded owner workload exited0 via WM_CLOSE
+(accepted, verified_stop, no force). All owner input hash
+readbacks matched original protected executables and source.
+Frames 1,2,4,8,16,32,64,128,256,512,1024,2048 were
+captured as GPU pre-Present source PNG; all 12 identical SHA
+1D732A97...; independently decoded 960x540 frame512 shows
+518400 black and 0 nonblack pixels. Gameplay image FAIL.
+24 Win32 private-byte samples, 20 sec21..116 had net
++8339456 bytes; no proven leak absence or gameplay FPS.
+Owner-only state/log hashes recorded; no private game data
+published. R315 plane[1] content remains UNKNOWN.
+Earlier R318 native full GPU suite passed serial 296/0/34
+and 4-thread 296/0/34, but original default-parallel
+WARP decommit failure is intermittent. New local
+test-only WARP commits a871d8d6 (pinning negative control)
+and 3a17fd39 (release GPU Rig before decommit) are
+NOT TESTED due concurrent owner compilation preflight.
+No runtime GPL code integrated into public main.
+Production release BLOCKED; ETA UNKNOWN.
+Full witness: docs/R319-OWNER-NATIVE-120S-AND-WARP-RIG.md.
+Next native gate: exact R319 WARP focused and full regression,
+then isolated physical plane[1] readback without guessed switching.
+
 R315 (2026-12-04): live two-plane owner title evidence.
 Isolated owner Windows 11 x64 RTX 4060 Victory backend worktree
 investigation/r315-plane-identity-20261204 base 8b6bb98f.
