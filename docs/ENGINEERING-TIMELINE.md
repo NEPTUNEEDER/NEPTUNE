@@ -2,6 +2,34 @@
 
 Snapshot: 2026-12-04. Destination: NEPTUNEEDER/NEPTUNE. Default branch: main.
 
+R322 (2026-12-04 Asia/Bangkok): owner-native read-only
+D3D12 GetDesc investigation of second Xbox PresentX resource.
+Legacy GPL-derived source commit 455d06f1; exact native
+victory.exe SHA256 4BF40FB7D891187FC2B8A5DF2B139966388177D1E94168D72FC0552E7F6A534B.
+Verified 123.71-second owner title execution 08:35:20.938Z to
+08:37:24.646Z; cooperative WM_CLOSE accepted, exit0,
+original game SHA unchanged. 38 out of 38 sampled second-plane
+resource descriptors were TEXTURE2D 3840x2160 DXGI_FORMAT 28
+RGBA8 UNORM. 12 out of 12 first-plane 960x540 selected-source
+PNGs were byte-identical and all-black (518,400 pixels in one
+fully decoded image), SHA256 1D732A97D842004B253B50809FFB69612406394EF5A2E2A5DABE8E2DBADE7FA3.
+Twenty-four owner private-memory samples peaked at 5941047296
+bytes, post-warm delta -6258688 bytes; no long-term stability
+claim. Second-plane **pixel contents and final backbuffer still
+UNKNOWN**. Current renderer remains BLOCKED on gameplay; 30FPS
+HUD is not a renderer benchmark. Owner-private raw log stderr
+SHA256 7762F854614C101F66E6DF3925C0875E0858368A01BD20400490F97D00B1EC6E.
+No game assets or GPL-derived implementation were published.
+The separate R321 four-thread STATUS_ACCESS_VIOLATION remains
+FAIL; do not substitute serial PASS for its resolution.
+The R322 disk reclamation removed only two old generated Cargo
+build directories, with confirmed D: free-space gain
+388005888 bytes and original compiled exe hashes intact.
+[Full source identity, log hashes and negative results](R322-OWNER-SECOND-PLANE-D3D12-DESC.md).
+Next: deterministic synthetic RGBA8 sample fixture, explicit
+GPU resource state/fence ownership, then one bounded second-plane
+pixel readback. Playable ETA UNKNOWN.
+
 R321 (2026-12-04 Asia/Bangkok): investigation of a second
 guest PresentX plane, without new GPU copies or resource transitions.
 Owner-local original GPL-derived Victory source branch
