@@ -10,6 +10,30 @@ runtime. Historical NEPTUNE/VIctory work is retained for architectural
 reference; historical guest execution does not prove current-main boot,
 GPU translation or gameplay.
 
+**R315 owner-native dual Present-plane observation (2026-12-04, INVESTIGATION):**
+Continued the original 9-crate GPL Victory backend in an isolated
+owner-local worktree (base R316 8b6bb98f, local commits ea0e32a2
+and 8629e341). Native Windows x64 GPU tests **295 passed,
+0 failed, 34 ignored** under --test-threads=1; the original
+opt-in plane probe ran the authorized title `--execute`
+on RTX 4060, cooperative owner window close, exit0, protected
+input hashes unchanged. In **37/37 actual sampled present events**
+the guest supplied `planes=2`, first plane `count=1`, while
+legacy `queue.rs` selects only plane[0].resources[0].
+Eleven same-run selected-source D3D12 capture PNGs, each 960x540,
+contained **0 of 5,702,400 nonblack pixels total**. Thus
+multiple planes from the actual game are **observed**, but
+plane[1] content, the scene source, compositor semantics and
+the root cause of black output are **UNKNOWN**. No arbitrary
+plane switch or proprietary guest data published.
+Original SHA-pinned read-only Windows log parser passed
+1 synthetic positive, 8 negatives, and a signed exact 37-event
+owner replay. Gameplay/FPS and public-main executable ability
+to boot title remain NOT TESTED.
+[Full private-hash evidence and rollback](docs/R315-OWNER-DUAL-PLANE-PRESENT-EVIDENCE.md).
+R318's independent GPU Map fix and parallel WARP test failure below
+remain separate, unresolved gates.
+
 **R318 GPU Map unknown-state and WARP regression (2026-12-04, INVESTIGATION):**
 Inherited Victory `capture::black` still fabricated a nonblack
 result when GPU `Map` failed. The isolated legacy GPL worktree now

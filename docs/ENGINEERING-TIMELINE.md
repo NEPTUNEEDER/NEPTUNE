@@ -2,6 +2,39 @@
 
 Snapshot: 2026-12-04. Destination: NEPTUNEEDER/NEPTUNE. Default branch: main.
 
+R315 (2026-12-04): live two-plane owner title evidence.
+Isolated owner Windows 11 x64 RTX 4060 Victory backend worktree
+investigation/r315-plane-identity-20261204 base 8b6bb98f.
+Local commits ea0e32a2 (11 scalar RED cases) and 8629e341 (bounded
+diagnostics opt-in VICTORY_PLANE_PROBE=1). Windows Rust/Cargo 1.100.0
+focused test 1/1 PASS and full --test-threads=1 GPU 295/0/34 ignored.
+Diag binary 10967040 bytes SHA256
+165820DD559B5FAB947108366E9FA66055F8DC3CA8EB73B610611C3114F32027,
+owner --version smoke exit0. Actual title --execute process PID 19156
+from GAME SHA E95020B2, owner process_session
+167b3e28c3a98c629ec415c2b68cb81be58452ca4bef3de2649a6184059cbc46,
+start 2026-12-04T06:39:24Z end 06:40:17Z exit0, time-bound verified
+WM_CLOSE, no force. Game, runner, R50 unaffected. Source-bound 37/37
+sampled Present calls: planes=2, first_count=1, async=false, first
+source opaque identities=2. Private stderr SHA256
+7D5522C0F25D5236B13C2001ADCE5125A91A8F25EB3F71C3C19BDB456C2790F5.
+Existing queue.rs selects only first plane/first resource; plane[1]
+format, count, last writer and intended scene composition UNKNOWN.
+11 actual source readback PNG 960x540 all 5702400 RGB pixels black;
+this is NOT verified swapchain backbuffer or playable gameplay.
+Original WinPS5.1 parser test-first RED receipt 07352103c0adeb0f5d520844,
+corrected 1 positive / 8 negatives receipt 4ef35d8be4ae11cc705d375d,
+exact owner 37-event replay receipt 32b851a06f6446b55f1a0021.
+Signed receipts verified. The legacy Rust RED compile exit was not
+verified due to concurrent builds; do not claim one. 37-event parser
+does not dereference guest plane[1]. Full proprietary title log stays
+owner-private. R318 Map UNKNOWN diagnostics fix and unrelated WARP
+parallel failure are separate, not resolved by R315. Gameplay,
+renderer FPS and release NOT TESTED/BLOCKED. ETA UNKNOWN.
+[Full replay, hashes, risks and rollback](R315-OWNER-DUAL-PLANE-PRESENT-EVIDENCE.md).
+
+
+
 R318 (2026-12-04 Asia/Bangkok): local GPL legacy GPU readback
 classifier was still returning false when ID3D12Resource::Map failed,
 so even after R316 it fabricated a known nonblack sample.
