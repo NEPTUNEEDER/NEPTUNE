@@ -2,6 +2,30 @@
 
 Snapshot: 2026-12-04. Destination: NEPTUNEEDER/NEPTUNE. Default branch: main.
 
+R322 (2026-12-04 Asia/Bangkok): continued the same owner-local
+original GPL Victory source, not a rewrite. Source commit
+455d06f108e33685f09bc2dbb825ec8f76c1d40a. Non-allocating
+Win32 ReadProcessMemory inspector verified the second Present plane
+resource object vtable and returned ResourceDesc shape 3 / 3840 /
+2160 / DXGI format 28 for **38/38** sampled actual title Present events.
+Native Windows x64 RTX 4060 build exit0 and runner SHA256
+4BF40FB7D891187FC2B8A5DF2B139966388177D1E94168D72FC0552E7F6A534B.
+Focused GPU regression 1/1 PASS; recorded full serial GPU suite
+297 passed / 0 failed / 34 ignored. Owner title PID2968 ran
+08:35:20.938–08:37:24.646 UTC, accepted WM_CLOSE, exited0,
+protected inputs hash unchanged. Twenty-four private-memory samples,
+observed peak 5941047296 bytes, second21-to-second116 delta -6258688;
+this does NOT establish indefinite stability or leak freedom.
+Twelve pre-Present selected-source capture PNGs had identical SHA;
+decoded 960x540 frame512 contained 0 nonblack RGB pixels of 518400.
+These are NOT plane[1] pixel captures, gameplay, or FPS evidence.
+R321 concurrency crash is unresolved. Public main remains neptune-pe,
+release BLOCKED and playable ETA UNKNOWN. Isolated GPL source and
+owner game bytes are unpublished. Exact commands, hashes and rollback:
+[R322 owner-native evidence](R322-OWNER-SECOND-PLANE-RESOURCE-DESC.md).
+Next: correlate first/second Present resource IDs and descriptions
+with prior render-target writers without changing composition.
+
 R321 (2026-12-04 Asia/Bangkok): investigation of a second
 guest PresentX plane, without new GPU copies or resource transitions.
 Owner-local original GPL-derived Victory source branch
