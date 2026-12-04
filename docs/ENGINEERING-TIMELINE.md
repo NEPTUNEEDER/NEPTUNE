@@ -18,6 +18,7 @@ A345F4D44607707C536EFCBDA3461F03777C7499022352AB3F6E44288D550B03.
 Original game hash unchanged. Scene color / gameplay / FPS
 UNKNOWN or NOT TESTED. No public-main Victory source integration.
 Current-main remains neptune-pe. Release BLOCKED; ETA UNKNOWN.
+Additional exact-source 120-second owner run PID19840: cooperative exit0, 38/38 second-plane readable resource with distinct first-plane ID, 24 private-byte samples, peak 5956923392, 20 steady samples delta -6750208 bytes. No gameplay/FPS or indefinite stability proof. Private stderr SHA256 C0693FDB271127EF8CBBD5EB177F56EE3CCCCCD4DB15A522797705AA2CF22651.
 Complete evidence docs/R317-OWNER-SECOND-PLANE-ABI-STRIDE.md.
 Next: non-allocating host metadata probe for plane[1].
 
