@@ -2,6 +2,28 @@
 
 Snapshot: 2026-12-04. Destination: NEPTUNEEDER/NEPTUNE. Default branch: main.
 
+
+R330 (2026-12-04 Asia/Bangkok): owner workspace returned to
+D:\Projects\NEPTUNE and stale E:\NEPTUNE removed after byte-for-byte
+SHA-256 comparison of 83,508 development files. Git worktrees repaired.
+No GAME source, assets, cache, or inherited GPL runtime published.
+Source R325 7f8eee997d974dfaeae3ecf8e357df8524b04910;
+R330 native 240-second D-local owner run cooperative WM_CLOSE exit0.
+Signed command receipt bb5e4c10292298157c1af6f7 independently
+verified. 48 process private-memory samples: peak 6,109,470,720
+bytes, last 6,101,016,576 at second 236; no memory-guard stop.
+13 selected-source captures are byte-identical black;
+frame4096 RGB full decode 0/518400 nonblack pixels. First plane
+1920x1080 RGBA8; second 3840x2160 RGBA8. Host currently
+copies only first-plane resource. 3840x2160 recorded draw targets
+do not establish identity with guest plane pointer.
+29 unimplemented pipeline warnings. First divergence from
+correct scene UNKNOWN. Gameplay NOT TESTED; visible rendering FAIL.
+[Owner R330 evidence, command receipt, limitations](R330-D-OWNER-NATIVE-SOAK-BLACK-SOURCE.md).
+Next: safe opt-in plane[1] host presentation A/B in isolated
+GPL-derived owner worktree, not original public main.
+Production ETA UNKNOWN.
+
 R327 (2026-12-04 Asia/Bangkok): Canonical SHA-256 public main
 checked out on E: with exact remote HEAD. Historical SHA-1 Victory
 source preserved as a separate checkout, including R325 commit
