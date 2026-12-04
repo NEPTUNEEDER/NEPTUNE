@@ -22,8 +22,13 @@ nonblack RGB pixels**, versus R330 selected-source black frames.
 This is **not proof of gameplay or graphics parity**.
 At 91 seconds Win32 private memory reached **13,739,364,352 bytes**,
 the 12 GiB guard triggered, WM_CLOSE accepted and exit0. **Soak FAIL**;
-allocation owner UNKNOWN. A same-binary plane[0] negative control is
-pending. No owner game data or inherited GPL code were published.
+allocation owner UNKNOWN. The **R334 same-executable negative control**
+disabled plane[1], completed the bounded 100-second run without triggering
+its memory guard, peaked at **6,060,232,704 private bytes** and captured
+12 byte-identical black PNGs (frame1024: 0/518,400 nonblack RGB pixels).
+The paired difference identifies Present plane selection as a crucial
+experimental variable, **not yet the allocation owner**. No owner game data
+or inherited GPL code were published.
 [Source evidence, signed run, pixel verification and rollback](docs/R333-SECOND-PLANE-NONBLACK-MEMORY-GUARD.md).
 
 **R330 owner-native D-workspace 240-second execution (2026-12-04, INVESTIGATION):**  
