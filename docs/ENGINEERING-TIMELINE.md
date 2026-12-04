@@ -3,6 +3,31 @@
 Snapshot: 2026-12-04. Destination: NEPTUNEEDER/NEPTUNE. Default branch: main.
 
 
+R339 (2026-12-04 Asia/Bangkok): owner-only GPL Victory R337
+source a700393b, same pinned exe SHA256
+D8DAD70A0B9247C451306B07CB5B5D1FE01E233DAAB9F9856CE8A060CF64C9F3.
+Enabled preexisting Victory copystat::log_memory() live reference
+telemetry (no Rust mutation), with R337 allocation origin and DXGI logs.
+Native authorized game started and cooperatively closed via WM_CLOSE,
+signed command receipt 602bb2ed2cf46442ec1c0571 verified.
+The intended 240-second soak FAILED at memory guard sample second111:
+private memory 14,032,990,208 bytes. 22 timestamp-paired live holder
+rows: t105.7 -> t111.3 LOOSE windows 6/24 MiB -> 599/2,584 MiB,
+slot-referenced 4/16 MiB -> 597/2,576 MiB, host-list/heap-pass held
+0 -> 596/2,572 MiB, private memory 8,373 -> 13,164 MiB.
+During t100-110, 668 successful >=1-MiB shadow shared-buffer requests
+totaled 3,031.6 MiB, frames2782-2925. Host telemetry reported
+3,300 MiB of shared buffer requests near t111.3. Guest-title
+shadow references via slots and lists overlap; never sum them.
+GPU local use max4,096 MiB vs observed min local budget7,188 MiB.
+This establishes a LIVE referenced-shadow allocation burst,
+not an improper retention or GPU-fence defect. GPU lifetime owner
+and correct gameplay still UNKNOWN. No game/private screenshots,
+shader cache, executable or inherited GPL source published.
+[Owner-native evidence, signed receipts and source lifetime bounds](R339-SHADOW-LIVE-REF-OWNERS.md).
+Next: inspect per-heap slot invalidation, command-list reset and fence
+completion lifetime under isolated negative tests. Release ETA UNKNOWN.
+
 R338 (2026-12-04 Asia/Bangkok): isolated owner-private GPL
 Victory research branch based on R332, RED commit acf67016 (E0432
 missing helper) then GREEN commit a700393b implementing a bounded

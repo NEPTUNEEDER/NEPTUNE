@@ -10,6 +10,24 @@ runtime. Historical NEPTUNE/VIctory work is retained for architectural
 reference; historical guest execution does not prove current-main boot,
 GPU translation or gameplay.
 
+**R339 native live shadow reference evidence (2026-12-04, INVESTIGATION):**
+The owner-only R337 executable (unchanged source/binary) was run with
+Victory's **existing** `copystat=info` live-memory telemetry; no Rust
+code was added. The protected native title executed but memory-guarded
+at labeled second111, private bytes **14,032,990,208**; cooperative
+WM_CLOSE/exit0 and signed command receipt independently verified.
+The first timestamp-aligned live-memory divergence was t105.7 to t111.3:
+`LOOSE` shadow windows **6/24 MiB → 599/2,584 MiB**,
+descriptor-slot references **4→597**, and host-list/heap-pass references
+**0→596**, while private memory increased **8,373→13,164 MiB**.
+At t100–110 the same trace recorded **668 successful large
+shared-buffer requests / 3,031.6 MiB**. The slot/list counts overlap
+and cannot be summed. DXGI local use max 4,096 MiB was below the
+sampled 7,188-MiB budget. This is strong reference-retention evidence,
+**not proof that a fence or descriptor lifetime is defective**.
+No gameplay, shader parity or long soak PASS.
+[Complete R339 native signed evidence and source boundaries](docs/R339-SHADOW-LIVE-REF-OWNERS.md).
+
 **R338 native shadow allocation origin (2026-12-04, INVESTIGATION):**
 Isolated owner-local GPL Victory R337 worktree (RED `acf67016`,
 GREEN `a700393b`) introduced diagnostics-only
