@@ -25,6 +25,34 @@ No GPU scene or playable FPS proof. Public evidence report:
 Next gate: isolated full R321 test inventory and exit receipt.
 Release BLOCKED; ETA UNKNOWN.
 
+R323 (2026-12-04 Asia/Bangkok): continued the same owner-local
+GPL Victory PresentX diagnostic branch without compositor changes.
+Source commit 68b04865e76d107dd398604ba246f52ea6d2e2c8,
++18 lines in queue.rs. Existing 0x48 stride and bounded Win32
+ReadProcessMemory path now sample first and second resource descriptions
+in one native Present event. Windows x64 Rust/Cargo 1.100.0 serial
+GPU suite fresh after final mutation: 297 passed, 0 failed,
+34 ignored; stdout SHA256 6B9A78C00856E77681453F05412A32DC7AD8F2EA135F65D66AD06C4971C57DBD.
+Native build exit0, diagnostic runner 22374912 bytes, SHA256
+C40FD2DF044FFC5DB3026256FCC5009BC8BC40378578613475BCE5AB435D171A.
+Owner hardware RTX4060 bounded title PID12240, start
+08:57:59.033Z and end 09:00:02.859Z, cooperative WM_CLOSE accepted,
+exit0 and all protected input hashes unchanged. In 38/38 matched
+same-frame samples, selected first plane has Texture2D 1920x1080,
+second plane Texture2D 3840x2160, both DXGI RGBA8 format28.
+38/38 opaque resource identities are distinct. All 12 selected-source
+captures share SHA 1D732A97...; decoded 960x540 frame512 has 0 of
+518400 nonblack RGB pixels. The captures are NOT the plane[1] pixels
+nor necessarily the swapchain backbuffer. 24 private-memory samples,
+peak 5926326272 bytes and steady delta -6389760 bytes over seconds
+21..116. No indefinite stability, scene rendering or FPS proof.
+R321 concurrent test 0xC0000005 remains unresolved. Public main
+continues original neptune-pe; release BLOCKED and ETA UNKNOWN.
+Original GPL source and GAME remain local. See
+[R323 bounded native evidence](R323-OWNER-PAIRED-PRESENT-RESOURCE-SHAPES.md).
+Next: correlate Present resource identities with last observed
+same-frame render-target writer before any plane selection change.
+
 R322 (2026-12-04 Asia/Bangkok): continued the same owner-local
 original GPL Victory source, not a rewrite. Source commit
 455d06f108e33685f09bc2dbb825ec8f76c1d40a. Non-allocating
