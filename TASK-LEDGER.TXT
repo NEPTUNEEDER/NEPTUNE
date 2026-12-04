@@ -1,5 +1,57 @@
 NEPTUNE TASK LEDGER
 
+Revision ID: R325-NATIVE-PRESENT-WRITER-EVENT-CORRELATION
+Classification: INVESTIGATION / owner Windows x64 local GPL-derived Victory backend
+Public preimage b39af41999510cc37f86398127eae10fd9178a152ea16aa67235752f40ff61d8
+Local source parent 68b04865e76d107dd398604ba246f52ea6d2e2c8
+Local source commit 7f8eee997d974dfaeae3ecf8e357df8524b04910
+Source crates/victory-gpu/src/queue.rs only 21 added lines
+Source SHA256 4815B2FCA5014152EB1E9CFBD2D5581EB2DC9FC2A22D78258F63642E2AE62EB7
+Owner native executable SHA256 657386C5829B9A4A9C097E3686293FB37A7503C77900C7BC0F8232AF2F2B256B
+Owner launcher SHA256 4A23F2CC66F17EC619A8C34D2D635E4E75E37CB136461130264526D44DB9EF34
+Source edit signed receipt ID 66e3e3e6045ba669d67eda77
+Native focused bounded guest-read 1 PASS / 0 FAIL
+Native GPU serial 297 PASS / 0 FAIL / 34 IGNORED, stdout SHA C424BF63DADF0EAD8BD5DA1BE5AAABD93F6A92169791BCD4D1568248931D3679
+Native GPU four-thread 297 PASS / 0 FAIL / 34 IGNORED, stdout SHA B9507BE23185A30F2C56455A84A351FB1094ED11EC33E6A33D2D6061259A75C1
+Four-thread wrapper exited 1 on PowerShell reporting syntax after Cargo succeeded exit0, not a native GPU test failure
+Historical R324 intermittent WARP MEM_DECOMMIT regression FAIL remains OPEN
+Owner title process PID8544 start 09:25:09.421Z end 09:27:13.852Z, WM_CLOSE accepted and exit0
+Owner source stderr SHA 51850EF8461BC441EC23D2C06E54A2E8646A7E47711953E569DB3B683383C138
+Owner 24 private memory samples, peak 5940260864 bytes
+Same-frame Present witness events 4 of 4 frames 32 64 128 256 with both guest plane identities
+Matching sampled recorded draw target identity 0 of 4 frames for both planes
+12 selected source PNGs identical SHA 1D732A97D842004B253B50809FFB69612406394EF5A2E2A5DABE8E2DBADE7FA3
+Native image frame128 960x540 0 of 518400 nonblack RGB
+Original title and protected artifacts SHA unchanged PASS
+First actual GPU writer UNKNOWN, second plane RGB UNKNOWN, final swapchain RGB UNKNOWN
+Gameplay and native FPS BLOCKED, full long-session stability NOT TESTED
+Public main executable remains neptune-pe synthetic PE/ABI/D3D12 fixtures, not Victory title runner
+Release ETA UNKNOWN
+Evidence docs/R325-OWNER-NATIVE-PRESENT-WRITER-CORRELATION.md
+Rollback source git revert 7f8eee997d974dfaeae3ecf8e357df8524b04910 within isolated local worktree
+Next correlate actual write/submit/fence resource history for both guest Present identities
+
+Revision ID: R324-NATIVE-PRESENT-PAIR-WARP-HEAP-LIFETIME
+Classification: INVESTIGATION / owner Win64 actual title and isolated GPU regression
+Public preimage 31a1af31ade49b99f0c7e48453a637c5fcb07c695a7a5da2edcf74454f61c77f
+Owner native source 68b04865e76d107dd398604ba246f52ea6d2e2c8 (local GPL)
+Owner title PID12240 08:57:59.033Z to 09:00:02.859Z cooperative EXIT0
+Owner runner SHA C40FD2DF044FFC5DB3026256FCC5009BC8BC40378578613475BCE5AB435D171A
+Private stderr SHA 4E2FD4E9DCC36DE4028E952BB3037F6480CBC7F094B5616CBB3937E50F779BAD
+First/second plane D3D12 metadata paired 38 of 38 same frames
+First TEXTURE2D 1920x1080 DXGI28; second TEXTURE2D 3840x2160 DXGI28
+Selected-source 12 identical 960x540 black PNG; second-plane pixel content UNKNOWN
+R321 isolated GPU full 4-thread run PASS 297 / 0 / 34 stdout SHA 25AC394E6F93E68434A8AB3BB32DE5A45B5D8CF645BC04618AC94D79B4B55FFB
+R321 isolated GPU replay1 PASS 297 / 0 / 34 stdout SHA 91667BC10A54440611C76D12B8BB2FA252A8E2CBEE8E48431E418E6DC83008B0
+R321 isolated GPU replay2 FAIL 296 / 1 / 34 stdout SHA 7EA0DEA39001899CB1BDB3656B4E4B790DE3625FBC71E20A6AFA8AB2DFFA9270
+Replayed failure inplace::tests::warp_a_title_buffer_in_place_shows_its_bytes_at_its_offset
+Failure inplace.rs line1395 after drop rig/placed VirtualFree MEM_DECOMMIT returns 0 Win32 87
+Isolated same named test alone 5 runs PASS; concurrency/deferred WARP COM lifetime UNKNOWN
+No benchmark/gameplay progress from HUD 30 FPS. Production BLOCKED. ETA UNKNOWN.
+Evidence docs/R324-NATIVE-PRESENT-PAIR-WARP-LIFETIME.md
+NEXT: isolate smallest concurrent native WARP test pair and prove heap ownership
+ROLLBACK: revert R324 documentation squash only; retain R50/GAME/legacy source
+
 Revision ID: R323-PIPELINE-VTABLE-AND-CARGO-TEST-IDENTITY
 Classification: INVESTIGATION / owner-local Win64 GPL legacy
 Public baseline d76c35d0b686d0e9a306cd3d15b4161b21264ba1e5999851904901fee58eae12

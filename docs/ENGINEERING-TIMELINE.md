@@ -2,6 +2,58 @@
 
 Snapshot: 2026-12-04. Destination: NEPTUNEEDER/NEPTUNE. Default branch: main.
 
+R325 (2026-12-04 Asia/Bangkok): existing owner GPL-derived
+Victory source +21 lines diagnostic under opt-in
+VICTORY_PLANE_WRITER=1, local commit 7f8eee997d974dfaeae3ecf8e357df8524b04910.
+Exact source SHA256 4815B2FCA5014152EB1E9CFBD2D5581EB2DC9FC2A22D78258F63642E2AE62EB7.
+The event is captured before FRAMES advances to align with
+existing capture::op presented()+1 accounting. No guest/GPU mutation.
+Owner native Win64 focused bounded resource read 1 PASS,
+full serial GPU 297 PASS 0 FAIL 34 IGNORED and four-thread
+297 PASS 0 FAIL 34 IGNORED. Four-thread wrapper had
+an invalid PowerShell final reporting expression and returned
+1 after Cargo itself successfully returned 0; this is not
+a native test crash. Intermittent R324 WARP decommit FAIL remains.
+Owner native title launched PID8544 at 09:25:09.421 UTC, verified
+WM_CLOSE exit0 at 09:27:13.852 UTC. 24 Win32 private-byte
+samples peak 5,940,260,864 bytes, original protected title
+and owner runner checksums unchanged. Four captured frames
+32/64/128/256 had matched first/second Present resource IDs
+but no recorded render-target draw matching either. 12 selected
+source captures share SHA256
+1D732A97D842004B253B50809FFB69612406394EF5A2E2A5DABE8E2DBADE7FA3,
+native 960x540 decode gave 0/518,400 nonblack RGB pixels.
+This is NOT a secondary plane or final swapchain capture.
+Writer history, second-plane pixels and playable imagery
+remain UNKNOWN/BLOCKED. Production ETA UNKNOWN.
+[Private run hashes, commands, rollback and acceptance](R325-OWNER-NATIVE-PRESENT-WRITER-CORRELATION.md).
+Next: actual last-writer history across graphics/compute/copy/fence
+submissions before changing compositor or optimizing.
+
+R324 (2026-12-04 Asia/Bangkok): actual owner Windows x64 title
+run PID12240, source commit 68b04865, runner SHA
+C40FD2DF044FFC5DB3026256FCC5009BC8BC40378578613475BCE5AB435D171A.
+123.83s bounded execution 08:57:59.033–09:00:02.859 UTC,
+cooperative WM_CLOSE exit0, original game checksum unchanged.
+38/38 same-frame first/second PresentX resource descriptors
+read; selected plane[0] TEXTURE2D 1920x1080 RGBA8, plane[1]
+TEXTURE2D 3840x2160 RGBA8. Selected source snapshots 12/12
+byte-identical and black. Plane1 pixels and final backbuffer
+UNKNOWN, no playable scene evidence. Private log SHA
+4E2FD4E9DCC36DE4028E952BB3037F6480CBC7F094B5616CBB3937E50F779BAD.
+Native isolated Cargo target verified R321 test present.
+Full 4-thread GPU tests 297 passed/34 ignored twice;
+third replay 296 passed/1 failed/34 ignored exit101.
+Failure test `inplace::tests::warp_a_title_buffer_in_place_shows_its_bytes_at_its_offset`
+at inplace.rs:1395: `VirtualFree(MEM_DECOMMIT)` after dropping
+WARP command rig and placed resource returned 0 with Win32
+error87. That exact test alone passed 5 independent runs.
+Parallel WARP heap lifetime remains FAIL. No sleep/retry,
+test skip, test weakening or game mutation.
+[Native source and raw receipt checks](R324-NATIVE-PRESENT-PAIR-WARP-LIFETIME.md).
+Next: minimize parallel WARP test interference with exact
+resource ownership and isolation checks. ETA UNKNOWN.
+
 R323 (2026-12-04 Asia/Bangkok): owner R322 native stderr
 SHA256 7762F854614C101F66E6DF3925C0875E0858368A01BD20400490F97D00B1EC6E
 inspected against exact original GPL-derived legacy Victory
