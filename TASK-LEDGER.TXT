@@ -1,5 +1,27 @@
 NEPTUNE TASK LEDGER
 
+Revision ID: R322-OWNER-SECOND-PLANE-D3D12-DESC
+Classification: INVESTIGATION / native Windows x64 title and GPU source
+Public baseline cdde9611f8c42a383cc8b0d17c26bbd4f04a4e1607715676eb6d28648070263d
+Legacy source 455d06f108e33685f09bc2dbb825ec8f76c1d40a (GPL-derived, owner-local)
+Runner SHA256 4BF40FB7D891187FC2B8A5DF2B139966388177D1E94168D72FC0552E7F6A534B
+Native title process PID2968 start 08:35:20.938Z end 08:37:24.646Z
+Owner cooperative WM_CLOSE accepted, exit0, game input SHA unchanged
+Owner second-plane D3D12 GetDesc 38/38 samples shape TEXTURE2D 3840x2160 RGBA8
+First-plane source PNGs 12/12 bitwise-identical 960x540 RGBA black
+Black source SHA256 1D732A97D842004B253B50809FFB69612406394EF5A2E2A5DABE8E2DBADE7FA3
+One PNG fully decoded 518400 of 518400 pixels RGBA 0,0,0,255
+Private memory samples 24 peak 5941047296 bytes post-warm change -6258688 bytes
+Owner private stderr SHA256 7762F854614C101F66E6DF3925C0875E0858368A01BD20400490F97D00B1EC6E
+Physical title bounded process PASS, second-plane descriptor PASS
+Second-plane color UNKNOWN, backbuffer color UNKNOWN, playable gameplay BLOCKED
+R321 GPU four-thread process access violation FAIL still OPEN; cause UNKNOWN
+Disk cleanup exact old generated build files net D volume gain 388005888 bytes
+R50 protected and original GAME unaffected, source not published
+Evidence docs/R322-OWNER-SECOND-PLANE-D3D12-DESC.md
+NEXT: synth RGBA8 pixel-probe oracle with explicit copy state and fence ownership
+ETA UNKNOWN
+
 Revision ID: R321-SECOND-PLANE-RETAIL-ABI
 Classification: INVESTIGATION / owner-local GPL-derived diagnostics
 Public main preimage d4b59ffcd601e8a50d017191cef88e88e8bdcaed9338a31880ee078d8a54f381
