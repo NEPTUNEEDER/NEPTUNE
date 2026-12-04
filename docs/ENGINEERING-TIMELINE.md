@@ -2,6 +2,34 @@
 
 Snapshot: 2026-12-04. Destination: NEPTUNEEDER/NEPTUNE. Default branch: main.
 
+R325 (2026-12-04 Asia/Bangkok): existing owner GPL-derived
+Victory source +21 lines diagnostic under opt-in
+VICTORY_PLANE_WRITER=1, local commit 7f8eee997d974dfaeae3ecf8e357df8524b04910.
+Exact source SHA256 4815B2FCA5014152EB1E9CFBD2D5581EB2DC9FC2A22D78258F63642E2AE62EB7.
+The event is captured before FRAMES advances to align with
+existing capture::op presented()+1 accounting. No guest/GPU mutation.
+Owner native Win64 focused bounded resource read 1 PASS,
+full serial GPU 297 PASS 0 FAIL 34 IGNORED and four-thread
+297 PASS 0 FAIL 34 IGNORED. Four-thread wrapper had
+an invalid PowerShell final reporting expression and returned
+1 after Cargo itself successfully returned 0; this is not
+a native test crash. Intermittent R324 WARP decommit FAIL remains.
+Owner native title launched PID8544 at 09:25:09.421 UTC, verified
+WM_CLOSE exit0 at 09:27:13.852 UTC. 24 Win32 private-byte
+samples peak 5,940,260,864 bytes, original protected title
+and owner runner checksums unchanged. Four captured frames
+32/64/128/256 had matched first/second Present resource IDs
+but no recorded render-target draw matching either. 12 selected
+source captures share SHA256
+1D732A97D842004B253B50809FFB69612406394EF5A2E2A5DABE8E2DBADE7FA3,
+native 960x540 decode gave 0/518,400 nonblack RGB pixels.
+This is NOT a secondary plane or final swapchain capture.
+Writer history, second-plane pixels and playable imagery
+remain UNKNOWN/BLOCKED. Production ETA UNKNOWN.
+[Private run hashes, commands, rollback and acceptance](R325-OWNER-NATIVE-PRESENT-WRITER-CORRELATION.md).
+Next: actual last-writer history across graphics/compute/copy/fence
+submissions before changing compositor or optimizing.
+
 R324 (2026-12-04 Asia/Bangkok): actual owner Windows x64 title
 run PID12240, source commit 68b04865, runner SHA
 C40FD2DF044FFC5DB3026256FCC5009BC8BC40378578613475BCE5AB435D171A.
