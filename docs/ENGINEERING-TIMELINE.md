@@ -3,6 +3,38 @@
 Snapshot: 2026-12-04. Destination: NEPTUNEEDER/NEPTUNE. Default branch: main.
 
 
+R336 (2026-12-04 Asia/Bangkok): same R332 Windows executable
+SHA256 00C53D2D6C2DAC4526AA34CA4E7557781056114330F4575D4031D8971610117D,
+plane[1] ON, existing host DXGI telemetry ON. Owner-local 240-second
+intended soak stopped by memory guard at second91, process private
+13,708,394,496 bytes; cooperative WM_CLOSE exit0, signed receipt
+4fdc19623afc6b4fbffde574 independently verified.
+GPU memory sampling via DXGI_QUERY_VIDEO_MEMORY_INFO: local use max
+3,956 MiB versus budget min 7,188 MiB; nonlocal shared use max
+4,076 MiB. HostTexture live counter rose from 710 to 2,999 MiB.
+Cumulative shared_buffer requested size rose by 2,827 MiB in
+late t96.4s reporting row, close to/after guard; do NOT infer
+that all were retained or that this row caused the earlier guard.
+Frame256/512/1024 1920x1080 RGB native full-decodes were 100%
+nonblack and had 189/192/151 distinct sampling-grid colors.
+First demonstrable output variability but visual gameplay NOT TESTED.
+The owner-local source inspection pins shared_buffer allocations to
+D3D12 custom WRITE_BACK L0 and found multiple host/shadow callers.
+No gameplay or sustained FPS claim. Release ETA UNKNOWN.
+[Source, time series, signed receipts, risks](R336-DXGI-ALLOC-TRIAGE.md).
+
+R335 (2026-12-04 Asia/Bangkok): same executable, plane[1] ON,
+host info telemetry ON, bounded 100-second run cooperative exit0.
+Signed receipt 193a0da7e1f9292792cb7b51 verified. Private RAM
+peak 5,976,952,832 bytes, last 5,901,541,376; DXGI GPU local
+use at most 889 MiB; host texture alive about 523 MiB.
+Selected-source captures stayed flat blue after frame256.
+Unlike R333 and R336, this run did NOT hit the memory guard.
+Thus plane[1] ON is not alone sufficient to reproduce RAM growth,
+and high-detail workload progression varies even with same binary.
+Next: allocation callsite/live-lifetime trace, not prewarming.
+[Paired evidence](R336-DXGI-ALLOC-TRIAGE.md).
+
 R334 (2026-12-04 Asia/Bangkok): same R332 native executable
 SHA256 00C53D2D6C2DAC4526AA34CA4E7557781056114330F4575D4031D8971610117D
 and source commit 0908f6d0, but plane[1] experiment disabled
