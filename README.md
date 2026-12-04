@@ -39,6 +39,22 @@ An isolated target has shown the missing focused test (1 pass,
 330 filtered); full parallel isolation remains unresolved.
 [Raw test identifiers, source hashes and hypotheses](docs/R323-GPU-PIPELINE-AND-CARGO-PROVENANCE.md).
 
+**R323 paired owner-native Present resource shapes (2026-12-04, INVESTIGATION):**
+The continued, isolated GPL legacy backend now reports bounded first-plane
+and second-plane resource descriptors at the same sampled Present frame.
+Windows x64 RTX 4060 original-title run (~124 seconds, WM_CLOSE exit0,
+input hashes unchanged) produced **38/38** complete paired records:
+first-plane Texture2D **1920x1080 RGBA8** and second-plane Texture2D
+**3840x2160 RGBA8**, with distinct opaque resource identities in all
+38 pairs. Exact R323 diagnostic EXE SHA256
+`C40FD2DF044FFC5DB3026256FCC5009BC8BC40378578613475BCE5AB435D171A`;
+full native serial GPU test **297/0/34 ignored PASS**. Selected source
+captures remain black (frame512: 0 nonblack / 518400), **not evidence
+about second-plane pixels**. Gameplay and original-main title compatibility
+remain UNKNOWN/BLOCKED; R321 parallel crash unresolved. Source/GAME
+unpublished; ETA UNKNOWN.
+[Owner-native frame-paired receipts](docs/R323-OWNER-PAIRED-PRESENT-RESOURCE-SHAPES.md).
+
 **R322 owner-native second Present resource description (2026-12-04, INVESTIGATION):**
 An isolated GPL legacy backend branch now validates the second-plane resource
 vtable and reads only its scalar descriptor through bounded Win32 memory copies.
