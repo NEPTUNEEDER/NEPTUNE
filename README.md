@@ -10,6 +10,20 @@ runtime. Historical NEPTUNE/VIctory work is retained for architectural
 reference; historical guest execution does not prove current-main boot,
 GPU translation or gameplay.
 
+**R322 owner-native second Present resource description (2026-12-04, INVESTIGATION):**
+An isolated GPL legacy backend branch now validates the second-plane resource
+vtable and reads only its scalar descriptor through bounded Win32 memory copies.
+Owner-native Windows x64 RTX 4060 execution lasted ~124 seconds, used cooperative
+WM_CLOSE (exit0), and returned **38/38** matching second-plane descriptors
+`Some((3,3840,2160,28))` (Texture2D 4K RGBA8). Focused regression **1/1 PASS**,
+recorded full serial GPU suite **297/0/34 ignored PASS**, and native executable
+build **PASS**, SHA256 `4BF40FB7D891187FC2B8A5DF2B139966388177D1E94168D72FC0552E7F6A534B`.
+Twelve captured selected-source PNGs had the same SHA; frame512 decoded to
+**0 nonblack RGB pixels of 518,400**. This proves resource metadata, NOT
+second-plane pixel contents or gameplay. Existing R321 parallel GPU crash
+is unresolved. Source/GAME remain owner-local; production BLOCKED, ETA UNKNOWN.
+[Native receipts, negative tests and rollback](docs/R322-OWNER-SECOND-PLANE-RESOURCE-DESC.md).
+
 **R321 secondary Present plane retail ABI (2026-12-04, INVESTIGATION):**
 The owner GPL legacy `queue::present_now` still copies only
 plane[0]. Original R321 instrumentation incorrectly treated its
