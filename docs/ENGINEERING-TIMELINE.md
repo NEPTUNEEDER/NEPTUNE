@@ -2,6 +2,27 @@
 
 Snapshot: 2026-12-04. Destination: NEPTUNEEDER/NEPTUNE. Default branch: main.
 
+R327 (2026-12-04 Asia/Bangkok): Canonical SHA-256 public main
+checked out on E: with exact remote HEAD. Historical SHA-1 Victory
+source preserved as a separate checkout, including R325 commit
+7f8eee997d974dfaeae3ecf8e357df8524b04910.
+Full reference copy checked 66,757/66,757 SHA-256 identical files
+(5,964,858,782 bytes); preserved R50 15/15 and owner R325 evidence
+36/36 identical. 239 tracked R325 source files identical to original.
+Original game remains in D: storage. This migration did not reclaim
+D: free capacity; no broad deletion was done.
+R327 native bounded-run process sampled 44 private-memory values.
+At second 186: 6,423,347,200 bytes; at 216: 13,491,208,192
+bytes. The 12 GiB guard triggered, cooperative WM_CLOSE accepted,
+exit0, original binary hashes unchanged. SOAK FAIL; allocation owner
+UNKNOWN. R327 stderr contains slow PSO creation and descriptor
+warnings but no demonstrated causal allocation path.
+Gameplay, Present source correctness and FPS not proven. R324
+intermittent parallel WARP decommit defect remains OPEN.
+[R327 source checks, measurements and rollback](R327-E-MIGRATION-MEMORY-GUARD.md).
+Next: bounded allocation-ownership attribution, then guarded replay.
+Production ETA UNKNOWN.
+
 R325 (2026-12-04 Asia/Bangkok): existing owner GPL-derived
 Victory source +21 lines diagnostic under opt-in
 VICTORY_PLANE_WRITER=1, local commit 7f8eee997d974dfaeae3ecf8e357df8524b04910.
