@@ -22,7 +22,7 @@ run returned **37/37** second-plane `count=1` /
 identity different from selected plane[0]. Cooperative WM_CLOSE exit0
 and original game hash unchanged. This establishes distinct readable
 plane resource pointers, **NOT** scene color, gameplay or parity.
-Legacy source stays isolated and unpublished. Current-main still
+A separate 120-second bounded native run confirmed 38/38 readable second-plane resources and different identities; exit0 via cooperative WM_CLOSE, 24 private-memory samples, net -6,750,208 bytes across 20 steady samples. No long-term leak proof. Legacy source stays isolated and unpublished. Current-main still
 contains only `neptune-pe`; release BLOCKED, ETA UNKNOWN.
 [Exact RED/GREEN, binary and private log hashes](docs/R317-OWNER-SECOND-PLANE-ABI-STRIDE.md).
 
