@@ -10,6 +10,22 @@ runtime. Historical NEPTUNE/VIctory work is retained for architectural
 reference; historical guest execution does not prove current-main boot,
 GPU translation or gameplay.
 
+**R320 WARP heap lifetime negative control (2026-12-04, INVESTIGATION):**
+On original GPL legacy Victory source in an isolated local branch
+`investigation/r319-warp-rig-lifetime-20261204`, exact commit
+`3a17fd39` now tests that `MEM_DECOMMIT` returns Win32 error 87
+while a D3D12 address-backed heap still owns pages, and that
+decommit succeeds after dropping the GPU command rig and placed
+resource. Native Windows x64 WARP focused **1/1 PASS**, complete
+GPU suite with `--test-threads=1` **296/0/34 ignored PASS**,
+and full suite with `--test-threads=4` **296/0/34 ignored PASS**.
+Earlier R318 intermittent parallel decommit failure remains
+**UNKNOWN**, not declared fixed. The R319 actual title GPU
+Present source remained **all black**; neither this test nor public
+`main` proves gameplay. No inherited GPL runtime source or owner
+game assets were integrated.
+[R320 exact commands and test log hashes](docs/R320-WARP-RIG-LIFETIME-NATIVE-CHECKS.md).
+
 **R319 native 120-second title and WARP lifetime investigation (2026-12-04):**
 Rebuilt the inherited GPL Victory diagnostics from exact local commit
 `c16a98a4` on Windows x64. Native PE32+ binary
