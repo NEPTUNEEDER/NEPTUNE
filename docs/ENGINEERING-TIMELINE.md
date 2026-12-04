@@ -3,6 +3,36 @@
 Snapshot: 2026-12-04. Destination: NEPTUNEEDER/NEPTUNE. Default branch: main.
 
 
+R338 (2026-12-04 Asia/Bangkok): isolated owner-private GPL
+Victory research branch based on R332, RED commit acf67016 (E0432
+missing helper) then GREEN commit a700393b implementing a bounded
+diagnostics-only successful shared_buffer origin trace in shadow.rs
+(VICTORY_ALLOC_ORIGIN=1, minimum 1 MiB, no policy/lifetime change).
+Windows focused 1/1 PASS and full serial GPU diagnostics
+299 passed / 0 failed / 34 ignored. Native diag build and separate
+rebuild PASS (pinned exe SHA256
+D8DAD70A0B9247C451306B07CB5B5D1FE01E233DAAB9F9856CE8A060CF64C9F3).
+R338 owner-local game run from 12:30:00Z to 12:33:29Z,
+signed receipt d2ecd6a48cf6542461cd091c independently verified.
+Private memory at sample second181 was 13,771,722,752 bytes,
+cooperative WM_CLOSE with MEMORY_GUARD; long soak FAIL.
+783 large successful shadow allocations classified:
+title_memory 701 calls totaling 3,040 MiB; title_buffer
+82 calls totaling 667.88 MiB; title_view zero.
+675 events (about 3,043.6 MiB) concentrated t180–190s
+around frames4720–4731; some events fall during shutdown.
+Existing shadow sweeps retired 49 windows/244 MiB;
+this is not a live-memory balance.
+DXGI local max 4,143 MiB versus min budget 7,188 MiB;
+nonlocal max 4,211 MiB; host textures alive max 3,126 MiB.
+The direct creation path is shadow.rs::loose() into the LOOSE Arc map,
+but actual held ref/fence owner remains UNKNOWN. Selected-source
+captures remain flat blue or black; no gameplay proof.
+No private game/art, shader binaries or inherited GPL source published.
+[Evidence, source, receipt and caution](R338-SHADOW-SHARED-ALLOC-ORIGIN.md).
+Next: live LOOSE occupancy and Arc/host/fence ownership under a
+rate-limited read-only probe. Production ETA UNKNOWN.
+
 R336 (2026-12-04 Asia/Bangkok): same R332 Windows executable
 SHA256 00C53D2D6C2DAC4526AA34CA4E7557781056114330F4575D4031D8971610117D,
 plane[1] ON, existing host DXGI telemetry ON. Owner-local 240-second
