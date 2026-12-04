@@ -24,6 +24,22 @@ R321 game executable and physical scene NOT TESTED. Public main still
 does not contain the inherited GPL runtime. No gameplay or FPS claim.
 [Bounded source and native evidence](docs/R321-SECOND-PRESENT-PLANE-RETAIL-ABI.md).
 
+**R317 owner-native two-plane ABI stride correction (2026-12-04, INVESTIGATION):**
+The isolated inherited GPL Victory diagnostic initially used the
+0x18-byte local `Plane` prefix as the array stride. A test-first
+0x48-byte Xbox PresentX fixture reproduced the wrong read from an
+0xA5 sentinel (RED exit101), then verified the corrected 0x48 stride
+(GREEN 1/1). Windows x64 GPU tests passed **296/0/34 ignored**.
+The exact native build passed, and a bounded authorized owner-title
+run returned **37/37** second-plane `count=1` /
+`ReadableResource` events, each with a per-process opaque resource
+identity different from selected plane[0]. Cooperative WM_CLOSE exit0
+and original game hash unchanged. This establishes distinct readable
+plane resource pointers, **NOT** scene color, gameplay or parity.
+A separate 120-second bounded native run confirmed 38/38 readable second-plane resources and different identities; exit0 via cooperative WM_CLOSE, 24 private-memory samples, net -6,750,208 bytes across 20 steady samples. No long-term leak proof. Legacy source stays isolated and unpublished. Current-main still
+contains only `neptune-pe`; release BLOCKED, ETA UNKNOWN.
+[Exact RED/GREEN, binary and private log hashes](docs/R317-OWNER-SECOND-PLANE-ABI-STRIDE.md).
+
 **R320 WARP heap lifetime negative control (2026-12-04, INVESTIGATION):**
 On original GPL legacy Victory source in an isolated local branch
 `investigation/r319-warp-rig-lifetime-20261204`, exact commit
