@@ -1,5 +1,21 @@
 NEPTUNE TASK LEDGER
 
+Revision ID: R320-WARP-NATIVE-REGRESSION-GREEN
+Classification: INVESTIGATION / isolated GPL legacy WARP fixture
+Public main preimage 098f9ba351d0919517e83c700de5f4df65d1182830e8603971d9077fac73b436
+Source HEAD 3a17fd395c91ccfcd76fe8e323cc1a388a271983
+Test commit a871d8d6726c3ff418871c082182649f026702f4
+GPU rig drop commit 3a17fd395c91ccfcd76fe8e323cc1a388a271983
+Native WARP focused 1 PASS 0 FAIL stdout SHA 6DE1A1C4221D9192464B208FF6F16ECD954F2E53A8113011C0E88A83B92A7236
+Native GPU full serial 296 PASS 0 FAIL 34 IGNORED stdout SHA 6BC86161A64D4404D76D24686BA39756EEB77F6B39ED9E0694E2CF847F765B21
+Native GPU full parallel4 296 PASS 0 FAIL 34 IGNORED stdout SHA ED5FE6F3BF6CFFB786F52AA48C7E5E2B73C8786C458FC48801F18A01246B7D00
+Historical original R318 parallel WARP intermittent FAIL remains OPEN
+No modified R319 WARP executable title run; gameplay FAIL from independent R319 original source
+Original protected GAME/R50, private captures and inherited GPL runtime source not published
+Rollback local test commits 3a17fd39 then a871d8d6
+Public evidence docs/R320-WARP-RIG-LIFETIME-NATIVE-CHECKS.md
+Playable release ETA UNKNOWN
+
 Revision ID: R319-OWNER-NATIVE-120S-WARP-LIFETIME
 Classification: INVESTIGATION / Win64 owner native + WARP lifetime
 Public main baseline 322907b86d5527b76e7408285be2c9f6905e0a5fc822aeff7ea9fa7d5472e9d3
