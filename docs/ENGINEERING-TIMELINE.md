@@ -2,6 +2,29 @@
 
 Snapshot: 2026-12-04. Destination: NEPTUNEEDER/NEPTUNE. Default branch: main.
 
+R320 (2026-12-04 Asia/Bangkok): original GPL Victory WARP
+heap lifetime and decommit test executed on owner Windows x64,
+isolated branch investigation/r319-warp-rig-lifetime-20261204,
+test-first commit a871d8d6 and drop-command-rig commit 3a17fd39.
+Original inplace.rs source SHA 60D00043... . A held
+D3D12 heap MUST reject decommit with Win32 error 87.
+After dropping GPU queue/list/fence rig and placed resource,
+decommit must succeed or log last Win32 error.
+Owner native focused WARP PASS 1/1, exit0, stdout SHA
+6DE1A1C4221D9192464B208FF6F16ECD954F2E53A8113011C0E88A83B92A7236.
+Native full GPU serial PASS 296/0/34 ignored, stdout SHA
+6BC86161A64D4404D76D24686BA39756EEB77F6B39ED9E0694E2CF847F765B21;
+full GPU four-thread PASS 296/0/34 ignored, stdout SHA
+ED5FE6F3BF6CFFB786F52AA48C7E5E2B73C8786C458FC48801F18A01246B7D00.
+Historical R318 default-parallel WARP decommit FAIL is intermittent,
+so long-run root-cause closure remains UNKNOWN. This is a test-only
+lifetime correction, not a production scene fix. R319's actual
+title 124.289s process proof and 12 all-black pre-Present captures
+stand separately. Current public main executable remains neptune-pe;
+GPU gameplay FAIL, stable release BLOCKED.
+Detailed evidence docs/R320-WARP-RIG-LIFETIME-NATIVE-CHECKS.md.
+Next: repeated WARP stress plus owner-private plane[1] read-only probe.
+
 R319 (2026-12-04 Asia/Bangkok): owner native game process and
 GPU black-frame reproduction using new GPL legacy Victory
 diagnostics built at c16a98a4, PE32+ SHA DABE1C26...
