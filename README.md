@@ -10,6 +10,28 @@ runtime. Historical NEPTUNE/VIctory work is retained for architectural
 reference; historical guest execution does not prove current-main boot,
 GPU translation or gameplay.
 
+**R319 native 120-second title and WARP lifetime investigation (2026-12-04):**
+Rebuilt the inherited GPL Victory diagnostics from exact local commit
+`c16a98a4` on Windows x64. Native PE32+ binary
+`DABE1C26846F455D1D2411BCF89E3D8EB1193DF2E221C81A63982235FB1E63CA`
+passed smoke and the authorized title ran under owner process-session
+PID 13356 for **124.289 seconds**. Owner-time-bound `WM_CLOSE`
+was accepted, exit0, verified_stop, no force, protected hashes
+unchanged. All **12 D3D12 pre-Present source PNGs** from frames
+1..2048 have identical SHA and decode to **518400/518400 black
+pixels**. This establishes a runnable title process, **not gameplay
+rendering**. Twenty steady samples (seconds 21..116) had net private
+growth **+8339456 bytes**, but no long-term leak/stability proof.
+R318 unchanged source full GPU serial and 4-thread checks both
+**296 passed / 0 failed / 34 ignored**, while an earlier parallel
+WARP decommit FAIL remains intermittent. Isolated local test-only
+commits `a871d8d6` (live heap must pin pages) and `3a17fd39`
+(drop WARP command rig before decommit) are **NOT TESTED** on the
+modified branch; do not claim a fixed runtime. `plane[1]`, actual
+scene rendering, FPS, residency and release readiness remain
+**UNKNOWN/BLOCKED**.
+[Complete R319 native/owner-private hash evidence](docs/R319-OWNER-NATIVE-120S-AND-WARP-RIG.md).
+
 **R315 owner-native dual Present-plane observation (2026-12-04, INVESTIGATION):**
 Continued the original 9-crate GPL Victory backend in an isolated
 owner-local worktree (base R316 8b6bb98f, local commits ea0e32a2
