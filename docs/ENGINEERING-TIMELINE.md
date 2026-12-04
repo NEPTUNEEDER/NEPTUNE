@@ -2,6 +2,28 @@
 
 Snapshot: 2026-12-04. Destination: NEPTUNEEDER/NEPTUNE. Default branch: main.
 
+R318 (2026-12-04 Asia/Bangkok): local GPL legacy GPU readback
+classifier was still returning false when ID3D12Resource::Map failed,
+so even after R316 it fabricated a known nonblack sample.
+Isolated `investigation/r318-map-unknown-20261204` based on
+`8b6bb98f`; TDD test commit `79b7bff1`; code commit `c16a98a4`.
+The production `classify_mapped_level(Result<u8,()>) -> Option<bool>`
+seam now returns None on Map failure or null mapped pointer, and only
+records brightness when a real pixel sample was read.
+Windows native focused test 1/1 PASS. The full parallel GPU suite
+FAIL 295 passed / 1 failed / 34 ignored in an unrelated WARP in-place
+title memory test at inplace.rs:1387: VirtualFree MEM_DECOMMIT
+returned zero. The exact WARP test alone PASS 1/1, and a direct
+Win32 write-watch allocation/decommit/release control PASS;
+the WARP ownership/concurrency problem remains UNKNOWN.
+The source test-only RED was a missing helper compilation error,
+not a behavioral physical Map fault. No R318 title gameplay run,
+correct scene, performance parity or production evidence.
+Old main source and GPL restrictions preserved. Release BLOCKED.
+[Detailed R318 evidence](R318-GPU-MAP-UNKNOWN-AND-WARP-REGRESSION.md).
+Next: isolate WARP decommit failure with single-thread suite and
+Win32 last-error evidence. ETA playable UNKNOWN.
+
 R316 (2026-12-04 Asia/Bangkok): local legacy Victory D3D12
 diagnostics false-nonblack probe fixed in isolated GPL worktree
 `investigation/r313-black-transition-20261204`, head `8b6bb98f`.
