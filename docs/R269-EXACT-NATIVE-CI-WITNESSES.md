@@ -66,8 +66,7 @@ No title executable, assets, shaders, keys or data were published.
 
 ## Integration and rollback
 
-Verify publication-policy and windows-native on exact PR SHA and on
-the integrated main SHA. Until then hosted CI is NOT TESTED.
+GitHub Actions run [46923351380](https://github.com/NEPTUNEEDER/NEPTUNE/actions/runs/46923351380) completed successfully on exact integrated main `afbc0dbe6fedc3e291590f5d7bdbb6a6f2160655de5f1f332011f677939d215c`. Both `publication-policy` (job 143611038189) and `windows-native` (job 143611291238) report `success`. This confirms hosted CI for that source SHA only, not title boot, gameplay or FPS.
 Local synthetic native tests do not imply title compatibility.
 Exact output is intentionally fail-closed if the harness format changes.
 
