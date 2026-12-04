@@ -10,6 +10,45 @@ runtime. Historical NEPTUNE/VIctory work is retained for architectural
 reference; historical guest execution does not prove current-main boot,
 GPU translation or gameplay.
 
+**R335/R336 DXGI allocator evidence (2026-12-04, INVESTIGATION):**
+The exact same owner-local GPL-derived R332 executable with plane[1]
+enabled produced **different** native outcomes in repeated bounded runs.
+R335 completed 100 seconds, near **5.9 GB process private memory**,
+DXGI local usage at most **889 MiB**, and predominantly flat-color captures.
+R336 reproduced dynamic multi-color captures at frames 256/512/1024
+and triggered its memory guard at second91 with **13.71 GB private memory**.
+Existing Victory host telemetry observed local GPU usage max **3,956 MiB**
+against budget min **7,188 MiB**, shared GPU-memory usage max
+**4,076 MiB**, host textures alive **2,999 MiB**, and **2,827 MiB
+of shared write-back buffer requests** in the late five-second row.
+The late row may overlap the cooperative shutdown; requested buffer
+bytes are not proven live allocations. **No observed local VRAM budget
+overrun, but allocation owner and gameplay remain UNKNOWN.** Neither
+plane selection alone nor a memory leak has been established as cause.
+No private screenshots, title data or inherited GPL source published.
+[Native R335/R336 source-backed telemetry and hypotheses](docs/R336-DXGI-ALLOC-TRIAGE.md).
+
+**R333 experimental second-plane owner-native A/B (2026-12-04, INVESTIGATION):**
+Test-first isolated GPL Victory research (commits `e509438b`, `0908f6d0`)
+adds a diagnostics-only opt-in selection of the second Present plane;
+the default plane[0] behavior is unchanged. Focused Windows regression
+**1/1 PASS**, full serial GPU suite **298/0/34 ignored PASS**, native
+build/rebuild **PASS** with pinned executable hash. The owner-local
+100-second native test recorded **nonblack pixel output** starting at
+frame256; native decode of frame1024 yielded **2,073,600/2,073,600
+nonblack RGB pixels**, versus R330 selected-source black frames.
+This is **not proof of gameplay or graphics parity**.
+At 91 seconds Win32 private memory reached **13,739,364,352 bytes**,
+the 12 GiB guard triggered, WM_CLOSE accepted and exit0. **Soak FAIL**;
+allocation owner UNKNOWN. The **R334 same-executable negative control**
+disabled plane[1], completed the bounded 100-second run without triggering
+its memory guard, peaked at **6,060,232,704 private bytes** and captured
+12 byte-identical black PNGs (frame1024: 0/518,400 nonblack RGB pixels).
+The paired difference identifies Present plane selection as a crucial
+experimental variable, **not yet the allocation owner**. No owner game data
+or inherited GPL code were published.
+[Source evidence, signed run, pixel verification and rollback](docs/R333-SECOND-PLANE-NONBLACK-MEMORY-GUARD.md).
+
 **R330 owner-native D-workspace 240-second execution (2026-12-04, INVESTIGATION):**  
 Owner research workspace was restored to `D:\Projects\NEPTUNE`, with
 `E:\NEPTUNE` removed after full per-file SHA-256 verification. The existing
