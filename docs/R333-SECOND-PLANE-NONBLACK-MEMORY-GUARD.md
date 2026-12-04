@@ -104,13 +104,17 @@ WM_CLOSE behavior.
   stderr.private.log SHA-256 81F8E32761153941F52D1BBB0D0CC99EB1E9F3BC6ECEDCB1DED133A910B38A47;
   stdout.private.log SHA-256 3EEDB68D66D5D6AC4D814A89D5741E374A4710044AA02B9ED1925D180AECD8C0.
 
-**Controlled difference:** Same executable, source and private game, with
-plane[1] on yields nonblack sampled output and a 13.74 GB memory-guard
-failure; plane[1] off yields all-black samples and stable ~6.05 GB private
-memory over the bounded interval. The switch therefore changes observable
-color and memory behavior, but the owner of the extra allocations and whether
-workload progression changed remain UNKNOWN. Do not claim the selector
-itself leaks 7.7 GB or that any frame proves gameplay.
+**Pairwise observation, not a general cause:** R333 plane[1] on and R334
+plane[1] off used the identical executable and game: one produced nonblack
+samples and a 13.74 GB memory guard, the other black samples and stable
+~6.05 GB private memory. Subsequent R335 and R336 both kept plane[1] ON
+and enabled the same host DXGI telemetry: R335 stayed near 5.9 GB with flat
+color frames, while R336 produced dynamic varied-color frames and hit
+13.71 GB at second91. Thus plane selection affects selected-source color
+but **is not sufficient to cause the RAM spike on every run**.
+Resource allocation owner and workload progression remain UNKNOWN.
+See [R335-R336 native DXGI and allocation trace](R336-DXGI-ALLOC-TRIAGE.md).
+No frame in this evidence alone proves gameplay.
 
 Next evidence gate: attribute the memory rise using bounded GPU/CPU
 resource ownership and residency telemetry, while protecting the working
@@ -119,7 +123,7 @@ until that gate is understood.
 
 ## Next safe action and rollback
 
-The same-binary R334 negative control passed as documented above. The next safe action is allocation-owner attribution for the R333 private-memory spike and a bounded GPU residency comparison; do not assume a leak or ship a full-plane compositor before host resource lifetime is understood.
+R334 negative control passed. R335/R336 existing DXGI telemetry identified growth of live host textures and cumulative shared write-back buffer creation during a reproduced guard, without proving allocation retention or a precise caller. Next: bounded allocator-origin and lifetime evidence in an isolated GPL owner worktree. No full-plane compositor or prewarm until ownership is established.
 
 Rollback: experimental selector is OFF by default. Preserve original R325 source and executable, protected R50/R297 binaries and game inputs. Public documentation can be reverted independently.
 
