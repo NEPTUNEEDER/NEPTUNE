@@ -2,6 +2,25 @@
 
 Snapshot: 2026-12-04. Destination: NEPTUNEEDER/NEPTUNE. Default branch: main.
 
+R317 (2026-12-04 Asia/Bangkok): test-first owner-native
+PresentX second-plane ABI fix on isolated legacy GPL Victory branch
+investigation/r315-plane-identity-20261204.
+Full record stride x64 0x48, local scalar prefix 0x18.
+RED fixture 0xA5A5A5A5A5A5A5A5 read instead of token 20,
+exit101; commit bed91557. Corrected stride commit 10b188e3.
+GREEN focused native Windows 1/1; full GPU 296/0/34 ignored;
+native build exit0, binary SHA256 82185021209065621857B77181218E208B0204B8E13BCCD2AE4D114B9E3B4226.
+Owner Windows x64 RTX4060 GAME process PID12820 bounded ~53s,
+WM_CLOSE accepted exit0. 37/37 second-plane count=1 with
+ReadableResource, first/second opaque IDs differ 37/37;
+no raw addresses published. Private owner log SHA256
+A345F4D44607707C536EFCBDA3461F03777C7499022352AB3F6E44288D550B03.
+Original game hash unchanged. Scene color / gameplay / FPS
+UNKNOWN or NOT TESTED. No public-main Victory source integration.
+Current-main remains neptune-pe. Release BLOCKED; ETA UNKNOWN.
+Complete evidence docs/R317-OWNER-SECOND-PLANE-ABI-STRIDE.md.
+Next: non-allocating host metadata probe for plane[1].
+
 R320 (2026-12-04 Asia/Bangkok): original GPL Victory WARP
 heap lifetime and decommit test executed on owner Windows x64,
 isolated branch investigation/r319-warp-rig-lifetime-20261204,
