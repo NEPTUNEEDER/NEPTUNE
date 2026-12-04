@@ -3,6 +3,25 @@
 Snapshot: 2026-12-04. Destination: NEPTUNEEDER/NEPTUNE. Default branch: main.
 
 
+R334 (2026-12-04 Asia/Bangkok): same R332 native executable
+SHA256 00C53D2D6C2DAC4526AA34CA4E7557781056114330F4575D4031D8971610117D
+and source commit 0908f6d0, but plane[1] experiment disabled
+(VICTORY_PRESENT_SECOND_PLANE=0). The owner title completed the
+100-second bounded native run with TIME_BOUND WM_CLOSE accepted,
+exit0, signed receipt 9024b15f5573e8e67288f900 verified.
+20 Win32 private-memory samples: peak 6,060,232,704 bytes,
+second91 6,051,741,696 bytes. Memory guard did NOT fire.
+12 PNG selected-source captures are byte-identical black;
+frame1024 native full 960x540 RGB decode: 0/518,400 nonblack.
+No R332 plane[1] Present event. This contrasts with R333
+plane[1] ON, where frame1024 was 2,073,600/2,073,600 nonblack,
+but memory crossed guard 13,739,364,352 bytes at second91.
+A/B establishes presentation selection effect on sampled pixels
+and correlated memory behavior, NOT the resource allocation owner.
+[Same-executable control and signed receipts](R333-SECOND-PLANE-NONBLACK-MEMORY-GUARD.md).
+Next: bounded allocator/VRAM residency ownership instrumentation.
+Gameplay NOT TESTED. Production ETA UNKNOWN.
+
 R333 (2026-12-04 Asia/Bangkok): Isolated GPL-derived owner-local
 Victory source changed only queue.rs after test-first RED E0425,
 local commits e509438b and 0908f6d0. The diagnostics opt-in switch
@@ -22,8 +41,8 @@ second86 9,144,385,536; second91 13,739,364,352 bytes triggered
 composition UNKNOWN. Prior WARP parallel lifetime failure still OPEN.
 No proprietary title, screenshot, shader or inherited GPL code on main.
 [Native evidence/negative tests/rollback](R333-SECOND-PLANE-NONBLACK-MEMORY-GUARD.md).
-Next same-executable option-disabled R334 negative control;
-then GPU allocation-owner profiling. Release ETA UNKNOWN.
+R334 same-executable option-disabled negative control PASS (see above).
+Next GPU allocation-owner and residency profiling. Release ETA UNKNOWN.
 
 R330 (2026-12-04 Asia/Bangkok): owner workspace returned to
 D:\Projects\NEPTUNE and stale E:\NEPTUNE removed after byte-for-byte
