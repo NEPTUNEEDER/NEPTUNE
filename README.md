@@ -10,6 +10,27 @@ runtime. Historical NEPTUNE/VIctory work is retained for architectural
 reference; historical guest execution does not prove current-main boot,
 GPU translation or gameplay.
 
+**R340 held native window and back-buffer witness (2026-12-04, INVESTIGATION):**
+Continued the existing owner-local GPL-derived Victory research at source
+commits `b07d0b2d` (diagnostic code) and `1267db9f` (owner-only receipt).
+Windows diagnostics **350 passed / 0 failed / 37 ignored** and a pinned
+native diagnostic build passed. With the owner-authorized title,
+`VICTORY_WINDOW_WITNESS_FRAME=1024` held the Present thread for 1,500 ms;
+`before=1024 after=1024 concurrent_present=false`.
+The frame1024 selected GPU source and swap-chain back-buffer PNGs matched
+**byte-for-byte**. During the hold, an independently verified foreground
+native game window was captured on-screen: **1,500/1,500** sampled ROI
+pixels were nonblack (99 colors). This is genuine **native-window color
+evidence**, not a world gameplay claim or full image-parity proof.
+`PrintWindow` saved its file **after** the hold, so exact-frame parity
+cannot be claimed from that second capture. The title still crossed
+**13,587,632,128 bytes private memory** at sample second60.125,
+triggered the resource guard and exited cooperatively; **soak FAIL**.
+The earlier intermittent black-window root cause is **UNKNOWN**.
+Source remains isolated under its inherited license; no private title
+images or game data are published. [R340 signed receipt, exact timestamps
+and limits](docs/R340-NATIVE-WINDOW-WITNESS.md).
+
 **R338 native shadow allocation origin (2026-12-04, INVESTIGATION):**
 Isolated owner-local GPL Victory R337 worktree (RED `acf67016`,
 GREEN `a700393b`) introduced diagnostics-only
