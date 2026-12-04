@@ -10,6 +10,24 @@ runtime. Historical NEPTUNE/VIctory work is retained for architectural
 reference; historical guest execution does not prove current-main boot,
 GPU translation or gameplay.
 
+**R330 owner-native D-workspace 240-second execution (2026-12-04, INVESTIGATION):**  
+Owner research workspace was restored to `D:\Projects\NEPTUNE`, with
+`E:\NEPTUNE` removed after full per-file SHA-256 verification. The existing
+GPL-derived R325 Victory backend (not included in public `main`) executed
+the owner's locally authorized title for a time-bounded 240-second soak,
+then cooperatively exited (Windows WM_CLOSE, exit 0; signed command receipt
+verified). 48 private-memory samples peaked at **6,109,470,720 bytes**;
+the memory guard did not trip. **13** selected-source frame captures
+were byte-identical black; frame4096 decoded **0/518,400 nonblack RGB
+pixels**. The host Present path selects only plane[0] (1920x1080), while
+a separately observed plane[1] is 3840x2160 and captured draws use
+3840x2160 targets. Guest-versus-host resource identity and plane[1] pixels
+are **UNKNOWN**; 29 unimplemented pipeline warnings were recorded.
+This proves native execution and the black-source symptom, **not**
+gameplay, graphics correctness, long-term stability or FPS. The original
+`neptune-pe` main remains a synthetic-fixture runtime. **No release ETA
+can be claimed.** [R330 owner-native receipt and divergence](docs/R330-D-OWNER-NATIVE-SOAK-BLACK-SOURCE.md).
+
 **R327 E workspace migration and owner-native memory guard (2026-12-04, INVESTIGATION):**
 The public Git SHA-256 main checkout is now on E:, separate from the
 historical SHA-1 Victory research repository. The owner reference tree
