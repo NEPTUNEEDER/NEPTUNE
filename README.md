@@ -10,6 +10,27 @@ runtime. Historical NEPTUNE/VIctory work is retained for architectural
 reference; historical guest execution does not prove current-main boot,
 GPU translation or gameplay.
 
+**R325 owner-native Present writer correlation (2026-12-04, INVESTIGATION):**
+On the existing GPL-derived Victory backend, local commit
+`7f8eee997d974dfaeae3ecf8e357df8524b04910` records
+**same-frame** first/second Present resource IDs alongside existing
+GPU draw event logs, without any GPU mutation. Focused native
+Win64 test **1/1 PASS**, full serial and 4-thread GPU tests
+**297/0/34 ignored PASS** in these individual runs. The 120-second
+owner title execution completed with verified cooperative shutdown,
+original protected inputs unchanged and peak Win32 private memory
+**5,940,260,864 bytes**. Frames **32, 64, 128, 256** have exactly
+one Present witness each but **0 matching recorded render-target draws**
+for either plane; writer before/through other GPU paths remains
+**UNKNOWN**. Twelve selected-source PNGs are identical; native
+960x540 decode found **0/518,400 nonblack RGB pixels**. Second-plane
+pixels, final backbuffer, actual gameplay and FPS remain
+**BLOCKED/UNKNOWN**. The intermittent WARP heap lifetime failure
+from R324 is **not** fixed by a successful R325 four-thread run.
+Public `main` still only includes original `neptune-pe` fixtures,
+not the proprietary title or inherited GPL backend. [R325 exact
+commands, source IDs, log hashes and limitations](docs/R325-OWNER-NATIVE-PRESENT-WRITER-CORRELATION.md).
+
 **R324 physical Present pair and intermittent WARP heap lifetime (2026-12-04, INVESTIGATION):**
 Owner Windows x64 title ran ~123.83 s with a cooperative exit.
 Matched **38/38 same-frame** Present resource descriptors:
