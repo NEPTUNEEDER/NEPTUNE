@@ -2,6 +2,29 @@
 
 Snapshot: 2026-12-04. Destination: NEPTUNEEDER/NEPTUNE. Default branch: main.
 
+R323 (2026-12-04 Asia/Bangkok): owner R322 native stderr
+SHA256 7762F854614C101F66E6DF3925C0875E0858368A01BD20400490F97D00B1EC6E
+inspected against exact original GPL-derived legacy Victory
+device.rs SHA 8ACFB0FE310FACBD07A223D053C99D98C1E58E05F6F3D6A3561E9D8DA05D939F.
+35 WARN lines: 29 unimplemented pipeline creation method.
+Device vtable slots 0x1c8 and 0x218 remain unknown_pipeline
+in original VIctory, VIctory-NVIDIA, foxhound and ReVIctory.
+This does NOT identify the first missing render-target writer.
+Independent same-flags Windows x64 R319 full GPU four-thread
+control 296 passed/34 ignored, exit0, stdout SHA256
+6EE5163E445E0B214BA79148B0ACEB6BA23181E551FB452C6933A30E9C68FA31.
+R321 candidate using shared CARGO_TARGET_DIR also printed
+296 passed/34 ignored with exit0, but its R321-only named
+regression was absent; that green output is NOT verified R321
+source regression. Isolated R321 target focused stdout contains
+one new named regression passed, 330 filtered; full isolated
+parallel suite has no owner-controlled completed receipt.
+Previous full R321 four-thread 0xc0000005 remains FAIL.
+No GPU scene or playable FPS proof. Public evidence report:
+[R323 pipeline and Cargo provenance](R323-GPU-PIPELINE-AND-CARGO-PROVENANCE.md).
+Next gate: isolated full R321 test inventory and exit receipt.
+Release BLOCKED; ETA UNKNOWN.
+
 R322 (2026-12-04 Asia/Bangkok): continued the same owner-local
 original GPL Victory source, not a rewrite. Source commit
 455d06f108e33685f09bc2dbb825ec8f76c1d40a. Non-allocating

@@ -1,5 +1,22 @@
 NEPTUNE TASK LEDGER
 
+Revision ID: R323-PIPELINE-VTABLE-AND-CARGO-TEST-IDENTITY
+Classification: INVESTIGATION / owner-local Win64 GPL legacy
+Public baseline d76c35d0b686d0e9a306cd3d15b4161b21264ba1e5999851904901fee58eae12
+R322 native stderr 35 warnings; 29 unimplemented pipeline method warnings
+GPU device vtable slots 0x1C8 and 0x218 remain unknown_pipeline across VIctory, VIctory-NVIDIA, foxhound and ReVIctory
+R322 source device.rs SHA 8ACFB0FE310FACBD07A223D053C99D98C1E58E05F6F3D6A3561E9D8DA05D939F
+R319 exact same-flags full parallel exit0 296 pass 34 ignored SHA6EE5163E445E0B214BA79148B0ACEB6BA23181E551FB452C6933A30E9C68FA31
+R321 shared target full parallel exit0 also 296 pass 34 ignored SHA68103AC4A3F05790D7D12383782DD0C895B2A29F98DBD5C0689B6A60BDFD8B98
+R321 source has additional focused regression; 296-case full result INVALID for R321
+Isolated R321 target focused stdout 1 pass 330 filtered SHA00F84B3EDFC6F76E6CC7D277A5CE91A22A4F57DF79304AEB6A3E55B52472C0DE
+Isolated R321 full parallel suite still NOT TESTED in authenticated current run
+Prior R321 full 4-thread process 0xC0000005 FAIL unresolved
+First GPU resource writer UNKNOWN; second-plane pixel values UNKNOWN; gameplay BLOCKED
+Evidence docs/R323-GPU-PIPELINE-AND-CARGO-PROVENANCE.md
+NEXT safe gate isolated full 4-thread R321 suite exact 331-case inventory and exit receipt
+Rollback public branch squash via git revert; no GAME/R50/dev mutation
+
 Revision ID: R321-SECOND-PLANE-RETAIL-ABI
 Classification: INVESTIGATION / owner-local GPL-derived diagnostics
 Public main preimage d4b59ffcd601e8a50d017191cef88e88e8bdcaed9338a31880ee078d8a54f381
