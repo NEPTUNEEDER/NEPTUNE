@@ -10,6 +10,21 @@ runtime. Historical NEPTUNE/VIctory work is retained for architectural
 reference; historical guest execution does not prove current-main boot,
 GPU translation or gameplay.
 
+**R322 owner-native second-plane D3D12 metadata (2026-12-04, INVESTIGATION):**
+An owner-run Windows x64 title session used legacy Victory source commit
+`455d06f1` and exact runner SHA-256 `4BF40FB7...`. The process ran
+about **123.71 seconds**, ended via accepted cooperative WM_CLOSE
+(exit 0) and sampled peak private memory of **5,941,047,296 bytes**.
+**38/38** second-plane `GetDesc` observations reported
+`TEXTURE2D 3840x2160 DXGI_FORMAT_R8G8B8A8_UNORM`.
+**12/12** selected-source (plane[0]) 960x540 PNGs were byte-identical
+and completely black; second-plane pixels and final swapchain content
+are **UNKNOWN**. This is physical title execution, **NOT playable
+gameplay or 30-FPS performance proof**. The R321 parallel GPU suite
+access-violation defect remains OPEN. No title data, private logs,
+GPL runtime or original game was published.
+[Owner-private artifact hashes, reproducible analysis and limits](docs/R322-OWNER-SECOND-PLANE-D3D12-DESC.md).
+
 **R321 secondary Present plane retail ABI (2026-12-04, INVESTIGATION):**
 The owner GPL legacy `queue::present_now` still copies only
 plane[0]. Original R321 instrumentation incorrectly treated its
