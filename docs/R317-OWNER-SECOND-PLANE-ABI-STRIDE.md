@@ -83,3 +83,20 @@ ETA **UNKNOWN**.
 Rollback: revert local `10b188e3` to restore the previous diagnostic stride, or isolate a clean worktree at `69eead5a`. Preserve R50, GAME, dev, original receipts and protected executables. Never hard-reset public main.
 
 Next safe action: non-allocating, read-only host resource descriptor metadata for verified second-plane pointers. Do not switch the active plane until content semantics are proved.
+
+## Follow-up owner 120-second bounded soak (same exact source and binary)
+
+Owner local script `D:\Projects\NEPTUNE\investigation\R317-OWNER-STRIDE-SOAK-LAUNCH.ps1`, SHA256 `347A5C7B602A3967675B01B6C93DF1FF9B00FC522D20A7450BC6AD725D5ACD1B`.
+It changes only the time-bound loop from 50 to 120 seconds, retains the original source, game, binary, RAM/disk, process-ownership guards and cooperative WM_CLOSE.
+
+Owner Windows x64 RTX4060 title execution:
+- PID `19840`, 2026-12-04T07:38:42.8822852Z to `07:40:46.9468603Z`, approximately 124.06 seconds including launch/stop
+- exact source `10b188e330b7515932de291294266cd98b361ab4`, runner SHA256 `82185021209065621857B77181218E208B0204B8E13BCCD2AE4D114B9E3B4226`, unchanged game input SHA256
+- cooperative WM_CLOSE accepted, exit0, no force
+- **38/38** first-plane and **38/38** second-plane sampled events, no duplicate/malformed entries
+- **38/38** second-plane count `Some(1)`, `ReadableResource`; **38/38** per-process hashed second-resource IDs distinct from first-plane IDs
+- **24** sampled private-memory values, peak **5,956,923,392 bytes**
+- samples at seconds 21 and later: 20 samples, last-minus-first private-memory delta **-6,750,208 bytes**; not proof that long-term leaks cannot occur
+- private stderr SHA256 `C0693FDB271127EF8CBBD5EB177F56EE3CCCCCD4DB15A522797705AA2CF22651`; private log stays owner-local at `D:\Projects\NEPTUNE\investigation\R317-OWNER-STRIDE-SOAK-20261204`.
+
+Bounded 120-second process and repeated second-plane metadata are **PASS**. Playable gameplay, scene color in second plane, frame parity, FPS performance, and indefinite stability remain **NOT TESTED/UNKNOWN**. This does not establish that the second resource should be presented.
