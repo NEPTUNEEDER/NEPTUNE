@@ -2,6 +2,35 @@
 
 Snapshot: 2026-12-06. Destination: NEPTUNEEDER/NEPTUNE. Default branch: main.
 
+R371 (2026-12-06 Asia/Bangkok): independent GPLv3-derived
+worktree branch investigation/r371-f5-settings-20261206
+commit eaba87f781a24b918b3cb7b63c35bd4454fe386c.
+F5-only Settings and value-column clipping tested:
+behavioral RED F10=256 vs expected0, then focused GREEN
+and full larp-hle suite 50 PASS, 0 FAIL, 3 ignored.
+Rust native diag EXE SHA256 D07B17A6... created in
+isolated E: target; exact PE32+ AMD64 header verified.
+Build tool response failed internally; no signed build
+completion receipt. Warm-cache staging signed receipt
+e4c299a9b86c821e2d839b29 verified; source old
+binary preserved. Owner-native game PID17636 ran
+240.093 seconds, 48 process-private memory samples,
+peak 8,707,313,664 bytes (8.11GiB), below 12GiB
+guard. Cooperative SC_CLOSE accepted, Win32 exit query=1,
+HAS_EXITED=1, NATIVE_EXIT_CODE=0, game hash unchanged.
+Signed coding run receipt cfca84bc18e7b72955eb263c
+signature valid. Late screenshot failed
+WINDOW_DIMENSIONS_OUT_OF_RANGE. No F5 press causal
+witness or world gameplay. End-of-run pipeline cache
+diagnostics loaded_with_blob=2675, made_without=827,
+no_entry=832, written799; list initially queued60619.
+Four compute PSO creations refused HRESULT 0x80070057.
+Preload HOLD intentionally blocks title input until queue
+drains; root of non-drain UNKNOWN. Code remains isolated
+under GPL and is not integrated into original public main.
+See docs/R371-NATIVE-F5-240S-PRELOADER-FORENSICS.md.
+Gameplay UNKNOWN, production BLOCKED, ETA UNKNOWN.
+
 R368I (2026-12-06 Asia/Bangkok): fresh exact-source
 240-second warm-cache, Win32-exit-witness script
 SHA256 E2BEA077... parsed cleanly and had signed write
