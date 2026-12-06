@@ -2,6 +2,56 @@
 
 Snapshot: 2026-12-06. Destination: NEPTUNEEDER/NEPTUNE. Default branch: main.
 
+R362 (2026-12-06 Asia/Bangkok): isolated GPL Victory guest-facing
+GameInput getter witness, local commit
+70e7e9e879f5a43d435b9f9b947669d449b5e225. Focused
+host/guest ABI negatives passed; full HLE 114 PASS / 1 ignored;
+native diagnostics executable SHA256 9911D786... built EXIT0.
+Real native title PID19360, input script 35:Enter: at UTC
+09:44:47.061527Z host set A bit 0x4 in XInput slot0, and at
+09:44:47.066950Z guest-facing GetGamepadState returned Xbox A
+buttons=4 sequence=2. Both witness counts exactly one.
+Signed build d02dc5f6cf0a3797de9a4d28 and title-run
+d0baa3b42982d92a13edcda1 independently signature-verified.
+Title window captured, but foreground verification=0;
+time-bound WM_CLOSE EXIT0, 90.125 private bytes=7,018,012,672.
+No resource guard on this bounded run does NOT erase memory FAIL
+from R358/R359/R361B. Title input reaction, world gameplay, FPS,
+renderer window parity and long-session stability UNKNOWN/NOT TESTED.
+R362 GPL source kept private, never imported into public main.
+Details: docs/R362-GUEST-GAMEPAD-READ-WITNESS.md.
+
+R361B (2026-12-06 Asia/Bangkok): diagnostics-only host GameInput
+witness. Focused test 1 PASS, full HLE tests 113 PASS / 1 ignored,
+native Win64 diagnostics binary SHA256 042629E9... built with a fixed
+bounded direct child-wait harness. On physical RTX4060, title PID7996
+ran and showed foreground owner-native window; a single
+VICTORY_KEYS=35:Enter event was observed applying Xbox A 0x4 to host
+XInput slot0. No title-consumption or world-gameplay witness.
+Run FAIL memory guard at nominal sample85.125 with 15,058,419,712
+private bytes, cooperative WM_CLOSE exit0. Window retention jumped
+0 joint slot/list references at frame2499 to 562 / 2,529,165,312
+bytes at frame2514. No correctness or FPS improvement claim.
+Signed build receipt 5182f78133c2222646f8ac3a and native receipt
+f444385b81d847605aaf7d18 independently signature-verified.
+Details: docs/R361B-GAMEINPUT-HOST-PAD-WITNESS.md.
+
+R360A (2026-12-06 Asia/Bangkok): owner-native 200ms scripted
+Enter/Xbox A via diagnostics-only GameInput path, pinned R356C EXE,
+private GAME SHA unchanged. Physical title process PID344 ran ~110 s
+with WM_CLOSE exit0 and no RAM guard. The 1920x1080 selected GPU source
+and backbuffer frame2048 PNG hashes matched. During a 1500ms frame hold,
+an external desktop observer sampled 3176/3182 nonblack pixels from an
+owner/foreground verified 1834x1032 native window. PrintWindow saved
+outside hold, so exact window pixel parity is unproven. No matched
+input-free control; Xbox A title consumption, gameplay, FPS and long
+session stability NOT TESTED/UNKNOWN. Signed coding receipt ID
+df6b7dfd66207dbcfd0023ae independently signature-verified.
+Separate LARP GPU fixture tested cold PSO creation / warm blob load and
+64 correct native GPU readbacks (receipt 8874b8a12613406e718c613f);
+no donor-source integration or title FPS claim.
+Details: docs/R360A-GAMEINPUT-WINDOW-WITNESS.md.
+
 R360A (2026-12-06 Asia/Bangkok): owner-only native physical Windows
 title UI witness using exact R356C executable and source eca6ec61
 (later 29adeb59 ledger-only commit). Guarded script

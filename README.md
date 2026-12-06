@@ -10,6 +10,45 @@ runtime. Historical NEPTUNE/VIctory work is retained for architectural
 reference; historical guest execution does not prove current-main boot,
 GPU translation or gameplay.
 
+**R362 guest-facing Xbox A read (2026-12-06, INVESTIGATION):**
+An isolated GPL-derived Win64 diagnostics executable passed 114 HLE
+tests with 1 ignored and executed the owner-authorized title. Two
+one-shot native witnesses confirmed host XInput A bit applied to slot0
+and the guest-facing GetGamepadState method copied A into its output
+buffer roughly 5.423 ms later. Both signed build and native receipts
+verified. This is stronger than host input injection, but the title's
+menu reaction, world gameplay, movement and FPS remain UNKNOWN/NOT TESTED.
+The run cooperatively exited after its bounded time with no RAM guard,
+**not** proof the earlier GPU memory burst was fixed. Foreground capture
+verification failed for this run. GPL source stays isolated.
+[Source-bound R362 evidence](docs/R362-GUEST-GAMEPAD-READ-WITNESS.md).
+
+**R361B native Xbox A host-pad witness (2026-12-06, INVESTIGATION):**
+A separately built diagnostics Victory EXE passed 113 HLE tests
+(1 ignored), then executed the owner-authorized title on RTX4060.
+Native log proved exactly one scripted Xbox A bit applied to host XInput
+slot0; an actual foreground window was observed. This is **host delivery,
+not title acceptance or gameplay proof**. The 12 GiB memory guard fired
+again at nominal sample85.125 (15,058,419,712 process-private bytes).
+Shadow slot+list joint ownership rose from 0 at frame2499 to 562 windows
+(2,529,165,312 bytes) at frame2514. Exit0 was cooperative WM_CLOSE,
+**not** a long-soak PASS. Title gameplay, input consumption, renderer
+parity and FPS improvement remain UNKNOWN/NOT TESTED.
+[Exact signed receipts and guarded outcome](docs/R361B-GAMEINPUT-HOST-PAD-WITNESS.md).
+
+**R360A native GameInput/window witness (2026-12-06, INVESTIGATION):**
+A pinned GPL-derived Victory owner-local run executed the authorized title
+for about 110 seconds and exited cooperatively without a memory guard.
+The runtime held its 1920x1080 frame2048 for 1,500 ms. During that hold,
+an external observer verified a foreground native game window with
+3,176/3,182 sampled nonblack pixels. Source and backbuffer PNG hashes
+matched; desktop window dimensions differed, so exact window parity was
+not asserted. One 200 ms Xbox A (Enter) script was configured, but the title's
+input consumption, world gameplay and FPS remain UNKNOWN/NOT TESTED.
+The signed coding receipt was independently verified. A separate GPL LARP
+cold/warm PSO GPU fixture passed, **not** integrated into the title runtime.
+[Signed evidence boundaries](docs/R360A-GAMEINPUT-WINDOW-WITNESS.md).
+
 **R360A native title UI witness (2026-12-06, INVESTIGATION):**
 The owner-local GPL-derived Victory executable launched the authorized title
 on physical Windows x86-64 / RTX 4060. One scripted Enter at 35s was
