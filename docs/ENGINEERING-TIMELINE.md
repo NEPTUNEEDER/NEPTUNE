@@ -52,6 +52,27 @@ Separate LARP GPU fixture tested cold PSO creation / warm blob load and
 no donor-source integration or title FPS claim.
 Details: docs/R360A-GAMEINPUT-WINDOW-WITNESS.md.
 
+R360A (2026-12-06 Asia/Bangkok): owner-only native physical Windows
+title UI witness using exact R356C executable and source eca6ec61
+(later 29adeb59 ledger-only commit). Guarded script
+tools/R360A-OWNER-SCRIPTED-A35.ps1 SHA256 6B56CB5E5131969CEF15D9AD361BF6D82CBB23DAC27A2D9D84BDF775C1C470B7
+requested one Enter at 35s and held Present frame2048 for 1500ms.
+Captured foreground-owned title window 1834x1032; verified the image
+displays Terms & Policies game UI with controls and FPS HUD.
+Frame2048 GPU selected-source and back-buffer PNG hashes identical:
+EA1ACA0A70C5B4AE0B74053C2ECEAC32422185076D201C5C84DB155EE08FB89B.
+The screen capture began within the frame hold; full aligned window
+pixel parity was NOT TESTED. PID344 cooperative TIME_BOUND WM_CLOSE
+exit0 on UTC 09:11:33; last nominal sample90.125 private bytes
+7,395,147,776; game SHA unchanged. This was NOT world gameplay,
+long-session stability, sustained FPS, or a PSO memory fix.
+Owner-facing legal terms require personal action; automation did
+not accept them. R358/R359 memory guards remain FAIL.
+Private screenshot SHA256 765BA528385FB25586B4ED2651020AB6BB95180FEB757A34CF2BC7C717A353C4;
+private state SHA256 449FC3C5134EB90508829F043DE9897608053132DA99DADE1DEF7B77BFBEBAB0.
+No game content or inherited GPL code published.
+Details docs/R360A-NATIVE-TITLE-UI-WITNESS.md. Release ETA UNKNOWN.
+
 R359 (2026-12-06 Asia/Bangkok): one-variable owner-native shadow-grid
 test VICTORY_WINDOW_KB=1024 with 194-PSO seed and plane[1].
 Initial host transport returned DOWNSTREAM_TIMEOUT after dispatch and was

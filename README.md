@@ -49,6 +49,21 @@ The signed coding receipt was independently verified. A separate GPL LARP
 cold/warm PSO GPU fixture passed, **not** integrated into the title runtime.
 [Signed evidence boundaries](docs/R360A-GAMEINPUT-WINDOW-WITNESS.md).
 
+**R360A native title UI witness (2026-12-06, INVESTIGATION):**
+The owner-local GPL-derived Victory executable launched the authorized title
+on physical Windows x86-64 / RTX 4060. One scripted Enter at 35s was
+configured. At frame2048 a 1500ms Present hold enabled an independently
+captured, foreground-verified native title window. The captured display
+visibly showed a **Terms & Policies** menu with text, controls and FPS HUD.
+Selected GPU source and swap-chain back-buffer PNGs at frame2048 matched
+SHA256 exactly. The native owner process closed cooperatively
+(`TIME_BOUND`, exit0) without crossing the private-memory guard in this
+~110s wall run. **World gameplay remains BLOCKED at the owner-facing
+agreement**, and no legal terms were accepted by automation. This is
+a real game UI witness, not world gameplay, stable FPS, or a memory fix.
+R358/R359 long-soak failures remain FAIL.
+[Source pins and private evidence hashes](docs/R360A-NATIVE-TITLE-UI-WITNESS.md).
+
 **R358–R359 memory-retention experiments (2026-12-06, INVESTIGATION):**
 On the owner-local GPL-derived Victory runtime with the same pinned native
 exe and 194-PSO seed, both guarded title experiments **FAILED** long-soak:
