@@ -51,7 +51,7 @@ Changed solely `crates/larp-gpu/src/host.rs` under a separate GPL investigation 
 - Exact Rust native build task `a4a395b53f955d12cb726dc462fff5920f342d6644be918705281c094ece01d8` completed with signed task receipt, 1 action receipt verified, exit0.
 - R380 native AMD64/PE32+ EXE `NEPTUNE.exe` **20,734,976 bytes**, SHA-256 `4B0D8D47BD4C5FA8C80B0E5CC43F5FB16F69D5DDAE17CC2DABB46BBC00A288E0`. Actual `--version` exited0 with `NEPTUNE 0.1.0`. Signed build action receipt `906109d94eacc2ba8bd11885`, signature valid.
 - Runtime stage `E:\NEPTUNE-R380-CAPTION-RUNTIME`, signed stage receipt `5688c9b7d0705b602eb6ec56`, preserved prior R378 runtime and identical seed cache index hashes.
-- Completed R380 owner-local 540s planned run used `NEPTUNE.exe` and an exact hash-pinned script `tools/R380-OWNER-NEPTUNE-540S.ps1` (SHA-256 `DAE0E58D288E35FC23555B6445A7549D4D683B8CB1D19F5BEFB0D3943D335F3C`). Do not report the result before the signed task and raw state are terminal.
+- R380 owner-local 540s **planned** run completed early on the 12 GiB resource guard at wall 297.131s. The exact hash-pinned harness was `tools/R380-OWNER-NEPTUNE-540S.ps1` (SHA-256 `DAE0E58D288E35FC23555B6445A7549D4D683B8CB1D19F5BEFB0D3943D335F3C`). The signed action receipt and failure verdict are recorded below.
 - One early process-owned Win32 screenshot at wall ~150 seconds showed the static title `Americas | NEPTUNE`, confirming branding works in a physical Windows process. It still showed Account Picker and no world.
 
 ## R380 actual hardware run — post-preload memory guard failure
@@ -79,19 +79,48 @@ The process-survival PASS in R378 covers relatively little time after the pipeli
 
 GPU diagnostic log from R380 reports many managed buffer/list and upload/streaming objects, and a `shaders touched pages that had no copy` warning; none identifies the unique allocation owner responsible for the multi-GiB private-memory growth. A caption optimization's effect on RAM is **UNKNOWN**; no allocation root cause is established.
 
-## Divergence and next gate
+## R381 — Opted-in GameInput HLE after observed preloader completion
+
+Local GPL-derived worktree: `investigation/R381-NATIVE-POST-PRELOAD-INPUT-20261206`, commit `85036fc0e766f5608061cb437ff02b21189ef74d`. Two R379 input changes were cherry-picked onto the independently verified R380 caption commit with no conflicts. This implementation is local-only and not part of the public original `main`. The diagnostics-only flag `NEPTUNE_TEST_INPUT=after-preload` gates synthetic **host GameInput keyboard values**, not global Win32 OS input. The code requires one observed true `holding_input()`, subsequent false, no physical keys, and releases ESC (if Settings is open) followed by ENTER using a bounded timeline. This does not override window/desktop authority.
+
+Native build/test script `tools/R381-VERIFY-BUILD-INPUT.ps1` (SHA-256 `6E5EDBFF1C310551DCEE48FCA5066AA360B263CE70DC3C4FFD9FA2282C6B5FDF`) enforced the focused R379 diagnostic timing regression and the full HLE diagnostics library suite, then built the native Windows AMD64 PE32+ `NEPTUNE.exe` with CLI `NEPTUNE 0.1.0`. The signed task succeeded with exit0, task ID `ad760128e41b7558cbe435ea284e663bc64c91f7dbe7fc281450a70a3aac5bee`, action receipt `f6596e3cced2a40767cf79a8`, task receipt SHA-256 `19E7CD5981F46A929EF0D99B2AEEC929BDCC0F5CA4D2919F484D14AC6077C059`, Ed25519 signatures verified. Native EXE **20,736,512 bytes**, SHA-256 `0B043FDBFE76B3CDA489D9C276641B1B60D3E28909BACFC118848C18EC4844A9`. Stored separately at `E:\NEPTUNE-R381-INPUT-RUNTIME`, preserving R380 and earlier binaries.
+
+Actual owner R381 run `private-evidence/R381-OWNER-AFTER-GATE-240S-20261206` ended **FAIL** at wall **160.678s** because resource guard triggered, sampled peak private memory **12,944,547,840 bytes**. Cooperative SC_CLOSE exit0 and immutable game input verified, but no gameplay. GameInput logs proved host-level input delivery:
 
 ```text
-DIVERGENCE STATUS  BLOCKED
-SUBSYSTEM          Title input / preloader / world transition
-EXPECTED           Pipeline hold clears; title receives one opted-in input; scene changes to interactive world
-ACTUAL             R378 hold clears, but no causal title input witness and no world scene evidence
-FIRST DIFFERENCE   Desktop foreground identity changed before guarded key_chord
-REPRO COMMAND      PowerShell -NoProfile -File tools/R378-OWNER-NEPTUNE-540S.ps1
-ARTIFACT           owner-local private-evidence/R378-OWNER-NEPTUNE-540S-20261206
-REGRESSION         R380 static title focused 2 PASS; native input causality NOT TESTED
+14:21:21.521436Z   preloader released; made=90577
+14:21:22.610464Z   host GameInput ESC   virtual_key=27 elapsed_ms=1000
+14:21:25.615589Z   host GameInput ENTER virtual_key=13 elapsed_ms=4005
 ```
 
-Next safe action: complete and verify R380 owner-local static-caption run and retry F5 only through a fresh Desktop frame with exact PID/window ownership. If Desktop foreground still differs, STOP; then run the **diagnostics-only** R381 post-preload GameInput injection under signed, separately scoped owner harness, verify unit tests first, make the single input's origin explicit in logs, preserve the native resource guard and evidence. Release after a title-side GameInput return-value witness plus an observed world frame, not after a green build or 30 FPS HUD.
+Signed R381 native run task `cfbba50e6e41729e1b4eb9aaacd2d50875d09c3ea97c5e2e1f9392ecdc4103d5`, action `73e81578945a4ee02af67669`, task Ed25519 signature valid. The initial log search that missed the host-input lines was wrong; corrected after inspecting the exact module diagnostic marker. These are host-side HLE signals; **guest-side GameInput GetGamepadState return-value causality remains UNVERIFIED**.
 
-**Production BLOCKED. Gameplay UNKNOWN. Performance claims NOT TESTED. ETA UNKNOWN.**
+## R382 — First real nonblank title screen after diagnostic ENTER
+
+Same byte-identical R381 executable (SHA-256 `0B043FDBFE76B3CDA489D9C276641B1B60D3E28909BACFC118848C18EC4844A9`), isolated 101,610-file prior cache snapshot copied to `E:\NEPTUNE-R382-CAPTURE-RUNTIME`, no old cache or protected asset overwritten. Exact harness `tools/R382-OWNER-POST-ENTER-150S.ps1`, SHA-256 `8F51946390F5CE44A8E99D46E0EE382281F275A0B8ECB3AFB9C0DDA34ACC1CC0`. Its goal was narrow: capture native title UI before/during/after the opt-in host Enter, not claim stable world gameplay.
+
+- Native process PID **17788**. Pipeline gate fully released at **2026-12-06T14:27:41.498740Z** (`made=90577`), diagnostic ENTER injected into HLE host GameInput at **14:27:45.507264Z** (`virtual_key=13 elapsed_ms=4004`). The framework also logged `GameInputCreate: called` at 14:26:04.589977Z and registered device callbacks, proving the title requested its HLE GameInput device.
+- A process-owned `PrintWindow` capture at wall **106.705s** (UTC around14:27:48Z, shortly after ENTER) showed the game's **PHOTOSENSITIVITY HEALTH WARNING** with nonblank purple/pink 3D architectural backdrop, original game text and NEPTUNE HUD. That is the first verified native **title UI and background rendering** after a host-side diagnostic Enter. It is **not an interactive world or gameplay proof**. The temporal association is strong; no direct guest COM return-value witness was recorded.
+- Screenshot `checkpoint-105.png`, **1,433,371 bytes**, SHA-256 `ED68DD1F40FD324BFD7D393AE1017064AE1EBD11FDE2A654F4B763C1A1B11098`. Read as six 240,000-byte pages from actual Windows disk under stable file-version identity `b7d5822437ee9d5615cfbfadfa09ecdce6f06d3f1870d7f458db26f26685594b`. No image bytes/derived assets uploaded to public GitHub.
+- Later Win32 captures at wall **116.835, 126.963, 137.120s** showed black/blank loading screen with a visible spinner and NEPTUNE HUD, still no world. At 137.120s HUD showed increased streaming/residency indicators (streamed textures 807 MiB, geometry pieces 520 MiB, VRAM shown ~2.5 GiB). This is **correlation**, not proof of allocation ownership.
+- The run crossed the unchanged 12 GiB private-memory guard at **142.136s** with sampled private committed memory **13,769,121,792 bytes** (~12.82 GiB), so **soak FAIL**. Cooperative SC_CLOSE exit0 at observed wall **154.401s**, game input binary unchanged; no other title process survived. Exit0 belongs to controlled shutdown, not compatibility.
+- R382 signed native run task `a322b018c8ecf69293675aef1bce37a48902f070b01ec2004b3f707bc123493d`, signed action receipt `86cf2c129641aa5b9a9819b4`, task SHA-256 `b61f2681d5035e9e56dcb05ff8e519f7dd5aee4d28b7e91e5757965b12a97a03`. Independently verified `signature_valid=true` for task and action. Exact owner-local state SHA-256 `0FCA72B9CE4C1F7E4A0BC168C7C2CECC0288FB50C794E7F21BB9621A6161814A`.
+- The capture at wall105 is a **title UI screen**, not player control, world geometry parity or sustained FPS. The frame telemetry around 30 FPS includes loading/overlay frames, so no meaningful gameplay benchmark was measured.
+
+### Practical first divergence and next safe experiment
+
+```text
+STATUS          FAIL  resource-guarded native soak; gameplay NOT TESTED
+SUBSYSTEM       Post-preloader title input + GPU streaming/memory
+REFERENCE       Existing title-owned UI and scene state, no reference differential capture yet
+ACTUAL          HOST ENTER -> photosensitivity screen -> spinner -> RAM guard
+FIRST VERIFIED  Title health-warning frame at 106.705s following gate and host Enter
+MEMORY          R382 13,769,121,792 B private sample at 142.136s; R380 similar burst
+UNRESOLVED      Guest GetGamepadState return witness; allocation owner; world frame
+REPRO           tools/R382-OWNER-POST-ENTER-150S.ps1
+ARTIFACT        private-evidence/R382-OWNER-POST-ENTER-150S-20261206 (owner only)
+REGRESSION      R379 timing tests PASS in R381 signed test/build task
+```
+
+**NEXT SAFE ACTION:** instrument the first post-preload allocation/residency transition with sampled host private bytes, resource creation owner, committed GPU heap bytes, fence ownership, and failed/blocked streaming operation **without changing existing fence/lifetime policies or memory guards**. Capture one positive title-side GameInput reading and the first world frame only after a bounded GPU memory reproduction is understood. A fresh native run must use its own copy-on-write cache/known-good EXE and retain the 12 GiB resource guard. Never trade a completed test task for a false gameplay claim.
+
