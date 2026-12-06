@@ -2,6 +2,23 @@
 
 Snapshot: 2026-12-06. Destination: NEPTUNEEDER/NEPTUNE. Default branch: main.
 
+R363 (2026-12-06 Asia/Bangkok): 240s nominal guarded owner-title
+attempt with unchanged R362 diagnostics EXE SHA256 9911D786... and
+separate pinned R363 launcher SHA256 64F6B2D2... . Native PID15632
+started UTC09:54:58, host run elapsed200502.27ms. At nominal
+sample170.125 private bytes=10,544,697,344 then sample175.125
+private bytes=15,710,371,840, beyond the 12GiB guard. 36 sampled
+window retention censuses, 35 joint slot+list=0; first nonzero
+at frame5030: 585 windows / 2,629,828,608 bytes. Resource guard
+requested WM_CLOSE, accepted=1, exit0, input hash unchanged.
+Both one-shot host/guest A getter witnesses were present. Signed native
+receipt 942aae4408aebbcd21ca53ea independently verified. R363
+long soak FAIL; this does not contradict bounded R362 no-guard.
+Gameplay and foreground display parity NOT TESTED. Main R360A
+evidence identifies owner-facing Terms & Policies; legal acceptance
+not automated. Root memory owner UNKNOWN, ETA UNKNOWN.
+Details: docs/R363-GUARDED-LONG-SOAK.md.
+
 R362 (2026-12-06 Asia/Bangkok): isolated GPL Victory guest-facing
 GameInput getter witness, local commit
 70e7e9e879f5a43d435b9f9b947669d449b5e225. Focused
