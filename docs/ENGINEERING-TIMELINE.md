@@ -2,6 +2,29 @@
 
 Snapshot: 2026-12-06. Destination: NEPTUNEEDER/NEPTUNE. Default branch: main.
 
+R365 (2026-12-06 Asia/Bangkok): owner-native diagnostics executable
+SHA256 DFC80370... on physical RTX4060; title PID11916. Local
+GPL-derived source commit adfd81bd... isolated from public main.
+Focused A-origin test PASS and 115 HLE tests PASS / 1 ignored.
+No scripted input: raw host XInput buttons=4, scripted_buttons=0;
+guest GetGamepadState buttons=4 sequence=2 device_index=0.
+This explains unexpected R364 guest A as raw host input, but exact
+physical producer remains UNKNOWN. Game foreground window 1834x1032
+verified, not world gameplay. Private memory hit 15,124,176,896
+bytes at nominal95.125s; guard WM_CLOSE accepted, native exit0.
+19 GPU joint-reference censuses, 3 positive; frame2302 peak
+590 joint-held windows / 2,684,354,560 bytes. Long soak FAIL,
+root allocation owner UNKNOWN, gameplay UNKNOWN, ETA UNKNOWN.
+No game or GPL code pushed. See
+docs/R364-R365-GAMEINPUT-ORIGIN-MEMORY-GUARD.md.
+
+R364 (2026-12-06 Asia/Bangkok): no scripted input control
+still saw guest Xbox A once, so strict negative assertion FAILED.
+12 GiB private memory guard breached at nominal70.125s
+(15,215,677,440 bytes), resource-guard WM_CLOSE exit0.
+No evidence input was scripted; R365 isolated attribution later
+observed raw host button. No successful 120s soak.
+
 R363 (2026-12-06 Asia/Bangkok): 240s nominal guarded owner-title
 attempt with unchanged R362 diagnostics EXE SHA256 9911D786... and
 separate pinned R363 launcher SHA256 64F6B2D2... . Native PID15632
