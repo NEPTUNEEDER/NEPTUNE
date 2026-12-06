@@ -10,6 +10,23 @@ runtime. Historical NEPTUNE/VIctory work is retained for architectural
 reference; historical guest execution does not prove current-main boot,
 GPU translation or gameplay.
 
+**R365 raw GameInput A origin and native title memory guard (2026-12-06, INVESTIGATION):**
+An isolated GPL-derived diagnostics worktree committed at `adfd81bd`
+passed 115 HLE tests (1 ignored). Its exact-source local Win64 executable
+ran the owner-authorized title, with a foreground verified game window.
+With `VICTORY_KEYS=` it logged host `raw_buttons=4 scripted_buttons=0`
+and a guest Xbox A `buttons=4 device_index=0`. The unexpected R364 A
+input therefore came through the raw host input path; the physical
+device or person generating it is not yet identified. R365 **FAILED**
+the 12 GiB private-memory guard at nominal sample95.125 with
+15,124,176,896 bytes. GPU census at frame2302 sampled 590 jointly
+held descriptor-slot/list windows / 2,684,354,560 bytes. No GPU fence
+retirement proof, stable 120s soak or world gameplay receipt.
+The local GameInput GPL code and proprietary title bytes are **not**
+merged or published. Main remains an original PE32+ and synthetic
+fixture repository, not a title runtime. No automated legal-term acceptance.
+[Original R364/R365 evidence and rollback](docs/R364-R365-GAMEINPUT-ORIGIN-MEMORY-GUARD.md).
+
 **R363 guarded 240-second native title attempt (2026-12-06, INVESTIGATION):**
 With the unchanged R362 native EXE and same one-shot Xbox A diagnostics
 script, a longer time-bound owner-title test **FAILED** the 12 GiB
