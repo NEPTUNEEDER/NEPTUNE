@@ -10,6 +10,19 @@ runtime. Historical NEPTUNE/VIctory work is retained for architectural
 reference; historical guest execution does not prove current-main boot,
 GPU translation or gameplay.
 
+**R360A native GameInput/window witness (2026-12-06, INVESTIGATION):**
+A pinned GPL-derived Victory owner-local run executed the authorized title
+for about 110 seconds and exited cooperatively without a memory guard.
+The runtime held its 1920x1080 frame2048 for 1,500 ms. During that hold,
+an external observer verified a foreground native game window with
+3,176/3,182 sampled nonblack pixels. Source and backbuffer PNG hashes
+matched; desktop window dimensions differed, so exact window parity was
+not asserted. One 200 ms Xbox A (Enter) script was configured, but the title's
+input consumption, world gameplay and FPS remain UNKNOWN/NOT TESTED.
+The signed coding receipt was independently verified. A separate GPL LARP
+cold/warm PSO GPU fixture passed, **not** integrated into the title runtime.
+[Signed evidence boundaries](docs/R360A-GAMEINPUT-WINDOW-WITNESS.md).
+
 **R358–R359 memory-retention experiments (2026-12-06, INVESTIGATION):**
 On the owner-local GPL-derived Victory runtime with the same pinned native
 exe and 194-PSO seed, both guarded title experiments **FAILED** long-soak:
