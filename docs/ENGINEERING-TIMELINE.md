@@ -2,6 +2,31 @@
 
 Snapshot: 2026-12-06. Destination: NEPTUNEEDER/NEPTUNE. Default branch: main.
 
+R371 (2026-12-06 Asia/Bangkok): native owner-title
+warm-cache process PID16884 completed 540.069s wall on
+Windows x86-64 RTX4060 / Series S profile / 2000MB stream
+budget / 12 LARP preloader threads. 107 ordered private
+memory samples, peak 9,994,657,792 bytes (9.31 GiB)
+at 364.141s, below 12GiB guard. Owned 1834x1032 title
+window captured; initial Account Picker and precompiling
+pipelines 51,986/60,619, later advanced Picture settings
+overlay 81/81 with pipelines 52,778/60,621 and 7,831 queued.
+No world gameplay or F5 causal input proof.
+SC_CLOSE accepted=1, Win32 exit query=1, native
+exit code=0, title hashes unchanged, no larp.exe on
+readback. Original title-run signed command receipt not
+available independently. Newly written independent
+post-run auditor V2 (script SHA 50D98603...) checked
+state SHA 274E435D..., stdout/stderr/game/exe hashes,
+source commit b892cbfd..., sample count and monotonic
+timestamps, window and native exit. Signed audit receipt
+f8789885f0b070a25e2f0be9 verified valid, exit0.
+The v1 audit was superseded after regex auto-variable
+$Matches clobbered its reported sample count.
+540s bounded UI/pipeline soak evidence PASS; gameplay,
+sustained FPS and production parity NOT TESTED/BLOCKED.
+See docs/R371-NATIVE-540S-WARM-SOAK-READBACK.md.
+
 R368I (2026-12-06 Asia/Bangkok): fresh exact-source
 240-second warm-cache, Win32-exit-witness script
 SHA256 E2BEA077... parsed cleanly and had signed write
