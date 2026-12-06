@@ -2,6 +2,25 @@
 
 Snapshot: 2026-12-06. Destination: NEPTUNEEDER/NEPTUNE. Default branch: main.
 
+R362 (2026-12-06 Asia/Bangkok): isolated GPL Victory guest-facing
+GameInput getter witness, local commit
+70e7e9e879f5a43d435b9f9b947669d449b5e225. Focused
+host/guest ABI negatives passed; full HLE 114 PASS / 1 ignored;
+native diagnostics executable SHA256 9911D786... built EXIT0.
+Real native title PID19360, input script 35:Enter: at UTC
+09:44:47.061527Z host set A bit 0x4 in XInput slot0, and at
+09:44:47.066950Z guest-facing GetGamepadState returned Xbox A
+buttons=4 sequence=2. Both witness counts exactly one.
+Signed build d02dc5f6cf0a3797de9a4d28 and title-run
+d0baa3b42982d92a13edcda1 independently signature-verified.
+Title window captured, but foreground verification=0;
+time-bound WM_CLOSE EXIT0, 90.125 private bytes=7,018,012,672.
+No resource guard on this bounded run does NOT erase memory FAIL
+from R358/R359/R361B. Title input reaction, world gameplay, FPS,
+renderer window parity and long-session stability UNKNOWN/NOT TESTED.
+R362 GPL source kept private, never imported into public main.
+Details: docs/R362-GUEST-GAMEPAD-READ-WITNESS.md.
+
 R361B (2026-12-06 Asia/Bangkok): diagnostics-only host GameInput
 witness. Focused test 1 PASS, full HLE tests 113 PASS / 1 ignored,
 native Win64 diagnostics binary SHA256 042629E9... built with a fixed
