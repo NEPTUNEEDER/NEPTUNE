@@ -2,6 +2,23 @@
 
 Snapshot: 2026-12-06. Destination: NEPTUNEEDER/NEPTUNE. Default branch: main.
 
+R366 (2026-12-06 Asia/Bangkok): owner-native, same R365
+diagnostic executable SHA256 DFC80370... and authorized title.
+A new pinned local PowerShell wrapper SHA256 583d5da3...
+enabled the existing opt-in memory correlation plus trace filter
+without modifying source or EXE. Signed coding write receipt
+9b44c3337aa72313294c0959 and 107.19s command receipt
+4e351d39289e336bf0c2e339 both verified.
+100 native memory/fence records; 18 window censuses, one joint-
+held positive: frame2369 579 windows / 2,629,828,608 bytes.
+Non-atomic later frame2375 sample: 9830 submissions started,
+9829 finished, completed fence 9829. No per-shadow last-use
+fence proof. Process private bytes 15,400,824,832 at nominal
+sample85.125, above unchanged 12 GiB guard; WM_CLOSE accepted,
+native exit0, game hash unchanged. 120s soak FAIL.
+GPU lifetime cause UNKNOWN; gameplay NOT TESTED; ETA UNKNOWN.
+See docs/R366-NATIVE-GPU-FENCE-CORRELATION.md.
+
 R365 (2026-12-06 Asia/Bangkok): isolated GPL-derived GameInput
 diagnostics on local commit adfd81bd08d4cec2fa65496aa53016a83b2ab96e.
 Source test 1 PASS; HLE full diagnostics 115 PASS / 1 ignored.
