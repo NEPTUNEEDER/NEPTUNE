@@ -10,6 +10,19 @@ runtime. Historical NEPTUNE/VIctory work is retained for architectural
 reference; historical guest execution does not prove current-main boot,
 GPU translation or gameplay.
 
+**R361B native Xbox A host-pad witness (2026-12-06, INVESTIGATION):**
+A separately built diagnostics Victory EXE passed 113 HLE tests
+(1 ignored), then executed the owner-authorized title on RTX4060.
+Native log proved exactly one scripted Xbox A bit applied to host XInput
+slot0; an actual foreground window was observed. This is **host delivery,
+not title acceptance or gameplay proof**. The 12 GiB memory guard fired
+again at nominal sample85.125 (15,058,419,712 process-private bytes).
+Shadow slot+list joint ownership rose from 0 at frame2499 to 562 windows
+(2,529,165,312 bytes) at frame2514. Exit0 was cooperative WM_CLOSE,
+**not** a long-soak PASS. Title gameplay, input consumption, renderer
+parity and FPS improvement remain UNKNOWN/NOT TESTED.
+[Exact signed receipts and guarded outcome](docs/R361B-GAMEINPUT-HOST-PAD-WITNESS.md).
+
 **R360A native GameInput/window witness (2026-12-06, INVESTIGATION):**
 A pinned GPL-derived Victory owner-local run executed the authorized title
 for about 110 seconds and exited cooperatively without a memory guard.
