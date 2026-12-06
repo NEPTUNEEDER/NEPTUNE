@@ -2,6 +2,25 @@
 
 Snapshot: 2026-12-06. Destination: NEPTUNEEDER/NEPTUNE. Default branch: main.
 
+R363 (2026-12-06 Asia/Bangkok): Owner-native title with the
+isolated GPL Victory guest-facing GameInput diagnostics executable
+(source 70e7e9e879f5a43d435b9f9b947669d449b5e225).
+Pinned script 35:Enter, host XInput A applied at UTC09:55:33.573738,
+guest GetGamepadState read A buttons=4 at 09:55:33.606833.
+240s guard-bounded native title session PID15632 began
+09:54:58.151159Z and ended 09:58:16.731552Z.
+Nominal watchdog tick175.125 private bytes 15,710,371,840;
+RESOURCE_GUARD with cooperative WM_CLOSE accepted, exit0.
+Long-soak FAIL; GameInput host-to-guest getter witness PASS;
+world gameplay, title input consumption, frame parity, and FPS UNKNOWN.
+GAME SHA256 unchanged.
+State SHA256 1006B919DA8A506B89EC470B6DDD996971328347446486F580166603690BC252;
+stderr SHA256 C11D0CCD21A5991707E36C7DEB6670DE99CD4B6188D30A8E7AA919968428B6AE.
+No title binaries, caches, screenshots, or GPL inherited source
+published. Raw private receipt at
+private-evidence/R363-OWNER-GUEST-READING-240S-20261206.
+See docs/R363-GAMEINPUT-MEMORY-GUARD.md. Release ETA UNKNOWN.
+
 R362 (2026-12-06 Asia/Bangkok): isolated GPL Victory guest-facing
 GameInput getter witness, local commit
 70e7e9e879f5a43d435b9f9b947669d449b5e225. Focused
