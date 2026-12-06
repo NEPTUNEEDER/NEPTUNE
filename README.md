@@ -10,6 +10,18 @@ runtime. Historical NEPTUNE/VIctory work is retained for architectural
 reference; historical guest execution does not prove current-main boot,
 GPU translation or gameplay.
 
+**R357 offline PSO preload (2026-12-06, INVESTIGATION):**
+On an isolated GPL-derived Victory owner worktree at `6cb9e772`, a pinned
+RTX 4060 D3D12 executable built 194 host PSOs from 194 attempted recipes
+within a 75 s soft budget (0 failures; new 10,994,544-byte host library).
+The original title and early pipeline list hashes stayed unchanged.
+The follow-up plane[1] title run was **BLOCKED before start** by a concurrent
+owner title process. Earlier R356C warm91 title run exited cooperatively,
+but still reported over 1,000 queued early PSOs and 873 abandoned jobs at
+shutdown; cache save was skipped. This is not a gameplay, FPS, memory-soak,
+or renderer-parity PASS. No game-derived materials or inherited GPL source
+were published. [Exact source and R356–R357 receipts](docs/R356-R357-PIPELINE-BOOK-PRELOAD.md).
+
 **R340 held native window and back-buffer witness (2026-12-04, INVESTIGATION):**
 Continued the existing owner-local GPL-derived Victory research at source
 commits `b07d0b2d` (diagnostic code) and `1267db9f` (owner-only receipt).
