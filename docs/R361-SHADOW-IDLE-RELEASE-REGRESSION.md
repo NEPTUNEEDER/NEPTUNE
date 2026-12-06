@@ -1,7 +1,7 @@
 # R361 — Shadow idle-release gate, adversarial test, native build
 
-Date: 2026-12-06 (Asia/Bangkok)  
-Stage: INVESTIGATION  
+Date: 2026-12-06 (Asia/Bangkok)
+Stage: INVESTIGATION
 Source owner: GPL-derived Victory research tree. This public document contains **original evidence only**. It does not import, relicense, publish or build the inherited runtime into NEPTUNE's original `main` `neptune-pe` crate.
 
 ## Change and exact source
