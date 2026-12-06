@@ -10,6 +10,21 @@ runtime. Historical NEPTUNE/VIctory work is retained for architectural
 reference; historical guest execution does not prove current-main boot,
 GPU translation or gameplay.
 
+**R368F–H native Win32 SC_CLOSE and warm-cache regression (2026-12-06, INVESTIGATION):**
+The original R368E owner harness sent WM_CLOSE, whereas the isolated LARP
+lifecycle hook handles WM_SYSCOMMAND/SC_CLOSE. A separately seeded warm cache
+(52,886 files / 777,587,340 bytes, two key blob hashes matched) was stored
+on E: without deleting owner-private evidence on D:. A warm 240.052-second
+title run R368G reached a **sampled 9.24 GiB** private-memory peak, below
+the unchanged 12 GiB guard, and observed SC_CLOSE accepted. But R368G's
+Win32 exit-code witness failed on a signed -1 to UInt32 conversion:
+**no full clean-240s PASS**. R368H fixed the harness, and a fresh native
+45.054-second run produced **SC_CLOSE accepted, Win32 exit query PASS,
+native exit code 0, signed command PASS**. R368I 240s recheck was denied
+before launch when another R371 title process was active; no force-close.
+No world gameplay, F5 key causality, stable FPS or production parity proven.
+[Reproducible exact-source receipts and rollback](docs/R368F-R368I-WARM-SCCLOSE-EXIT-RECEIPTS.md).
+
 **R368D/R368E LARP native Agility investigation (2026-12-06, INVESTIGATION):**
 With the unchanged GPL-derived F5 executable, R368D failed title-level
 D3D12 versioned root-signature serialization and exited after 1.343 seconds.

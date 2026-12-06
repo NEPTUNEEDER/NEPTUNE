@@ -2,6 +2,47 @@
 
 Snapshot: 2026-12-06. Destination: NEPTUNEEDER/NEPTUNE. Default branch: main.
 
+R368I (2026-12-06 Asia/Bangkok): fresh exact-source
+240-second warm-cache, Win32-exit-witness script
+SHA256 E2BEA077... parsed cleanly and had signed write
+receipt 8ae722a19027b06862d83b2e, but launch was
+DENIED BEFORE EXECUTION due to concurrent larp.exe PID16884
+from owner R371 540-second soak. Signed command receipt
+a0a61c24305da7d9a8f62e04 valid, exit110; no title
+launched and no R368I output directory created.
+
+R368H (2026-12-06 Asia/Bangkok): Win32 child exit-code
+regression fixed uint32 initializer and used
+GetExitCodeProcess on retained native process handle.
+Synthetic cmd.exe exit17 checked through both managed and
+Win32 APIs; source controls reproduced unsigned-constant
+failure. Fresh native LARP run PID15080 reached 45.054s
+with no 12GiB guard, SC_CLOSE accepted, WIN32_EXIT_QUERY=1,
+HAS_EXITED=1, NATIVE_EXIT_CODE=0, input file hashes unchanged.
+Signed coding command receipt ceddcf069f97864e7e38aba3
+signature valid, execution exit0. No gameplay claim.
+
+R368G (2026-12-06 Asia/Bangkok): warm LARP title run
+PID15068 reached 240.052s wall with no sampled 12GiB
+private-memory guard; observed peak 9,916,493,824 bytes
+(9.24GiB). SC_CLOSE accepted and process later absent.
+The owner harness then failed its uint32 initializer because
+PowerShell 5.1 treated hex 0xffffffff as -1, preventing
+GetExitCodeProcess. Signed command receipt
+144c2f40b7bcd7860e3fb0ee observed_failure exit110;
+NOT a successful 240s full clean-shutdown qualification.
+
+R368F (2026-12-06 Asia/Bangkok): copied exact R368E
+cold shader/pipeline cache to new E: warm-cache directory,
+52,886 files and 777,587,340 bytes; critical pipeline/
+shader index SHA256 checks matched, D: evidence preserved.
+Source inspection found LARP lifecycle.rs intercepts
+WM_SYSCOMMAND/SC_CLOSE rather than WM_CLOSE. Fresh 45.048s
+native run delivered SC_CLOSE and process exited, with
+signed observed_failure only because original managed
+ExitCode was unknown. All new owner-only evidence in
+docs/R368F-R368I-WARM-SCCLOSE-EXIT-RECEIPTS.md.
+
 R368E (2026-12-06 Asia/Bangkok): SAME isolated GPL-derived F5
 native executable as R368D, SHA256 F118310F..., staged with an
 isolated D3D12/Agility runtime directory. Owner PID17504 survived
