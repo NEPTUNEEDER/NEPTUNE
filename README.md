@@ -10,6 +10,19 @@ runtime. Historical NEPTUNE/VIctory work is retained for architectural
 reference; historical guest execution does not prove current-main boot,
 GPU translation or gameplay.
 
+**R364–R365 GameInput origin investigation (2026-12-06, INVESTIGATION):**
+A no-script negative control returned guest Xbox A (buttons=4) without
+any scripted host A event, falsifying the assumption that the R362
+guest A witness was necessarily caused by scripted Enter.
+An isolated diagnostic Win64 executable then observed raw XInput A
+from physical slot0 (raw_buttons=4, scripted_buttons=0) and the
+guest-facing getter receiving A on device_index=0 about 5.21ms later.
+The R365 source is kept private under its inherited GPLv3 terms.
+The new run **FAILED** the 12 GiB memory guard at nominal sample95.125
+(15,124,176,896 private bytes). No accepted Terms & Policies,
+world gameplay, stable FPS or fixed GPU memory lifetime are claimed.
+[Exact R364/R365 negative control, signed-boundary gaps and rollback](docs/R364-R365-GAMEINPUT-ORIGIN.md).
+
 **R363 guarded 240-second native title attempt (2026-12-06, INVESTIGATION):**
 With the unchanged R362 native EXE and same one-shot Xbox A diagnostics
 script, a longer time-bound owner-title test **FAILED** the 12 GiB
