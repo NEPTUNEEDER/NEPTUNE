@@ -1,6 +1,26 @@
 # NEPTUNE — Evidence-gated engineering timeline
 
-Snapshot: 2026-12-04. Destination: NEPTUNEEDER/NEPTUNE. Default branch: main.
+Snapshot: 2026-12-06. Destination: NEPTUNEEDER/NEPTUNE. Default branch: main.
+
+R357 (2026-12-06 Asia/Bangkok): owner-only offline D3D12 pipeline
+precompilation with unchanged R356 executable 4784F900... generated
+194/194 ready host PSOs from 512 selected recipes under a 75 s soft budget;
+10,994,544-byte host library SHA256 1EA5C2B3... created. Original GAME
+and early-list SHA256 unchanged. Child EXIT_CODE field blank (UNKNOWN),
+though wrapper exit0 and host library save observed. A guarded plane[1]
+owner-title rerun was BLOCKED before start by an active separate victory.exe;
+no new game process started. Gameplay, FPS, long-soak NOT TESTED.
+
+R356 (2026-12-05 Asia/Bangkok): source 6cb9e772 owner GPL Victory
+pipeline book plus offline PSO preload. GPU diagnostics serial 370 PASS,
+37 ignored; app tests 3 PASS, build and normal check PASS. Cold/warm 8/8
+and 91/91 host PSO fixtures passed; 91 warm library loads in 369 ms.
+R356C 55s owner title warm91 completed cooperative WM_CLOSE exit0;
+private memory 7,727,476,736 bytes at 50.125s; early_pending >1000,
+873 jobs abandoned at shutdown, final cache save skipped. Neither
+main's original neptune-pe nor game/renderer parity is verified by
+these owner-local GPL-derived results.
+Details: docs/R356-R357-PIPELINE-BOOK-PRELOAD.md.
 
 
 R340 (2026-12-04 Asia/Bangkok): owner-local GPL-derived Victory
