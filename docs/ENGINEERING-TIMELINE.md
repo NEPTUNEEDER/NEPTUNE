@@ -2,6 +2,34 @@
 
 Snapshot: 2026-12-06. Destination: NEPTUNEEDER/NEPTUNE. Default branch: main.
 
+R367 (2026-12-06 Asia/Bangkok): separate GPL-derived
+investigation commit d7f83458652bbab102d6e02ee1afbe2023665a8d.
+Only crates/victory-gpu/src/memtrace.rs changed. Added
+slot_and_list_count / slot_and_list_bytes to the opt-in
+NEPTUNE_MEMORY_CORRELATION_V1 alongside completed_fence; missing
+values are unknown, not 0. No allocation or GPU synchronization
+behavior change. Focused RED test failed with direct cargo exit101;
+post-implementation diagnostics 372 PASS / 37 ignored and default
+318 PASS / 36 ignored, file rustfmt PASS. Source SHA256
+378916AAA80158273A7252D23567BD84891194E1C590E3C7C93B65E0578366F8.
+Isolated Win64 PE32+ build exit0: EXE SHA256 6E4C330F...,
+version neptune 0.1.0, R365/GAME SHA unchanged. Owner-runner
+creation for R367 title run BLOCKED before dispatch by host
+safety check; no workaround executed. R367 gameplay NOT TESTED.
+See docs/R366-GRID-R367-SHADOW-FENCE-EVIDENCE.md.
+
+R366 grid control (2026-12-06 Asia/Bangkok): independent signed
+R365 native title run with VICTORY_WINDOW_KB=1024, no
+scripted input, 12 GiB private guard. PID12148. At nominal
+sample90.125s private 11,344,293,888 bytes; 95.125s
+15,259,467,776 bytes → guard FAIL, WM_CLOSE accepted, exit0.
+Shadow joint holders frame2197: 1671 windows, 2,199,912,448
+bytes. Owner-verified foreground screenshot showed loading
+spinner / dark background and single 23 FPS overlay reading,
+NOT a world gameplay receipt. Signed coding receipt
+9fc6736ac1dd265ec46a72ae verified. GAME input unchanged.
+See docs/R366-GRID-R367-SHADOW-FENCE-EVIDENCE.md.
+
 R366 (2026-12-06 Asia/Bangkok): owner-native, same R365
 diagnostic executable SHA256 DFC80370... and authorized title.
 A new pinned local PowerShell wrapper SHA256 583d5da3...
