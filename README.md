@@ -10,6 +10,22 @@ runtime. Historical NEPTUNE/VIctory work is retained for architectural
 reference; historical guest execution does not prove current-main boot,
 GPU translation or gameplay.
 
+**R367–R368 native title memory correlation and F5 isolation (2026-12-06, INVESTIGATION):**
+An isolated GPL-derived R367 diagnostics executable (exact SHA-256
+`6E4C330F867ACCA465E850AEE68C00E6966CED8355E4F181FCED7A404C750D31`)
+executed the owner-authorized title and captured 135 native GPU memory/fence
+records during an approximately 120-second bounded run with no 12 GiB
+guard hit. The last sampled frame3974 showed joint-held shadow count 0,
+submissions started/finished 15,894 and completed fence15,894.
+A separately corrected **true 240-second guarded attempt FAILED** at
+nominal sample85.125, 14,920,916,992 process-private bytes, with
+cooperative WM_CLOSE and native exit0. Neither run proves stable
+world gameplay, rendering parity or GPU lifetime correctness.
+In an isolated GPL LARP branch, F5 now aliases the existing F10 settings
+menu; 48 HLE unit tests passed, 3 ignored. The LARP change is NOT merged
+into original NEPTUNE main and in-game F5 behavior is unverified.
+[Source hashes, signed receipts, negatives and rollback](docs/R367-R368-OWNER-NATIVE-FENCE-SOAK-F5.md).
+
 **R366 native GPU fence correlation (2026-12-06, INVESTIGATION):**
 A separate owner-authorized bounded game run of the unchanged R365
 diagnostics executable enabled opt-in memory correlation and produced
