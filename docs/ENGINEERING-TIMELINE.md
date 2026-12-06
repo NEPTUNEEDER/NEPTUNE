@@ -2,6 +2,45 @@
 
 Snapshot: 2026-12-06. Destination: NEPTUNEEDER/NEPTUNE. Default branch: main.
 
+R378–R382 (2026-12-06 Bangkok, GPL-derived experiments isolated):
+R377 local commit 97540fde branded a Windows native `NEPTUNE.exe`.
+R378 actual title on owner's RTX4060 ran 541.704s with 8.63GiB
+sampled private peak and cooperative exit0. Pipeline gate
+released at UTC13:52:23.698Z (made90575), late in the run.
+Therefore **process survival PASS**, full post-load soak UNKNOWN.
+R380 c5af7eeb made Win32 title `Americas | NEPTUNE` static,
+preserving gameplay HUD. Focused Rust 2 PASS, GPU lib 10 PASS
+1 ignored, signed native build. Actual R380 run **FAIL**
+private memory 13,455,773,696 bytes at 283.254s, resource
+guard closed at 297.131s after pipeline release; signed
+run task receipt 4c1eab41f6e746bb53800f9fd3404cd01a54132e88baa0ba91f65ec7f3738f3c.
+R381 local-only integration 85036fc0 cherry-picked opt-in
+`NEPTUNE_TEST_INPUT=after-preload` diagnostics onto static
+title. Signed Rust/HLE test and AMD64 native build task
+receipt 19e7cd5981f46a929ef0d99b2aeec929bdcc0f5ca4d2919f484d14ac6077c059;
+EXE SHA256 0B043FDBFE76B3CDA489D9C276641B1B60D3E28909BACFC118848C18EC4844A9.
+Native R381 preloader released, then HLE host ESC and Enter
+injection logged (virtual keys 27 and 13), but memory guard
+cut the run at 160.678s. No guest return-value witness yet.
+R382 repeated the same exact EXE with independent warm cache
+and screenshot checkpoints. Full gate released at UTC
+14:27:41.499Z, host HLE Enter at14:27:45.507Z. Native
+owner screenshot 106.705s SHA256 ED68DD1F40FD324BFD7D393AE1017064AE1EBD11FDE2A654F4B763C1A1B11098
+visibly showed the genuine photosensitivity health-warning
+title UI with rendered architecture backdrop plus NEPTUNE
+HUD. Loading spinner at 116/127/137s and asset/VRAM HUD
+growth, not world gameplay. Private bytes 13,769,121,792
+at142.136s; resource-guard shutdown at154.401s
+= **soak FAIL**, native exit0, game unchanged. Signed R382
+task receipt b61f2681d5035e9e56dcb05ff8e519f7dd5aee4d28b7e91e5757965b12a97a03
+verified. Derived source and all proprietary assets remain
+owner-local. Original public main still neptune-pe. World
+playability UNKNOWN. Post-load memory allocation owner
+UNKNOWN. ETA UNKNOWN. Detailed original forensic report:
+docs/R378-R381-NEPTUNE-NATIVE-BRAND-INPUT-FORENSICS.md.
+
+
+
 R371 (2026-12-06 Asia/Bangkok): independent GPLv3-derived
 worktree branch investigation/r371-f5-settings-20261206
 commit eaba87f781a24b918b3cb7b63c35bd4454fe386c.

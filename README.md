@@ -10,6 +10,39 @@ runtime. Historical NEPTUNE/VIctory work is retained for architectural
 reference; historical guest execution does not prove current-main boot,
 GPU translation or gameplay.
 
+**R382 first native title health-warning rendering after post-preloader ENTER (2026-12-06):**
+A separately staged, unchanged R381 `NEPTUNE.exe` (source `85036fc0`,
+SHA-256 `0B043FDB...`) completed the full 90,577-pipeline preload gate,
+then its diagnostics-only host GameInput emitted one Enter. The owner-local
+Win32 screenshot at wall 106.705s, SHA-256 `ED68DD1F...`, shows the
+game's real **photosensitivity health-warning screen** with architectural
+background and NEPTUNE HUD. Screenshots at 116.835–137.120s show a
+loading spinner, **not interactive world gameplay**. Native PID17788
+crossed the unchanged 12 GiB private-memory guard at 142.136s
+(13,769,121,792 bytes sampled), triggering cooperative shutdown;
+**native soak FAIL** despite exit0 and signed task receipt
+`b61f2681d5035e9e56dcb05ff8e519f7dd5aee4d28b7e91e5757965b12a97a03`.
+No guest GameInput return-value or verified playable world yet.
+[Original R378–R382 evidence report](docs/R378-R381-NEPTUNE-NATIVE-BRAND-INPUT-FORENSICS.md).
+No inherited GPL source, game assets, screenshot or cache is in public main.
+
+**R378–R381 NEPTUNE-named Windows native title investigation (2026-12-06):**
+An isolated GPL-derived **NEPTUNE.exe** now passes native AMD64 PE32+
+inspection, `NEPTUNE 0.1.0` CLI smoke and real Windows title execution;
+the original public `main` still runs **neptune-pe**, not this inherited
+runtime. Owner-local R378 survived 541.704 seconds with sampled private
+peak 8.63 GiB, exit0 and an actual GPU pipeline/input gate release;
+this did **not** exercise a long post-preload session. R380 kept the title
+bar static as `Americas | NEPTUNE`, passed its focused Rust tests and
+native build checks with signed receipts; however its guarded native title
+run reached 12.53 GiB sampled private memory by 283.254 seconds and
+was stopped at 297.131 seconds: **long soak FAIL**. R381 incorporates
+a diagnostics-only, opt-in post-preload input test seam in a separate
+local worktree, with native gameplay still **UNKNOWN**. No complete
+world-rendering/interactive gameplay receipt exists. Derived GPL source,
+title assets, caches and native game binaries stay local.
+[Exact R378–R381 native receipts, memory divergence and next tests](docs/R378-R381-NEPTUNE-NATIVE-BRAND-INPUT-FORENSICS.md).
+
 **R371 native F5-only Settings and 240-second title soak (2026-12-06, INVESTIGATION):**
 An isolated GPL-derived local worktree committed F5-only toggle (no F10
 settings alias), shorter seven-language footer and Unicode-safe menu
