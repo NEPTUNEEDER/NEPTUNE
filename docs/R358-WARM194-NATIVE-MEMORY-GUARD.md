@@ -15,7 +15,7 @@ This is a new evidence-only report based on the existing owner-authorized GPL-de
 - Owner private executable `D:\Projects\NEPTUNE\bin\R356C\victory.exe`, inherited R356C build SHA256 `4784F9001FF0568C1225AB1F811FA4158A187C1F9AE9CD58A2BDA447E2E82B16` (hash recorded in source-specific R357 ledger; executable was NOT rehashed in this R358 inspection).
 - Owner runner `D:\Projects\NEPTUNE\tools\R358-OWNER-WARM194-PLANE1-240S.ps1` SHA-256 `D2FDF18B6B8DA893FAF4E7A8C551145B17AF79B32DF2DF5687537CA59640F880`.
 - Runner sets `VICTORY_PRESENT_PLANE=1`, `VICTORY_BACKBUFFER_WITNESS=0`, `VICTORY_WINDOW_BURST_WITNESS=0`; no gameplay input.
-- Cache seed is private R357 preloaded pipeline cache; [prior R357 evidence](R357-OFFLINE-PSO-PRELOAD.md) documents 194 ready PSOs under its earlier bounded test.
+- Cache seed is private R357 preloaded pipeline cache; [prior R357 evidence](R356-R357-PIPELINE-BOOK-PRELOAD.md) documents 194 ready PSOs under its earlier bounded test.
 - Original game SHA-256 remained `E95020B2FA4A721DB3DF59FDECF75621730AC559D8835252F6C3B658D5A08993` as recorded by the completed runner.
 
 ## Physical Windows result
