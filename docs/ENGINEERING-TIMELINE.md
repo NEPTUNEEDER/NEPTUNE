@@ -2,6 +2,25 @@
 
 Snapshot: 2026-12-06. Destination: NEPTUNEEDER/NEPTUNE. Default branch: main.
 
+R368E (2026-12-06 Asia/Bangkok): app-local Agility SDK
+Microsoft.Direct3D.D3D12 1.620.2 official NuGet package
+SHA256 70489669... and Microsoft-signed x64 D3D12Core/
+SDKLayers DLLs recovered an isolated LARP v0.1.0 title
+execution path. Before recovery R368D failed 0x887E0003
+(no D3D12 device) at ~1.34s, no window.
+After recovery R368E source b892cbfd... EXE SHA256 F118310F...
+produced 48 private-memory samples over 240.079s wall.
+Max 8,803,889,152 bytes at 202.207s, no 12GiB guard.
+Title window captured 1834x1032, pipeline warmup screenshot
+48,234 / 60,621 and Account Picker; not world gameplay.
+Local shader/pipeline caches materialized and settings-menu
+changes logged without causally proven F5 key origin.
+WM_CLOSE accepted at 240s but 25s wait expired:
+COOPERATIVE_CLOSE_TIMEOUT. Tool failed internally with no
+signed command receipt; native exit UNKNOWN and clean shutdown
+FAIL. Production/gameplay still BLOCKED. See
+docs/R367-R368-OWNER-NATIVE-FENCE-SOAK-F5.md.
+
 R368B (2026-12-06 Asia/Bangkok): corrected 240-second
 guarded native title run with R367 source commit d7f83458...
 and binary SHA256 6E4C330F... on RTX4060. Source-bound
