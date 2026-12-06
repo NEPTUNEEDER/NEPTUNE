@@ -73,6 +73,37 @@ On raw R358 `copystat` logs, the recorded graphics-side pressure included:
 - Pipeline library's file was reported around **10 MB** in the tracked source view and last write around **120 MB**; these are different metrics and must not be conflated with process private bytes.
 - The coexisting GPU or title memory owners and allocators contributing the remaining multi-GB process increase were **not established**.
 
+### Window retention step-change at the latest census
+
+An additional read of the completed raw `stderr.private.log` found the
+already-present R350 window ownership census at two adjacent timestamps:
+
+| UTC timestamp | Window copies | Slot-and-list references | Slot-and-list bytes | Host lists alive |
+| --- | ---: | ---: | ---: | ---: |
+| 08:57:33.556 | 24 MB | 0 | 0 | 640 |
+| 08:57:41.285 | 2,040 MB | 472 | 2,126,512,128 | 717 |
+
+At the latter sample the log reported `unheld_count=2`,
+`unheld_bytes=12582912`, `slot_only_count=0`, `list_only_count=0`,
+`slot_and_list_count=472`, `slot_and_list_bytes=2126512128`.
+The reported retained reference categories are disjoint. The window
+estimates are not additive to all process private bytes and can overlap
+other accounting. The same time interval reported host-list scratch
+memory increasing from ~1 MB to ~39 MB.
+
+The final title run shutdown counters:
+`made=892 loaded=200 started_early=1516`; `abandoned=431`
+queued pipeline jobs cancelled at shutdown. This is evidence of actual
+host PSO loading, **not** a verified in-title FPS win or successful
+completion of every pipeline.
+
+The window ownership step-change narrows the investigation to the
+descriptor-slot/list overlap and release boundary, but it does not
+prove these copies are leaked or independently explain the entire
+14.99 GB high-water mark. Negative test to run next: remove the
+last slot and list reference in a synthetic fixture and verify the
+host window is eligible to release once all GPU fences complete.
+
 The temporal correlation is not a causal attribution. Cache preload did not make this 240-second run stable. A clean comparable cold-vs-warm physical gameplay FPS benchmark was **not** performed.
 
 ## Reference provenance
