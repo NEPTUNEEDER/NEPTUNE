@@ -1,8 +1,44 @@
 # NEPTUNE — Evidence-gated engineering timeline
 
-Snapshot: 2026-12-04. Destination: NEPTUNEEDER/NEPTUNE. Default branch: main.
+Snapshot: 2026-12-06. Destination: NEPTUNEEDER/NEPTUNE. Default branch: main.
 
 
+R357 (2026-12-06 Asia/Bangkok): owner-native GPL-derived Victory
+research source 6cb9e772f7054919945659a1b28ebfdb7746396c, clean;
+local original receipt commit 29f19ec4fe75ef0af051a6f72cb440e624705d5d.
+R357 runner D:/Projects/NEPTUNE/tools/R357-OWNER-WARM91-FRAMELOG.ps1
+SHA256 D10B5F48FC15FA0A8D4DE86755BD65233B62EC30F3531EFCA2E1549B83714AAF.
+Binary SHA256 4784F9001FF0568C1225AB1F811FA4158A187C1F9AE9CD58A2BDA447E2E82B16.
+Owner title PID14372 no-input Series S time-bound 180s completed with
+WM_CLOSE_ACCEPTED=1, EXIT_CODE=0; MCP command elapsed_ms=205962.804.
+Receipt 8e5b93572c5e517e18612acd signature_valid=true.
+36 private memory samples; 24 samples nominal tick60-175 between
+6966816768 and 7783976960 bytes, mean 7335500288; no resource guard.
+D3D12 host library loaded from 3737430-byte warm91 seed.
+At shutdown: host PSOs made=541 loaded=95 started_early=1202,
+early list keys=1504; host-pipelines.bin serialized 83419658 bytes.
+Loaded count proves successful host PSO library load calls, not
+the actual draw use of all PSOs. GPU first-plane PNG captures at
+frames 1/256/512/1024/2048/4096 were 960x540, byte-identical
+SHA256 1D732A97D842004B253B50809FFB69612406394EF5A2E2A5DABE8E2DBADE7FA3,
+1200 sampled pixels per frame all RGBA(0,0,0,255) BLACK.
+Gameplay and FPS A/B NOT TESTED; first-plane black root cause UNKNOWN.
+VICTORY_FRAME_LOG=1 emitted no framelog INFO lines.
+Second signed preflight receipt b9250d92f552afbdebdb8bc8
+returned CONCURRENT_RUN exit110 while another owner title process
+was active; no second game started. Intended OUTPUT_COLLISION
+negative branch NOT TESTED. GAME SHA256 unchanged.
+Current donor larp commit 459db1396fe1703265add4bccf81753bbd016c0c
+GPL-3.0-or-later, checked out as isolated clean detached worktree
+D:/Projects/NEPTUNE/investigation/R357-LARP-SOURCE-20261206;
+old local ref 0f03265 unchanged. Donor per-PSO disk blobs and
+speculative graphics PSO release are source-inspected only;
+NEPTUNE baseline uses monolithic D3D12PipelineLibrary.
+Do not copy GPL game-derived sources to original-public main.
+Detailed evidence: [R357 warm PSO signed native title soak](R357-WARM-PSO-TITLE-SOAK.md).
+Next safe action: synthetic per-PSO blob corruption, driver identity
+and deferred lifetime differential before hardware A/B.
+Production ETA UNKNOWN.
 R340 (2026-12-04 Asia/Bangkok): owner-local GPL-derived Victory
 source R335 commit b07d0b2d4c2d11c4adcc4ce92612774315aef6d7,
 evidence TASK-LEDGER commit 1267db9f9a7d621190a406a316a49c3867b1aba9.
