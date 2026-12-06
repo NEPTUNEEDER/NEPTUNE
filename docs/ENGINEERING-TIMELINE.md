@@ -2,6 +2,27 @@
 
 Snapshot: 2026-12-06. Destination: NEPTUNEEDER/NEPTUNE. Default branch: main.
 
+R359 (2026-12-06 Asia/Bangkok): one-variable owner-native shadow-grid
+test VICTORY_WINDOW_KB=1024 with 194-PSO seed and plane[1].
+Initial host transport returned DOWNSTREAM_TIMEOUT after dispatch and was
+NOT replayed; independent process/state reads verified title PID17752 and
+cooperative WM_CLOSE exit0. Bounded 240s soak FAIL: resource guard sampled
+16,287,105,024 private bytes at nominal195.125s. Frame5993
+slot_and_list=1753 windows / 2,614,099,968 bytes. R359 final pipeline
+save skipped because workers did not shut down cleanly.
+Original title SHA unchanged; no player input.
+No signed host action receipt was fabricated.
+
+R358 (2026-12-06 Asia/Bangkok): same pinned native EXE and warm194 cache
+but default 4 MiB shadow grid. Bounded 240s soak FAIL at nominal90.125s:
+14,990,999,552 private bytes. Frame2509 showed zero jointly held
+windows; frame2580 jumped to 472 slot_and_list shadows / 2,126,512,128
+bytes. WM_CLOSE accepted exit0; GAME hash unchanged.
+R359's later resource guard is NOT proven improvement because source
+frame capture phases differed substantially across runs. No gameplay,
+matched FPS or title memory stability PASS.
+Details: docs/R358-R359-SHADOW-RETENTION.md.
+
 R357 (2026-12-06 Asia/Bangkok): owner-only offline D3D12 pipeline
 precompilation with unchanged R356 executable 4784F900... generated
 194/194 ready host PSOs from 512 selected recipes under a 75 s soft budget;
