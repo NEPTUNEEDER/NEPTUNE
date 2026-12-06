@@ -10,6 +10,19 @@ runtime. Historical NEPTUNE/VIctory work is retained for architectural
 reference; historical guest execution does not prove current-main boot,
 GPU translation or gameplay.
 
+**R363 guarded 240-second native title attempt (2026-12-06, INVESTIGATION):**
+With the unchanged R362 native EXE and same one-shot Xbox A diagnostics
+script, a longer time-bound owner-title test **FAILED** the 12 GiB
+private-memory guard at nominal sample175.125 with 15,710,371,840
+bytes. The first positive joint descriptor-slot plus command-list
+window-retention census was frame5030: 585 windows holding
+2,629,828,608 bytes. WM_CLOSE exit0 and both host/guest A input witnesses
+passed, but this is not world gameplay, stable FPS, a memory fix, or a
+successful long soak. The R360A real native UI identified owner-facing
+Terms & Policies; no automation accepted those terms. Root allocation
+owner and valid GPU fence retirement remain UNKNOWN.
+[Signed R363 evidence and rollback](docs/R363-GUARDED-LONG-SOAK.md).
+
 **R362 guest-facing Xbox A read (2026-12-06, INVESTIGATION):**
 An isolated GPL-derived Win64 diagnostics executable passed 114 HLE
 tests with 1 ignored and executed the owner-authorized title. Two
