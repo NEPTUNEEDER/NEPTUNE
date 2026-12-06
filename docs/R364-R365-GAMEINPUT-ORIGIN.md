@@ -44,7 +44,7 @@ GUEST 2026-12-06T10:15:07.831153Z
 R362 guest-facing GameInput GetGamepadState returned Xbox A buttons=4 sequence=2 device_index=0
 ```
 
-Host raw XInput A from physical device slot0 explains the A value on **this** R365 run. There was no scripted A, and no fallback pad device index4. The paired log timestamps differ by about 5.21 ms, but this is **not** a repeatable input-latency benchmark. R364's source is still uninstrumented and cannot itself prove the same origin retrospectively.
+Host raw XInput slot0 supplied the A value observed on **this** R365 run. No scripted A or guest fallback pad device index4 was observed. The source of raw host input (physical controller, input shim or other producer) is UNKNOWN; slot0 is an input index, not proof of hardware identity. The paired log timestamps differ by about 5.21 ms, but this is **not** a repeatable input-latency benchmark. R364's source is still uninstrumented and cannot itself prove the same origin retrospectively.
 
 R365 observed native window witness and foreground owner verification both 1, but **did not establish legal-screen acceptance, input-caused title menu reaction, world gameplay or FPS**.
 
