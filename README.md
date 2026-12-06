@@ -10,6 +10,22 @@ runtime. Historical NEPTUNE/VIctory work is retained for architectural
 reference; historical guest execution does not prove current-main boot,
 GPU translation or gameplay.
 
+**R371 bounded 540-second native title/pipeline soak (2026-12-06, INVESTIGATION):**
+An isolated LARP F5 Win64 binary and app-local Microsoft D3D12 Agility SDK
+ran the owner-authorized title for **540.069 seconds** with warm pipeline
+cache, 12 preload threads, Series S profile and 2000 MB stream budget.
+107 ordered process-private samples peaked at **9,994,657,792 bytes
+(9.31 GiB)**, below the 12 GiB guard. SC_CLOSE accepted, Win32
+GetExitCodeProcess confirmed native exit 0, input hashes unchanged and
+the process was absent on readback. An independent **signed post-run
+artifact audit** checked raw state/script/logs, SHA-256 and regression
+boundaries; the original R371 command's own signed receipt was not
+independently available. A private title window showed Account Picker,
+advanced Picture settings and outstanding pipeline precompile tasks,
+**not world gameplay**. F5 key causality, native gameplay FPS and
+production compatibility are still unverified.
+[Original R371 evidence and receipt limitations](docs/R371-NATIVE-540S-WARM-SOAK-READBACK.md).
+
 **R368F–H native Win32 SC_CLOSE and warm-cache regression (2026-12-06, INVESTIGATION):**
 The original R368E owner harness sent WM_CLOSE, whereas the isolated LARP
 lifecycle hook handles WM_SYSCOMMAND/SC_CLOSE. A separately seeded warm cache
