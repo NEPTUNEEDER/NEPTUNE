@@ -2,6 +2,30 @@
 
 Snapshot: 2026-12-06. Destination: NEPTUNEEDER/NEPTUNE. Default branch: main.
 
+R368E (2026-12-06 Asia/Bangkok): SAME isolated GPL-derived F5
+native executable as R368D, SHA256 F118310F..., staged with an
+isolated D3D12/Agility runtime directory. Owner PID17504 survived
+240.079 wall seconds, with native 1834x1032 window ownership
+witness at 15.252s and no *sampled* private-memory guard hit.
+At 237.633s private=8,496,996,352 bytes. No R368D
+D3D12SerializeVersionedRootSignature title-level fatal found
+at checked log points. However WM_CLOSE accepted and the
+25-second cooperative shutdown window expired, ERROR=
+COOPERATIVE_CLOSE_TIMEOUT. No native exit code or clean close
+receipt; process was subsequently absent (cause UNKNOWN).
+240s title survival PASS (bounded); long soak/shutdown FAIL.
+World gameplay, scene transition and sustained FPS NOT TESTED.
+See docs/R368D-R368E-LARP-AGILITY-SHUTDOWN.md.
+
+R368D (2026-12-06 Asia/Bangkok): LARP F5 isolated native
+title PID1204 exited at wall1.343 seconds after root signature
+serialization fatal and an unhandled C++ exception 0xe06d7363.
+Source HEAD b892cbfd... and binary SHA256 F118310F... .
+Title exit0 does not make fatal render initialization PASS.
+The R368E comparison changed runtime packaging, not EXE
+code, so source patch root cause is UNKNOWN.
+See docs/R368D-R368E-LARP-AGILITY-SHUTDOWN.md.
+
 R366 (2026-12-06 Asia/Bangkok): owner-native, same R365
 diagnostic executable SHA256 DFC80370... and authorized title.
 A new pinned local PowerShell wrapper SHA256 583d5da3...
