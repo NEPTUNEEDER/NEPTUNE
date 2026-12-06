@@ -2,6 +2,34 @@
 
 Snapshot: 2026-12-06. Destination: NEPTUNEEDER/NEPTUNE. Default branch: main.
 
+R365 (2026-12-06 Asia/Bangkok): isolated GPL-derived GameInput
+diagnostics on local commit adfd81bd08d4cec2fa65496aa53016a83b2ab96e.
+Source test 1 PASS; HLE full diagnostics 115 PASS / 1 ignored.
+No broad cargo fmt PASS because inherited format drift exists.
+Remote native build returned DOWNSTREAM_TIMEOUT after dispatch,
+not retried. Independent PE32+ AMD64 executable SHA256 DFC80370...
+and native --version PASS; build log says Finished diag profile in
+2m30s. With no scripted keys, the real host pad produced
+raw_buttons=4 scripted_buttons=0 origin="physical" at UTC10:15:07.825942.
+Guest GetGamepadState returned buttons=4 device_index=0 at
+UTC10:15:07.831153. This is raw XInput slot0 provenance, not proof of
+menu navigation. Native R365 title run FAIL 12 GiB memory guard at
+nominal95.125s private bytes=15,124,176,896. Near burst 590 joint
+slot+list shadows / 2,684,354,560 bytes, 1,082 pipeline jobs
+abandoned on shutdown. WM_CLOSE exit0, GAME SHA unchanged,
+foreground window witness PASS. Gameplay/FPS/long soak BLOCKED.
+Details: docs/R364-R365-GAMEINPUT-ORIGIN.md.
+
+R364 (2026-12-06 Asia/Bangkok): unchanged R362 EXE, scripted
+input disabled. Native process PID1416 produced zero host-scripted
+A logs yet guest GetGamepadState still returned A (buttons=4,
+sequence=2). Negative control wrapper correctly returned FAIL
+(exit110) after native resource-guard close exit0. At nominal
+70.125s private bytes=15,215,677,440. Physical vs fallback origin
+in R364 itself UNKNOWN; R365 separately identifies raw XInput slot0
+as a source under a new run. Earlier R362 script-caused-guest-input
+claim remains unverified. See same R364/R365 evidence document.
+
 R363 (2026-12-06 Asia/Bangkok): 240s nominal guarded owner-title
 attempt with unchanged R362 diagnostics EXE SHA256 9911D786... and
 separate pinned R363 launcher SHA256 64F6B2D2... . Native PID15632
