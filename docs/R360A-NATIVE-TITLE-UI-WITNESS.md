@@ -1,7 +1,7 @@
 # R360A — Physical Windows title UI and Present witness
 
-Date: 2026-12-06 (Asia/Bangkok)  
-Stage: INVESTIGATION  
+Date: 2026-12-06 (Asia/Bangkok)
+Stage: INVESTIGATION
 Public target: NEPTUNEEDER/NEPTUNE, `main` is the original bounded `neptune-pe` fixture runtime, **not** the owner-only GPL-derived executable used in this test.
 
 ## Verdicts
