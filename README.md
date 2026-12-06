@@ -15,11 +15,14 @@ On an isolated GPL-derived Victory owner worktree at `6cb9e772`, a pinned
 RTX 4060 D3D12 executable built 194 host PSOs from 194 attempted recipes
 within a 75 s soft budget (0 failures; new 10,994,544-byte host library).
 The original title and early pipeline list hashes stayed unchanged.
-The follow-up plane[1] title run was **BLOCKED before start** by a concurrent
-owner title process. Earlier R356C warm91 title run exited cooperatively,
-but still reported over 1,000 queued early PSOs and 873 abandoned jobs at
-shutdown; cache save was skipped. This is not a gameplay, FPS, memory-soak,
-or renderer-parity PASS. No game-derived materials or inherited GPL source
+The first guarded plane[1] attempt was BLOCKED by another running title.
+After that process exited, a pinned 95 s plane[1] title run completed
+cooperative WM_CLOSE exit0. Captures of frames 512/1024/2048 have changing,
+nonblack 1920x1080 selected-source pixels; process-private memory reached
+9,357,733,888 bytes at sample90.125 s without tripping the guard.
+637 pipeline jobs were abandoned during shutdown. This is actual bounded
+native title execution, not verified gameplay, frame/window parity, FPS gain,
+or stable long soak. No game-derived materials or inherited GPL source
 were published. [Exact source and R356–R357 receipts](docs/R356-R357-PIPELINE-BOOK-PRELOAD.md).
 
 **R340 held native window and back-buffer witness (2026-12-04, INVESTIGATION):**
