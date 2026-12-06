@@ -2,6 +2,21 @@
 
 Snapshot: 2026-12-06. Destination: NEPTUNEEDER/NEPTUNE. Default branch: main.
 
+R361B (2026-12-06 Asia/Bangkok): diagnostics-only host GameInput
+witness. Focused test 1 PASS, full HLE tests 113 PASS / 1 ignored,
+native Win64 diagnostics binary SHA256 042629E9... built with a fixed
+bounded direct child-wait harness. On physical RTX4060, title PID7996
+ran and showed foreground owner-native window; a single
+VICTORY_KEYS=35:Enter event was observed applying Xbox A 0x4 to host
+XInput slot0. No title-consumption or world-gameplay witness.
+Run FAIL memory guard at nominal sample85.125 with 15,058,419,712
+private bytes, cooperative WM_CLOSE exit0. Window retention jumped
+0 joint slot/list references at frame2499 to 562 / 2,529,165,312
+bytes at frame2514. No correctness or FPS improvement claim.
+Signed build receipt 5182f78133c2222646f8ac3a and native receipt
+f444385b81d847605aaf7d18 independently signature-verified.
+Details: docs/R361B-GAMEINPUT-HOST-PAD-WITNESS.md.
+
 R360A (2026-12-06 Asia/Bangkok): owner-native 200ms scripted
 Enter/Xbox A via diagnostics-only GameInput path, pinned R356C EXE,
 private GAME SHA unchanged. Physical title process PID344 ran ~110 s
