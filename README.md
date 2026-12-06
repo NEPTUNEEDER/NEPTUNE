@@ -14,9 +14,10 @@ GPU translation or gameplay.
 A no-script negative control returned guest Xbox A (buttons=4) without
 any scripted host A event, falsifying the assumption that the R362
 guest A witness was necessarily caused by scripted Enter.
-An isolated diagnostic Win64 executable then observed raw XInput A
-from physical slot0 (raw_buttons=4, scripted_buttons=0) and the
-guest-facing getter receiving A on device_index=0 about 5.21ms later.
+An isolated diagnostic Win64 executable then observed raw host XInput A
+on slot0 (raw_buttons=4, scripted_buttons=0), followed by the guest-facing
+getter receiving A on device_index=0 about 5.21ms later. This proves
+raw host input delivery, not the physical device or human source.
 The R365 source is kept private under its inherited GPLv3 terms.
 The new run **FAILED** the 12 GiB memory guard at nominal sample95.125
 (15,124,176,896 private bytes). No accepted Terms & Policies,
