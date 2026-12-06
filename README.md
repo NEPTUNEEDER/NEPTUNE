@@ -10,6 +10,20 @@ runtime. Historical NEPTUNE/VIctory work is retained for architectural
 reference; historical guest execution does not prove current-main boot,
 GPU translation or gameplay.
 
+**R358 warm194 title run (2026-12-06, INVESTIGATION):**
+A pinned existing GPL-derived Victory executable ran the owner-authorized
+title on physical Windows with the earlier R357 offline PSO cache and
+`VICTORY_PRESENT_PLANE=1`. Its bounded 240 s test **FAILED** on the
+memory guard: at nominal sample 90.125 the process reached
+**14,990,999,552 private bytes**. Cooperative `WM_CLOSE` succeeded,
+exit0 and GAME SHA256 was unchanged. Selected GPU source captures
+demonstrate nonblack and varied pixels at frames 256/512; later
+frames 1024/1536/2048 were nearly/fully uniform colored fills.
+These are not gameplay or synchronized-window evidence. The retention
+owner is **UNKNOWN**. larp's GPLv3+ per-PSO scoped blob cache was
+inspected as a separate architectural candidate, **not integrated**.
+[Raw hashes, sampling limits, memory finding and rollback](docs/R358-WARM194-NATIVE-MEMORY-GUARD.md).
+
 **R357 offline PSO preload (2026-12-06, INVESTIGATION):**
 On an isolated GPL-derived Victory owner worktree at `6cb9e772`, a pinned
 RTX 4060 D3D12 executable built 194 host PSOs from 194 attempted recipes
