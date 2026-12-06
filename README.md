@@ -10,6 +10,18 @@ runtime. Historical NEPTUNE/VIctory work is retained for architectural
 reference; historical guest execution does not prove current-main boot,
 GPU translation or gameplay.
 
+**R361 reference lifetime regression (2026-12-06, INVESTIGATION):**
+On an isolated GPL-derived Victory source worktree (not public main),
+the existing shadow idle-release gate was extracted without changing its
+short-circuit ownership predicates. An injected unsafe COM-reference mutant
+(`>=1` rather than `==1`) was caught (exit101), reverted and the fresh
+Win64 GPU diagnostics passed **372/372**, **37 ignored**.
+An isolated native AMD64 PE32+ build and `--version` smoke were verified
+by raw bytes; the initial build-action receipt remained **UNKNOWN** after
+an internal tool error. This is no memory fix or new gameplay proof.
+R358/R359 memory guard FAIL and R360A Terms & Policies gate remain.
+[Exact negative-test receipts, binary hash, limitations](docs/R361-SHADOW-IDLE-RELEASE-REGRESSION.md).
+
 **R360A native title UI witness (2026-12-06, INVESTIGATION):**
 The owner-local GPL-derived Victory executable launched the authorized title
 on physical Windows x86-64 / RTX 4060. One scripted Enter at 35s was

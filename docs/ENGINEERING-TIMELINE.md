@@ -2,6 +2,31 @@
 
 Snapshot: 2026-12-06. Destination: NEPTUNEEDER/NEPTUNE. Default branch: main.
 
+R361 (2026-12-06 Asia/Bangkok): isolated owner GPL Victory
+research worktree parent 29adeb59; commit 357823ac extracts the
+unchanged shadow idle-release short-circuit test seam and two regression
+cases; db5026cb captures signed test receipts; 96ccd7a7 records native
+build verification. Rust Win64 diagnostics-focused 2/2 PASS; deliberate
+COM-count mutation ==1 -> >=1 caused one focused test FAIL exit101,
+correct source restored. Fresh full native diagnostics 372 PASS,
+0 FAIL, 37 ignored. All four execution receipts were independently
+signature-verified true, stdout SHA256 for full suite
+1135A1581B9BCD046B4C440EE078BF01F50B253857EF31D48630A816320FB9B3.
+Workspace-wide cargo fmt --check FAIL (preexisting broad drift);
+scoped git diff --check PASS, no global formatting edits.
+Native candidate E:/NEPTUNE-R361-CARGO-TARGET/debug/victory.exe
+23,184,384 bytes SHA256
+C37EF1C7C0D2DFDF5D9362D892147AEC1C1F237FB1BF622A2B70B5A90D4787A6
+independently checked MZ/PE32+ AMD64 and --version exit0.
+Initial remote build invocation failed internally and has no signed
+success receipt; actual executable and log verified post-failure.
+Neither a real GPU fence-lifetime test, this candidate's game execution,
+nor a memory fix was proven. R358/R359 memory long-soak FAIL unchanged;
+R360A only reached title Terms & Policies GUI, world gameplay BLOCKED.
+No inherited GPL code or private game-derived files published.
+Details docs/R361-SHADOW-IDLE-RELEASE-REGRESSION.md.
+Production ETA UNKNOWN.
+
 R360A (2026-12-06 Asia/Bangkok): owner-only native physical Windows
 title UI witness using exact R356C executable and source eca6ec61
 (later 29adeb59 ledger-only commit). Guarded script
