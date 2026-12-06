@@ -7,9 +7,17 @@ precompilation with unchanged R356 executable 4784F900... generated
 194/194 ready host PSOs from 512 selected recipes under a 75 s soft budget;
 10,994,544-byte host library SHA256 1EA5C2B3... created. Original GAME
 and early-list SHA256 unchanged. Child EXIT_CODE field blank (UNKNOWN),
-though wrapper exit0 and host library save observed. A guarded plane[1]
-owner-title rerun was BLOCKED before start by an active separate victory.exe;
-no new game process started. Gameplay, FPS, long-soak NOT TESTED.
+though wrapper exit0 and host library save observed. Initial plane[1]
+title run BLOCKED prestart by a concurrent owner session (exit110).
+After that session ended, another pinned 95s plane[1] title run PID1620
+completed WM_CLOSE exit0, game hash unchanged, no resource guard triggered.
+Private memory sample90.125s = 9,357,733,888 bytes. 1920x1080 frame512
+selected-source nonblack grid samples 9216/9216 with 7890 distinct
+ARGB values; frames1024/1536 byte identical, frame2048 changed.
+637 PSO jobs abandoned at shutdown. This proves real native title
+execution and changing GPU-source pixels, NOT gameplay/window parity,
+FPS benefit, or long-soak stability. No game screenshots or caches
+were placed in the public repo.
 
 R356 (2026-12-05 Asia/Bangkok): source 6cb9e772 owner GPL Victory
 pipeline book plus offline PSO preload. GPU diagnostics serial 370 PASS,
