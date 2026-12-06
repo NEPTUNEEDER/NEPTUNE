@@ -10,6 +10,19 @@ runtime. Historical NEPTUNE/VIctory work is retained for architectural
 reference; historical guest execution does not prove current-main boot,
 GPU translation or gameplay.
 
+**R358–R359 memory-retention experiments (2026-12-06, INVESTIGATION):**
+On the owner-local GPL-derived Victory runtime with the same pinned native
+exe and 194-PSO seed, both guarded title experiments **FAILED** long-soak:
+default 4 MiB shadow windows crossed the 12 GiB private-memory guard at
+nominal sample90.125 (14,990,999,552 bytes); a 1 MiB grid crossed at
+sample195.125 (16,287,105,024 bytes). Both closed cooperatively exit0 and
+left the title executable unchanged. The first visible ownership divergence
+was 472 descriptor-and-list-held shadow windows (2.13 GB) in R358 versus
+1,753 (2.61 GB) in R359. Frame captures show unmatched loading phases,
+so the later R359 threshold is **not** a proven grid optimization.
+Gameplay, performance uplift and production stability remain NOT TESTED
+or BLOCKED. [Raw-boundary evidence and rollback](docs/R358-R359-SHADOW-RETENTION.md).
+
 **R357 offline PSO preload (2026-12-06, INVESTIGATION):**
 On an isolated GPL-derived Victory owner worktree at `6cb9e772`, a pinned
 RTX 4060 D3D12 executable built 194 host PSOs from 194 attempted recipes
