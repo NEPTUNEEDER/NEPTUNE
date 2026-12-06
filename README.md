@@ -10,6 +10,27 @@ runtime. Historical NEPTUNE/VIctory work is retained for architectural
 reference; historical guest execution does not prove current-main boot,
 GPU translation or gameplay.
 
+**R357 warm-PSO native title soak (2026-12-06, INVESTIGATION):**
+Continued the owner-local GPL-derived Victory research at clean source
+commit 6cb9e772, with native R357 evidence committed locally as 29f19ec4.
+A bounded 180-second no-input Windows title run (series-s, explicit
+Present plane 0) finished with cooperative WM_CLOSE, exit0 and **no
+memory guard**. The signed command receipt 8e5b93572c5e517e18612acd
+was verified. Private memory sampled between nominal seconds 60 and
+175 ranged **6.97–7.78 GB** (decimal bytes); this is not proof of
+arbitrary-duration stability. The host D3D12 library **loaded 95
+PSOs successfully**, created 541 more, and started 1,202 early. The
+loaded count includes speculative work and does not prove every PSO
+was used by a draw. The six sampled plane-zero source PNGs were
+identically **black** at frames 1, 256, 512, 1024, 2048 and 4096;
+**world rendering and gameplay remain NOT TESTED**. No FPS uplift
+has been measured. The next donor investigation inspected GPLv3+
+[larp source pinned at 459db13](https://github.com/gamingwithhomie/larp/tree/459db1396fe1703265add4bccf81753bbd016c0c);
+its per-PSO driver-scoped disk blobs and release of speculative
+graphics pipelines are candidates for an isolated synthetic
+differential, not a validated drop-in replacement. The original
+local ref and game assets were preserved. [Raw receipt metadata,
+pinned hashes, limits and rollback](docs/R357-WARM-PSO-TITLE-SOAK.md).
 **R340 held native window and back-buffer witness (2026-12-04, INVESTIGATION):**
 Continued the existing owner-local GPL-derived Victory research at source
 commits `b07d0b2d` (diagnostic code) and `1267db9f` (owner-only receipt).
