@@ -51,8 +51,33 @@ Changed solely `crates/larp-gpu/src/host.rs` under a separate GPL investigation 
 - Exact Rust native build task `a4a395b53f955d12cb726dc462fff5920f342d6644be918705281c094ece01d8` completed with signed task receipt, 1 action receipt verified, exit0.
 - R380 native AMD64/PE32+ EXE `NEPTUNE.exe` **20,734,976 bytes**, SHA-256 `4B0D8D47BD4C5FA8C80B0E5CC43F5FB16F69D5DDAE17CC2DABB46BBC00A288E0`. Actual `--version` exited0 with `NEPTUNE 0.1.0`. Signed build action receipt `906109d94eacc2ba8bd11885`, signature valid.
 - Runtime stage `E:\NEPTUNE-R380-CAPTION-RUNTIME`, signed stage receipt `5688c9b7d0705b602eb6ec56`, preserved prior R378 runtime and identical seed cache index hashes.
-- Independent ongoing R380 owner-local 540s run uses `NEPTUNE.exe` and an exact hash-pinned script `tools/R380-OWNER-NEPTUNE-540S.ps1` (SHA-256 `DAE0E58D288E35FC23555B6445A7549D4D683B8CB1D19F5BEFB0D3943D335F3C`). Do not report the result before the signed task and raw state are terminal.
+- Completed R380 owner-local 540s planned run used `NEPTUNE.exe` and an exact hash-pinned script `tools/R380-OWNER-NEPTUNE-540S.ps1` (SHA-256 `DAE0E58D288E35FC23555B6445A7549D4D683B8CB1D19F5BEFB0D3943D335F3C`). Do not report the result before the signed task and raw state are terminal.
 - One early process-owned Win32 screenshot at wall ~150 seconds showed the static title `Americas | NEPTUNE`, confirming branding works in a physical Windows process. It still showed Account Picker and no world.
+
+## R380 actual hardware run — post-preload memory guard failure
+
+The R380 task now has a **verified Ed25519 signed task receipt**: task `117d8830b2be97fc25971abd69f2b1dd18f4b67faea967d2c99d82167de140c5`, action receipt `d85a35b39fb1e42c6dc39831`, task SHA-256 `4c1eab41f6e746bb53800f9fd3404cd01a54132e88baa0ba91f65ec7f3738f3c`. The script completed (exit 0) and the native process exited through SC_CLOSE exit 0; **the actual long soak FAILED** because the resource guard stopped execution.
+
+- Windows `NEPTUNE.exe` PID6188, source `c5af7ee`, EXE SHA-256 `4B0D8D47BD4C5FA8C80B0E5CC43F5FB16F69D5DDAE17CC2DABB46BBC00A288E0`, sampled 57 times.
+- `CLOSE_REASON=RESOURCE_GUARD`; `OBSERVED_WALL_S=297.131`; `SC_CLOSE_ACCEPTED=1`, native exit0, title input file SHA unchanged.
+- Sampled peak private bytes **13,455,773,696** (~12.53 GiB), exceeding unchanged 12 GiB guard at 283.254 seconds. Last observed process had higher private memory before closure, but that was not part of the recorded periodic-sample peak; do not mix metrics.
+- Native GPU pipeline trace: `2026-12-06T14:05:49.879593Z` `pipelines: every queued one is made, the title gets its input made=90575`. Input hold actually cleared before the private-memory spike.
+- Win32 `PrintWindow` capture at ~151.8 seconds SHA-256 `302D22FE0D0683E970A2FD284A12698AFAE109C0FD56119BD1D88A7C0CE299E2` visibly shows title `Americas | NEPTUNE` (static without frame-per-second text), the NEPTUNE status HUD and Account Picker. This is **native static-caption success**, not world rendering.
+- State SHA-256 and log hashes are owner-local at `private-evidence/R380-OWNER-NEPTUNE-540S-20261206`; no logs or images published here.
+
+### Important correction to the stability oracle
+
+For a meaningful gameplay soak, track **elapsed time after the input gate releases**, not only time since the process started. Raw controls from the owner host:
+
+| Run | First sample above 9 GiB | First above 12 GiB | Pipeline gate released | Outcome |
+| --- | ---: | ---: | --- | --- |
+| R375 | 238.223s | 248.373s | yes | FAIL guard at 248.461s |
+| R378 | never in 107 samples | never | yes, near final 110s | PASS process survival 541.704s only |
+| R380 | 273.110s | 283.254s | yes, before burst | FAIL guard at 297.131s |
+
+The process-survival PASS in R378 covers relatively little time after the pipeline gate was cleared. It must **not** be called proven post-load memory stability. Further runs must log both wall time and time since first observed gate release and must stop safely at the same resource threshold.
+
+GPU diagnostic log from R380 reports many managed buffer/list and upload/streaming objects, and a `shaders touched pages that had no copy` warning; none identifies the unique allocation owner responsible for the multi-GiB private-memory growth. A caption optimization's effect on RAM is **UNKNOWN**; no allocation root cause is established.
 
 ## Divergence and next gate
 
