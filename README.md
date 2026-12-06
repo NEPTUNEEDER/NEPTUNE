@@ -10,6 +10,22 @@ runtime. Historical NEPTUNE/VIctory work is retained for architectural
 reference; historical guest execution does not prove current-main boot,
 GPU translation or gameplay.
 
+**R366 1 MiB grid / R367 joint shadow-fence diagnostics (2026-12-06, INVESTIGATION):**
+An owner-authorized native title trial lowered only the shadow-window grid
+from 4 MiB to 1 MiB, with the same R365 native EXE and 12 GiB guard.
+**Soak FAILED**: process private bytes 15,259,467,776 at nominal sample95.125;
+1,671 jointly held slot/list shadow windows occupied 2,199,912,448 bytes.
+An inspected foreground screenshot still showed a dark loading spinner
+plus one 23 FPS overlay reading, **not a world gameplay receipt**.
+R367 adds joint-held shadow counters to the existing opt-in fence
+correlation log, preserving allocation/retirement policy, and passes
+native diagnostics 372/372 and default GPU tests 318/318. An isolated
+PE32+ AMD64 R367 EXE was built and hashed, but its owner-title run is
+**BLOCKED**: the host safety check rejected creation of the requested
+launcher before dispatch. No bypass, gameplay proof or memory fix is claimed.
+The inherited GPL-derived source is kept in an isolated local worktree.
+[Exact R366/R367 test and ownership evidence](docs/R366-GRID-R367-SHADOW-FENCE-EVIDENCE.md).
+
 **R366 native GPU fence correlation (2026-12-06, INVESTIGATION):**
 A separate owner-authorized bounded game run of the unchanged R365
 diagnostics executable enabled opt-in memory correlation and produced
