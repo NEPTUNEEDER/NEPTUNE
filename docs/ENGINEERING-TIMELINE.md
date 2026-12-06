@@ -2,6 +2,22 @@
 
 Snapshot: 2026-12-06. Destination: NEPTUNEEDER/NEPTUNE. Default branch: main.
 
+R360A (2026-12-06 Asia/Bangkok): owner-native 200ms scripted
+Enter/Xbox A via diagnostics-only GameInput path, pinned R356C EXE,
+private GAME SHA unchanged. Physical title process PID344 ran ~110 s
+with WM_CLOSE exit0 and no RAM guard. The 1920x1080 selected GPU source
+and backbuffer frame2048 PNG hashes matched. During a 1500ms frame hold,
+an external desktop observer sampled 3176/3182 nonblack pixels from an
+owner/foreground verified 1834x1032 native window. PrintWindow saved
+outside hold, so exact window pixel parity is unproven. No matched
+input-free control; Xbox A title consumption, gameplay, FPS and long
+session stability NOT TESTED/UNKNOWN. Signed coding receipt ID
+df6b7dfd66207dbcfd0023ae independently signature-verified.
+Separate LARP GPU fixture tested cold PSO creation / warm blob load and
+64 correct native GPU readbacks (receipt 8874b8a12613406e718c613f);
+no donor-source integration or title FPS claim.
+Details: docs/R360A-GAMEINPUT-WINDOW-WITNESS.md.
+
 R359 (2026-12-06 Asia/Bangkok): one-variable owner-native shadow-grid
 test VICTORY_WINDOW_KB=1024 with 194-PSO seed and plane[1].
 Initial host transport returned DOWNSTREAM_TIMEOUT after dispatch and was
