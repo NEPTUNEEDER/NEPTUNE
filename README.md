@@ -10,6 +10,22 @@ runtime. Historical NEPTUNE/VIctory work is retained for architectural
 reference; historical guest execution does not prove current-main boot,
 GPU translation or gameplay.
 
+**R382 first native title health-warning rendering after post-preloader ENTER (2026-12-06):**
+A separately staged, unchanged R381 `NEPTUNE.exe` (source `85036fc0`,
+SHA-256 `0B043FDB...`) completed the full 90,577-pipeline preload gate,
+then its diagnostics-only host GameInput emitted one Enter. The owner-local
+Win32 screenshot at wall 106.705s, SHA-256 `ED68DD1F...`, shows the
+game's real **photosensitivity health-warning screen** with architectural
+background and NEPTUNE HUD. Screenshots at 116.835–137.120s show a
+loading spinner, **not interactive world gameplay**. Native PID17788
+crossed the unchanged 12 GiB private-memory guard at 142.136s
+(13,769,121,792 bytes sampled), triggering cooperative shutdown;
+**native soak FAIL** despite exit0 and signed task receipt
+`b61f2681d5035e9e56dcb05ff8e519f7dd5aee4d28b7e91e5757965b12a97a03`.
+No guest GameInput return-value or verified playable world yet.
+[Original R378–R382 evidence report](docs/R378-R381-NEPTUNE-NATIVE-BRAND-INPUT-FORENSICS.md).
+No inherited GPL source, game assets, screenshot or cache is in public main.
+
 **R378–R381 NEPTUNE-named Windows native title investigation (2026-12-06):**
 An isolated GPL-derived **NEPTUNE.exe** now passes native AMD64 PE32+
 inspection, `NEPTUNE 0.1.0` CLI smoke and real Windows title execution;
