@@ -2,6 +2,32 @@
 
 Snapshot: 2026-12-06. Destination: NEPTUNEEDER/NEPTUNE. Default branch: main.
 
+R358 (2026-12-06 Asia/Bangkok): the owner-local R356C executable
+on Windows RTX 4060 ran the unchanged authorized title using seeded
+offline PSO cache, plane[1] source capture, and no gameplay input.
+Source checkpoint 29f19ec4, owner runner SHA256
+D2FDF18B6B8DA893FAF4E7A8C551145B17AF79B32DF2DF5687537CA59640F880.
+Native PID7432 ran from UTC 08:56:01.1684314 to 08:57:46.4780542.
+At nominal watchdog sample 90.125, private memory was
+14,990,999,552 bytes; memory guard caused cooperative WM_CLOSE,
+native exit0. Long-soak FAIL, not a 240-second stability pass.
+Owner input and game SHA256 unchanged.
+First-plane sampled GPU source 1920x1080: frame1 black
+(0/3600 sampled nonblack); frame256 3593/3600 nonblack,
+4 colors; frame512 3600/3600 nonblack, 3482 colors;
+frames1024/1536/2048 3600/3600 nonblack, 1 color each,
+frames1536 and 2048 byte-identical. No synced native window
+or world gameplay proof. Runtime reports increasing placed-view shape
+retention and host-list growth but allocation owner is UNKNOWN.
+Raw state SHA256 EF69556081CD81138FD97BC4F1E70D02DFF0701E3364A8D47F5B8666B915714F;
+stderr SHA256 05AA4D44E239148DCA74813A1D1F575147CB237BA481C80BA4E266C8E213D536.
+The per-PSO blob cache in isolated GPL-3.0-or-later larp worktree
+was inspected as a candidate; not merged or performance-tested.
+No private title assets, cache or inherited source published.
+Details docs/R358-WARM194-NATIVE-MEMORY-GUARD.md.
+Next: isolate large placed-view and host-list ownership before tuning
+PSO precompilation or GPU residency; release ETA UNKNOWN.
+
 R357 (2026-12-06 Asia/Bangkok): owner-only offline D3D12 pipeline
 precompilation with unchanged R356 executable 4784F900... generated
 194/194 ready host PSOs from 512 selected recipes under a 75 s soft budget;
