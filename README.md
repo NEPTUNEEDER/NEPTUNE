@@ -10,6 +10,17 @@ runtime. Historical NEPTUNE/VIctory work is retained for architectural
 reference; historical guest execution does not prove current-main boot,
 GPU translation or gameplay.
 
+**R363 owner-native GameInput 240 s target (2026-12-06, INVESTIGATION):**
+The existing isolated GPL-derived Victory native diagnostics runner delivered
+one scripted Xbox A: host XInput slot0 `added=4`, then guest-facing
+`GetGamepadState` returned `buttons=4` roughly 33 ms later.
+The 240 s soak **FAILED** at nominal watchdog sample 175.125:
+**15,710,371,840 process-private bytes**, RESOURCE_GUARD, cooperative WM_CLOSE
+accepted and native exit0. This verifies an input-read boundary, not title
+input consumption, world gameplay, scene transition or memory stability.
+No inherited source, GAME data, screenshot or shader cache was published.
+[Raw private hashes and R363 divergence](docs/R363-GAMEINPUT-MEMORY-GUARD.md).
+
 **R362 guest-facing Xbox A read (2026-12-06, INVESTIGATION):**
 An isolated GPL-derived Win64 diagnostics executable passed 114 HLE
 tests with 1 ignored and executed the owner-authorized title. Two
