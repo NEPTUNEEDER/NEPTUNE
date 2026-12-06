@@ -10,6 +10,21 @@ runtime. Historical NEPTUNE/VIctory work is retained for architectural
 reference; historical guest execution does not prove current-main boot,
 GPU translation or gameplay.
 
+**R368D/R368E LARP native Agility investigation (2026-12-06, INVESTIGATION):**
+With the unchanged GPL-derived F5 executable, R368D failed title-level
+D3D12 versioned root-signature serialization and exited after 1.343 seconds.
+An isolated R368E runtime staging experiment with the **same EXE digest**
+survived to 240.079 seconds without a sampled 12 GiB RAM-guard hit
+(8,496,996,352 private bytes at wall-time 237.633). An owned native
+window was captured at 15.252 seconds. **R368E still FAILED shutdown**:
+WM_CLOSE was accepted, then the owner's 25-second grace period ended with
+COOPERATIVE_CLOSE_TIMEOUT. Process absence later does not establish its
+exit code or a clean close. The R368D root-signature fatal was not observed
+in the R368E sampled log, but rendering parity, menu input response,
+world gameplay and sustained FPS remain NOT TESTED. Neither run is a
+production compatibility PASS.
+[Native R368D/R368E evidence and failure boundary](docs/R368D-R368E-LARP-AGILITY-SHUTDOWN.md).
+
 **R366 native GPU fence correlation (2026-12-06, INVESTIGATION):**
 A separate owner-authorized bounded game run of the unchanged R365
 diagnostics executable enabled opt-in memory correlation and produced
