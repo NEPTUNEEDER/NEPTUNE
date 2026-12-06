@@ -10,6 +10,19 @@ runtime. Historical NEPTUNE/VIctory work is retained for architectural
 reference; historical guest execution does not prove current-main boot,
 GPU translation or gameplay.
 
+**R366 native GPU fence correlation (2026-12-06, INVESTIGATION):**
+A separate owner-authorized bounded game run of the unchanged R365
+diagnostics executable enabled opt-in memory correlation and produced
+100 native GPU submissions/fence records alongside 18 shadow window
+censuses. One census at frame2369 found 579 jointly held windows /
+2,629,828,608 bytes; a later, non-atomic correlation sample recorded
+9,830 submissions started, 9,829 finished and completed fence 9,829.
+Private memory exceeded the unchanged 12 GiB guard at nominal sample85.125
+(15,400,824,832 bytes), so **120-second soak FAIL** despite
+cooperative WM_CLOSE and native exit0. No per-resource last-use fence,
+GPU-lifetime root cause, world gameplay or sustained FPS is proven.
+[Signed R366 native fence correlation and failure](docs/R366-NATIVE-GPU-FENCE-CORRELATION.md).
+
 **R364–R365 GameInput origin investigation (2026-12-06, INVESTIGATION):**
 A no-script negative control returned guest Xbox A (buttons=4) without
 any scripted host A event, falsifying the assumption that the R362
