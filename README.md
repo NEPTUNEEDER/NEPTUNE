@@ -10,6 +10,25 @@ runtime. Historical NEPTUNE/VIctory work is retained for architectural
 reference; historical guest execution does not prove current-main boot,
 GPU translation or gameplay.
 
+**R371 native F5-only Settings and 240-second title soak (2026-12-06, INVESTIGATION):**
+An isolated GPL-derived local worktree committed F5-only toggle (no F10
+settings alias), shorter seven-language footer and Unicode-safe menu
+value clipping. Behavioral RED test caught old F10=256; GREEN HLE suite
+**50 passed / 3 ignored**. The resulting physical Windows x64/RTX 4060
+candidate EXE (SHA256 `D07B17A6...`) ran the owner-local game for
+**240.093 seconds**, peak sampled private memory **8,707,313,664 bytes**
+(8.11 GiB) below the 12 GiB guard, native Win32 cooperative SC_CLOSE
+**exit code 0**, input SHA unchanged; signed run receipt
+`cfca84bc18e7b72955eb263c` verified. **This is process survival,
+not world gameplay.** Late-frame capture failed with window dimensions
+out of range; F5 press causality remains UNKNOWN. Native logs listed
+**60,619** queued pipelines, while only 2,675 were created with stored
+PSO blobs during the observed run; input remains held until the queue drains.
+Four compute PSOs returned 0x80070057. Derived GPL source, executable,
+game and shader caches remain local; original public main remains
+`neptune-pe`, not a title-running release.
+[R371 exact receipts, preloader diagnostics and rollback](docs/R371-NATIVE-F5-240S-PRELOADER-FORENSICS.md).
+
 **R368F–H native Win32 SC_CLOSE and warm-cache regression (2026-12-06, INVESTIGATION):**
 The original R368E owner harness sent WM_CLOSE, whereas the isolated LARP
 lifecycle hook handles WM_SYSCOMMAND/SC_CLOSE. A separately seeded warm cache
