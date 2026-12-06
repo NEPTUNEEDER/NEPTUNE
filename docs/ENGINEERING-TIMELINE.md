@@ -2,6 +2,33 @@
 
 Snapshot: 2026-12-06. Destination: NEPTUNEEDER/NEPTUNE. Default branch: main.
 
+R368B (2026-12-06 Asia/Bangkok): corrected 240-second
+guarded native title run with R367 source commit d7f83458...
+and binary SHA256 6E4C330F... on RTX4060. Source-bound
+wrapper SHA256 28c6a985..., 1920 x 125ms iterations, 12GiB
+private-memory guard unchanged. Signed coding command receipt
+97e1bee235aca15c135be091 verified true. Native PID18920
+reached 14,920,916,992 bytes at nominal sample85.125 and
+triggered resource guard. WM_CLOSE accepted, native exit0,
+foreground window witness PASS. Requested 240s long soak FAIL.
+Gameplay UNKNOWN; GPU lifetime root cause UNKNOWN.
+
+R368 (2026-12-06 Asia/Bangkok): source-bound R367 native
+diagnostics executable executed owner-local title in PID10064,
+signed command receipt cc02b8ea0ada439513dcbc8f verified.
+Earlier wrapper named 240S accidentally ran 960 x 125ms,
+so only nominal 120s, not 240s. No guard triggered; close
+reason TIME_BOUND and WM_CLOSE accepted, exit0. 135 memory/fence
+rows and 26 shadow censuses. Final frame3974 started=15894,
+finished=15894, completed_fence=15894, joint-held shadows=0.
+A single bounded observation, no proof of sustained behavior.
+Foreground verification failed in this run. Isolated LARP
+branch b892cbfd... added F5 settings menu alias to F10.
+Direct HLE tests 48 passed, 3 ignored, 0 failed, with two
+unrelated inherited warnings. No in-game F5 test or published
+GPL source. See docs/R367-R368-OWNER-NATIVE-FENCE-SOAK-F5.md.
+Production remains BLOCKED. ETA UNKNOWN.
+
 R366 (2026-12-06 Asia/Bangkok): owner-native, same R365
 diagnostic executable SHA256 DFC80370... and authorized title.
 A new pinned local PowerShell wrapper SHA256 583d5da3...
