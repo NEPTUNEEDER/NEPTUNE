@@ -10,6 +10,21 @@ runtime. Historical NEPTUNE/VIctory work is retained for architectural
 reference; historical guest execution does not prove current-main boot,
 GPU translation or gameplay.
 
+**R368E LARP Agility SDK and guarded native UI (2026-12-06, INVESTIGATION):**
+An isolated GPL-derived F5 LARP binary ran the owner-authorized title with
+Microsoft-signed D3D12 Agility SDK 1.620.2 in an app-local `D3D12/` folder.
+No driver or system DLL changed. The previous `0x887E0003` error was gone.
+A 240.079-second owner-native run produced 48 memory samples, peak
+8,803,889,152 private bytes (8.20 GiB), below the unchanged 12 GiB guard.
+A verified owned-window capture shows title Account Picker and pipeline
+precompile progress 48,234/60,621; this is UI, **not world gameplay**.
+At the 240-second wall-time bound, WM_CLOSE was posted successfully, but
+the child did not exit within 25 seconds: `COOPERATIVE_CLOSE_TIMEOUT`.
+Execution tool returned unknown outcome, with no signed completion receipt;
+clean shutdown FAIL, gameplay UNKNOWN, FPS UNVERIFIED. Shader and pipeline
+caches generated locally; no proprietary or GPL-derived code shipped.
+[Detailed exact-source evidence and rollback](docs/R367-R368-OWNER-NATIVE-FENCE-SOAK-F5.md).
+
 **R367–R368 native title memory correlation and F5 isolation (2026-12-06, INVESTIGATION):**
 An isolated GPL-derived R367 diagnostics executable (exact SHA-256
 `6E4C330F867ACCA465E850AEE68C00E6966CED8355E4F181FCED7A404C750D31`)
