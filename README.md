@@ -32,7 +32,7 @@ The public `main` branch provides **`neptune-pe`**, a bounded PE32+ reader and s
 | Player-controlled gameplay | unverified | unverified |
 | Production readiness | blocked | blocked |
 
-**Latest recorded experiment:** [R494 guarded native soak](docs/R494-NATIVE-SOAK-PERFORMANCE.md) on 2026-12-07. The experimental R488 candidate completed **543.377 seconds** and exited cleanly, but measured world-window FPS P50 was **16.8 FPS**, and stable 30 FPS **failed**. [R493](docs/R493-NATIVE-SOAK-CRASH.md) crashed after 179.535 seconds; [R496](docs/R494-NATIVE-SOAK-PERFORMANCE.md#remaining-blockers) later reported GPU device removal. One surviving run does not prove long-term stability.
+**Latest recorded experiment:** [R494 guarded native soak](docs/R494-NATIVE-SOAK-PERFORMANCE.md) on 2026-12-07. The experimental R488 candidate completed **543.377 seconds** and exited cleanly, but measured high-draw-window FPS P50 was **16.8 FPS**, and stable 30 FPS **failed**. Captured imagery still included credits, so player-controlled gameplay remains unverified. [R493](docs/R493-NATIVE-SOAK-CRASH.md) crashed after 179.535 seconds; [R496](docs/R494-NATIVE-SOAK-PERFORMANCE.md#remaining-blockers) later reported GPU device removal. One surviving run does not prove long-term stability.
 
 ## ENGINEERING
 
