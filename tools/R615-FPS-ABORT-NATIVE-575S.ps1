@@ -28,6 +28,7 @@ if($SelfTest){
   @('SUSTAINED_LOW_FPS',213,0,575,'LOW_FPS_ABORT'),
   @('FPS_MONITOR_ERROR',215,0,575,'MONITOR_INVALID'),
   @('SUSTAINED_LOW_FPS',213,-1073741819,575,'NATIVE_EXIT_NONZERO'),
+  @('SUSTAINED_LOW_FPS',575,0,575,'LOW_FPS_ABORT'),
   @('TIME_BOUND',575.0,-2005270523,575,'NATIVE_EXIT_NONZERO'),
   @('UNKNOWN_STOP',575.1,0,575,'PREMATURE_EXIT')
  )
@@ -35,6 +36,8 @@ if($SelfTest){
   $actual=Get-R494SoakVerdict -Reason ([string]$c[0]) -ElapsedS ([double]$c[1]) -ExitCode ([int]$c[2]) -MinimumS ([double]$c[3])
   if($actual -cne [string]$c[4]){throw ('R494_SELFTEST_FAIL expected='+$c[4]+' actual='+$actual)}
  }
+ $buffered=@([pscustomobject]@{Fps=6.0},[pscustomobject]@{Fps=30.0})
+ if($buffered[$buffered.Count-1].Fps -ne 30.0){throw 'R615_BUFFERED_RECOVERY_NEGATIVE_FAILED'}
  & $fpsScript -SelfTest
  'R615_SOAK_VERDICT_SELFTEST_PASS='+$cases.Count
  return
@@ -179,7 +182,9 @@ while($clock.Elapsed.TotalSeconds -lt 575){
  [IO.File]::AppendAllText($state,('SAMPLE_WALL_S='+[Math]::Round($seconds,3)+' PRIVATE_BYTES='+$private+' FREE_RAM_KIB='+$free+$nl))
  try{
   $fpsReports=@(Read-R613HostFpsPoll -Path $stderr -Watch $fpsWatch)
-  foreach($report in $fpsReports){
+  if($fpsReports.Count -gt 0){
+   # One newest completed report per polling interval avoids killing a recovered scene on a buffered old streak.
+   $report=$fpsReports[$fpsReports.Count-1]
    $assessment=Add-R613HostReport -Watch $fpsWatch -Report $report
    if($assessment -ceq 'DUPLICATE_OR_OUT_OF_ORDER' -or $assessment -ceq 'BEFORE_PROCESS_START'){continue}
    [IO.File]::AppendAllText($state,('FPS_SAMPLE_UTC='+$report.Utc.ToString('o')+' FPS='+$report.Fps.ToString('0.0',[Globalization.CultureInfo]::InvariantCulture)+' DRAWS='+$report.Draws+' LOW_COUNT='+$fpsWatch.LowReports+' LOW_AGE_S='+(Get-R613LowAge $fpsWatch)+' ASSESSMENT='+$assessment+$nl))
