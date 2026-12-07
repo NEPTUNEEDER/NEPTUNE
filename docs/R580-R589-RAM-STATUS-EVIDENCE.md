@@ -7,7 +7,9 @@ Experimental source patch and native evidence. Not a production release.
 - Source root at test: `E:\NEPTUNE-R553-GOVERNOR-CANDIDATE`
 - Source HEAD: `85036fc0e766f5608061cb437ff02b21189ef74d` with pre-existing local modifications. The patch applies to the **pinned local source preimage**, not directly to NEPTUNEEDER main.
 - Patch: `patches/R580-RAM-STATUS.patch`
-- Patch SHA-256: `e5121740c38f69a9eba14f1cf4d5835cc8115346845afa607f8b18016d9e429a`, 3,921 bytes
+- Published canonical LF patch SHA-256: `9be8ef944b60789486a278e9431efbafe46b36369ec9b7bfd4273ff15f08b726`, 3,847 bytes
+- Original owner-local CRLF patch SHA-256: `e5121740c38f69a9eba14f1cf4d5835cc8115346845afa607f8b18016d9e429a`, 3,921 bytes
+- R611 independently proved that the LF patch applies to both exact pinned source preimages and reverses to the original SHA-256 bytes. Signed receipt: `88db08a9035d09578cde276b`. The line-ending change fixes the `R236_NONCANONICAL_INDEX_EOL` check without changing test or source policy.
 - Original `host.rs` SHA-256: `7eea6c2e1e6a66115934168d4b89e8b55e83c9a90c71e36863ffb8e0cffd20a6`
 - Revised `host.rs` SHA-256: `ef262cc67e7d36d2ea60c18985b319b0682878c2a915e9a3dae6ce276d12c42a`
 - Original `overlay/perf.rs` SHA-256: `d59c55a25bfdfff98137a79621e0b5bcd7f33044f45e27d5f83a607773d5116b`
