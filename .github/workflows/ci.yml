@@ -92,6 +92,17 @@ jobs:
           pwsh -NoProfile -NonInteractive -File ./tests/r297-gpu-replay-selftest.ps1 -RepoRoot $env:GITHUB_WORKSPACE
           if ($LASTEXITCODE -ne 0) { throw 'R297_GPU_REPLAY_NEGATIVE_FAILED' }
           Write-Output 'R297_GPU_REPLAY_CI_PASS'
+      # R514: owner-private GPU data never enters CI. The pure negative
+      # controls still reject false soak PASS and invalid resolution aliases.
+      - name: R514 native soak verdict and resolution negative controls
+        shell: pwsh
+        run: |
+          $out = @(& pwsh -NoProfile -NonInteractive -File ./tools/r514-r513-verdict-audit.ps1 -SelfTest)
+          if ($LASTEXITCODE -ne 0 -or $out -cnotcontains 'R514_SELFTEST_PASS=10 (7 verdict, 3 resolution)') {
+            throw 'R514_SOAK_VERDICT_AND_RESOLUTION_NEGATIVES_FAILED'
+          }
+          $out | ForEach-Object { Write-Output $_ }
+          Write-Output 'R514_NATIVE_AUDIT_ORACLE_CI_PASS'
       - name: Cross-format Git blob SHA-1 and SHA-256
         shell: pwsh
         run: |
