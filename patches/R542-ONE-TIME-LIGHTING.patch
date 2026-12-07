@@ -1,0 +1,84 @@
+diff --git a/crates/larp-gpu/src/draw.rs b/crates/larp-gpu/src/draw.rs
+--- a/crates/larp-gpu/src/draw.rs
++++ b/crates/larp-gpu/src/draw.rs
+@@ -84,12 +84,27 @@
+     };
+ }
+ 
+-/// The pixel shaders of the title's decoration bake (the title:
+-/// `PS_BakeDecorations_*`), by the first 16 hex digits of their hash as the
+-/// frame listings print it. They draw into a 256x256 corner of 2048x2048
+-/// targets and name no texture in a table.
+-pub(crate) const BAKE_PIXEL_SHADERS: [&str; 4] =
+-    ["c0a7fe77b1862e10", "0d1575a396dfe513", "b7cfd8dda91ebb6b", "280967ad158cee0b"];
++/// Pixel programs whose one-time draws populate long-lived decoration and
++/// lighting targets. An 8 ms pipeline wait budget must not drop their draws:
++/// the title may never replay these passes. Hashes are the first 16 hex digits
++/// of the shader containers (upstream larp issue #335, confirmed on Windows).
++pub(crate) const BAKE_PIXEL_SHADERS: [&str; 12] = [
++    // PS_BakeDecorations_*: existing one-time character bake.
++    "c0a7fe77b1862e10",
++    "0d1575a396dfe513",
++    "b7cfd8dda91ebb6b",
++    "280967ad158cee0b",
++    // PS_DecorationBlend_*: one-time character composition.
++    "fcee612943c008e0",
++    "d126bcae5d5d8d26",
++    // Environment BRDF, area-light, thin-film and hair-phase integration LUTs.
++    "a467d848ace5810d",
++    "8992ac65c3b6b5eb",
++    "f9b6e2728e0628b0",
++    "1b86ffadd1d70850",
++    "8919e24c5ce2816a",
++    "2a0d503ba0532798",
++];
+ 
+ // A buffer range a shader names through an unordered access view is given
+ // to shaders as written (snapshot before the submission, compare and write
+diff --git a/crates/larp-gpu/src/pipeline/make.rs b/crates/larp-gpu/src/pipeline/make.rs
+--- a/crates/larp-gpu/src/pipeline/make.rs
++++ b/crates/larp-gpu/src/pipeline/make.rs
+@@ -1489,6 +1489,43 @@
+     }
+ 
+     #[test]
++    fn r542_one_time_lighting_lut_and_decoration_shaders_must_be_lasting() {
++        let critical = [
++            "fcee612943c008e0", // PS_DecorationBlend_0011
++            "d126bcae5d5d8d26", // PS_DecorationBlend_0000
++            "a467d848ace5810d", // PS_IntegrateEnvBRDF
++            "8992ac65c3b6b5eb", // PS_IntegrateEnvBRDF_Beckmann
++            "f9b6e2728e0628b0", // PS_IntegrateEnvBRDF_ThinFilm
++            "1b86ffadd1d70850", // PS_IridescenceSpectralIntegration
++            "8919e24c5ce2816a", // PS_AreaLightIlluminance
++            "2a0d503ba0532798", // PS_AnisotropicPhaseFunction
++        ];
++        let missing: Vec<_> = critical
++            .iter()
++            .filter(|&&hash| !r373_pending("pixel", hash).lasting())
++            .copied()
++            .collect();
++        assert!(missing.is_empty(), "one-time lighting shaders can lose their draws: {missing:?}");
++        assert_eq!(crate::draw::BAKE_PIXEL_SHADERS.len(), 12);
++        let unique: HashSet<_> = crate::draw::BAKE_PIXEL_SHADERS.iter().collect();
++        assert_eq!(unique.len(), 12, "repeated pixel program hash");
++    }
++
++    #[test]
++    fn r542_existing_bake_and_compute_still_wait_but_other_pixels_are_budgeted() {
++        for hash in [
++            "c0a7fe77b1862e10",
++            "0d1575a396dfe513",
++            "b7cfd8dda91ebb6b",
++            "280967ad158cee0b",
++        ] {
++            assert!(r373_pending("pixel", hash).lasting());
++        }
++        assert!(r373_pending("compute", "unknown-compute").lasting());
++        assert!(!r373_pending("pixel", "ordinary-world-shader").lasting());
++    }
++
++    #[test]
+     fn parse_wait_budget_handles_opt_in_values() {
+         assert_eq!(parse_wait_budget(None), None);
+         assert_eq!(parse_wait_budget(Some("")), None);
