@@ -1,9 +1,5 @@
 <p align="center">
-  <img src="docs/assets/neptune-mark.svg" alt="NEPTUNE — native Windows compatibility runtime" width="700">
-</p>
-
-<p align="center">
-  <strong>native execution. native graphics. no full-system emulation.</strong>
+  <img src="docs/assets/neptune-banner.webp" alt="NEPTUNE — native x86-64 Windows compatibility and graphics runtime" width="643">
 </p>
 
 <p align="center">
