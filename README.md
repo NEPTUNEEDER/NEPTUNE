@@ -1,9 +1,5 @@
 <p align="center">
-  <img src="docs/assets/neptune-mark.svg" width="760" alt="NEPTUNE - native Windows compatibility runtime">
-</p>
-
-<p align="center">
-  <strong>native execution. native graphics. no full-system emulation.</strong>
+  <img src="docs/assets/neptune-owner-banner.svg" width="643" alt="NEPTUNE — native x86-64 Windows compatibility and graphics runtime">
 </p>
 
 <p align="center">
@@ -72,6 +68,7 @@ This command checks the public `neptune-pe` code. It does **not** test a commerc
 ## Evidence
 
 - [R494 - guarded native soak and frame pacing](docs/R494-NATIVE-SOAK-PERFORMANCE.md) — 543.377-second owner-local native process exit 0; 16.8 FPS high-draw-window median, 30 FPS stability FAIL.
+- [R501 - eight-worker native postmortem](docs/R501-NATIVE-DEVICE-REMOVED.md) — 451.294-second GPU removal; 15.9 FPS heavy-draw median; 512 MiB driver heap hypothesis unverified.
 - [R499 - GPU pipeline and DRED forensic audit](docs/R499-GPU-PIPELINE-FORENSICS.md) — DRED already implemented behind an opt-in; 166,569-line stderr census, root cause not established.
 - [R504 - R501 and R502 native comparison](docs/R504-R501-R502-NATIVE-COMPARISON.md) — two native runs failed: GPU device removal at 451.294 s and memory-guard close at 449.362 s; stable 30 FPS not achieved.
 - [R498 - late camera-input probe and GPU failure](docs/R498-LATE-INPUT-GPU-FAILURE.md) — camera motion consistent with right-stick test, no negative control; native device removal after 545.353 s.
