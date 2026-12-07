@@ -28,10 +28,38 @@ GREEN: `cargo test --locked --offline -p larp-gpu --lib r554_ -- --test-threads=
 
 Separate external `cargo/rustc` and `NEPTUNE.exe` processes appeared during this development round, so the R555 test was gated and retried only after compiler processes disappeared. At 16:08:43 UTC an external `NEPTUNE.exe` PID16052 (started 16:07:09 UTC) remained live. Do not start another runtime, compile release against a shared target during a live run, terminate it, or claim the other session's run as this patch's receipt.
 
-R555 release executable: NOT BUILT. R555 native gameplay/soak: NOT RUN. Stable 30 FPS: UNVERIFIED. Other source artifacts and the game remained untouched by this patch. The older R545 425-second native run terminated at an 8 GiB free RAM guard and is NOT proof that GPU budget alone caused system RAM pressure.
+At draft-PR creation the release executable and native soak were not yet tested. R563–R566 below now supersede that preliminary status. The older R545 425-second native run terminated at an 8 GiB free RAM guard and is NOT proof that GPU budget alone caused system RAM pressure.
 
 R556 inspected hash-bound R545 raw log and found ZERO DEBUG-class memory accounting lines `the layer's memory on the host device` / `the card's budget`; current source `hostmem::second()` emits them only at DEBUG. A fresh GPU accounting receipt needs deliberate diagnostic logging plus byte-level separation of DXGI_LOCAL, DXGI_NON_LOCAL, 13 named pools, heap free, driver/runtime unaccounted, and private process memory.
 
 Known further risks NOT FIXED: Shadow callers may reserve PLACED_SINCE before applying their own buffer cap and before D3D12 allocation; failed GPU resource creation may leave a transient reservation until the next figures refresh. A complete repair needs an epoch-bound release contract and negative tests, not an unchecked subtract. This narrow patch does not solve memory growth, malformed compute shaders #251, FPS stalls or player-input-to-motion gameplay proof.
 
 NO Scheduled Tasks, driver profile, production activation, or game-file mutations. Keep this PR DRAFT. Rollback: in an isolated worktree, `git apply --reverse patches/R555-ATOMIC-GPU-ADMISSION.patch`, or use pinned R542/R518 runtime. Do not merge until the native binary is built, 575s run matches a workload, GPU allocation counters show admitted bytes, and the image/input/performance gates pass.
+## R563–R566 actual Windows release and native game results
+
+Native Windows release built with `cargo build --release --locked --offline -p larp`, exit 0. R563 PE AMD64 15,192,576 bytes, EXE SHA-256 `512296800cc3af504f836b86fdb68b2e40c76061aecc8310fc8cfe9cb6208cfe`. Build log SHA-256 `3118a79edea63381a9493e39f3fdf6ae02900ca3b82eb67a7ced3b6db2d94904`, signed receipt `826ac479890ab4347a24e00d`. Build has 5 preexisting warnings in unrelated input/UI modules, NOT a warning-free build. R542 known-good EXE hash unchanged.
+
+R564 staged an isolated executable under `E:\NEPTUNE-R555-ATOMIC-GPU-RUNTIME` with hash-pinned D3D12 Agility DLLs and a new provenance SHA-256 `476aa7d3195efa822c0766c683c9461394de457798ef39342a077ef8b1c176a6`, signed receipt `01ef8a1594e6e9d3aef621fb`. Original game unchanged. R565 575s native runner `D:\Projects\NEPTUNE\private-evidence\R565-R555-ATOMIC-GPU-WAIT8-575S.ps1` SHA-256 `a9335ce2ba3dbdc45f20e06c211c0ae4b7f747547524fe108bdf6b8ec7305930`; strict verdict selftest 7/7 PASS, receipt `db55e58a8dcf8e4c4978266b`. Runner uses the same 1664x936 series-s/wait8/preload12/subrender8 settings, original game+input SHA pins, and resource guards as R545.
+
+Native R565 actually launched NEPTUNE.exe PID1800 at 2026-12-07 16:15:20 UTC. The remote tool call failed internally after process start; state and process were observed independently throughout, WITHOUT another launch. It reached checkpoint 400s with 1664x936 window and multiple SHA-pinned captures; cooperative SC_CLOSE succeeded. Observed wall time **404.470 seconds**, native EXIT0, `CLOSE_REASON=RESOURCE_GUARD`, strict `SOAK_VERDICT=RESOURCE_GUARD` **FAIL**. The last free system RAM sample was **8,313,020 KiB**, below the 8-GiB guard (8,388,608 KiB); process private bytes last 19,251,085,312, peak 19,288,698,880. Game input SHA unchanged PASS; state file SHA-256 `0c58eb89e3847555010bd6f39e5bc4cc8a406af49e83c1c8e22f5497deea6dcf`, STDERR SHA-256 `2e17a040ea429b345604eea488daab2a48ce77a421437354f26066f11bfa88e3`.
+
+R566 executed a hash-pinned parser against full R545 and R565 raw native logs and states, with parser selftest and source hash rechecks, signed receipt `7480dab84fb447cbab2fe494`. Canonical local manifest `D:\Projects\NEPTUNE\private-evidence\R566-ATOMIC-GPU-NATIVE-AUDIT-20261207\MANIFEST.TXT` SHA-256 `69185594527617766a7323e2a3ffd3183e0b44a6270296887dd5e4d047a53376`. Definition: heavy-draw timing window has >=500 draws/frame, NOT a matched scene/sequence.
+
+| Metric | R545 lighting baseline | R565 atomic GPU candidate |
+| --- | ---: | ---: |
+| Recorded FPS windows | 81 | 77 |
+| Heavy-draw windows | 52 | 55 |
+| Heavy-window FPS median | 21.80 | 21.80 |
+| Heavy windows with generic pipeline drops | 19 | 20 |
+| Max reported dropped draws/frame in a window | 750 | 665 |
+| Missing DXIL compute shader warning lines | 29 | 29 |
+| Peak process private bytes | 18,891,628,544 | 19,288,698,880 |
+| Minimum free system RAM KiB | 8,381,688 | 8,313,020 |
+| Observed wall seconds | 425.312 | 404.470 |
+| Strict 575s soak | RESOURCE_GUARD FAIL | RESOURCE_GUARD FAIL |
+
+R565 window-level log example around 16:20:45 UTC showed 26.6fps, 37.6ms/frame, 1184 draws/frame, zero dropped PSO draws in that single window, graphics queue 21.78ms/frame, `ExecuteCommandLists` 5.41ms/frame, blocking frame-event wait 14.78ms/frame, and time awaiting submission between graphics lists 9.270ms/frame. These are overlapping timing scopes; do NOT add them as a single frame budget. FPS is not stable 30. R545/R565 use shared caches and different progress timing, so the same median FPS is NOT a causal matched A/B performance proof.
+
+Bottom line: R555 is a tested atomic reservation/overflow correction, NOT a solved VRAM residency or process memory leak. Runtime reached world rendering and retained original game hash, but never produced player-input→observable response gameplay proof. Native long soak FAIL; visual same-scene lighting parity UNVERIFIED; stable30 FAIL; 29 missing DXIL warnings unchanged; release promotion BLOCKED.
+
+Do not merge draft PR #252 into NEPTUNE main or activate this EXE as production. A complete system RAM defect fix requires owner/lifetime evidence for the process private allocations, source memory breakdown (DXGI_LOCAL vs NON_LOCAL vs host pools vs driver) and controlled matched benchmark. This patch alone cannot certify those results.
