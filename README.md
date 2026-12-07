@@ -43,7 +43,7 @@ The public repository is intentionally smaller than the private hardware researc
 | Stable 30 FPS | not claimed | **not achieved** |
 | Production release | **blocked** | **blocked** |
 
-The owner-local R494 test survived **543.377 seconds** with a clean native exit, but its high-draw-window median was **16.8 FPS**, with large Present stalls. Separate R493 and R496 repetitions crashed. A screenshot is not proof of player control, and one completed run is not proof of stability.
+An owner-local R494 strict 540-second test survived **543.377 seconds** with a clean exit but achieved only **16.8 FPS** median in high-draw telemetry windows. A separate R494 575-second late-input probe later failed with GPU device removal after **545.353 seconds**. R493 and R496 failed too. A screenshot is not proof of player control, and one completed run is not proof of stability.
 
 ## Architecture
 
@@ -72,6 +72,7 @@ This command checks the public `neptune-pe` code. It does **not** test a commerc
 ## Evidence
 
 - [R494 - guarded native soak and frame pacing](docs/R494-NATIVE-SOAK-PERFORMANCE.md) — 543.377-second owner-local native process exit 0; 16.8 FPS high-draw-window median, 30 FPS stability FAIL.
+- [R498 - late camera-input probe and GPU failure](docs/R498-LATE-INPUT-GPU-FAILURE.md) — camera motion consistent with right-stick test, no negative control; native device removal after 545.353 s.
 - [R497 - streaming-budget A/B and native crash comparison](docs/R497-STREAM-BUDGET-AB.md) — 2500 MB: access violation after 179.535 s; 3000 MB: D3D12 device removed after 409.436 s. Both requested 540-second soaks **failed**.
 - [R493 - native repeat-soak failure](docs/R493-NATIVE-SOAK-CRASH.md) — exception `0xC0000005`; runtime script exit alone is insufficient evidence.
 - [R371 - F5 and preloader native investigation](docs/R371-NATIVE-F5-240S-PRELOADER-FORENSICS.md)
