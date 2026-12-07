@@ -1,0 +1,10 @@
+NEPTUNE EXPERIMENTAL TITLE RUNTIME
+source baseline: R650 COM-safe plain-release candidate
+native validation: R664 compile and 36 GPU unit tests PASS
+R665 native run: verify receipt before claiming FPS
+source location: experimental/title-runtime
+build from this directory: cargo build --release --locked --offline -p larp
+commercial game, extracted shaders, replacement DXIL, keys, game data, binaries and private evidence not included
+own license notices are retained in this directory
+branch is experimental and does not modify main
+release readiness: BLOCKED
