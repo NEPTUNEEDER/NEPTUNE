@@ -72,6 +72,7 @@ This command checks the public `neptune-pe` code. It does **not** test a commerc
 ## Evidence
 
 - [R494 - guarded native soak and frame pacing](docs/R494-NATIVE-SOAK-PERFORMANCE.md) — 543.377-second owner-local native process exit 0; 16.8 FPS high-draw-window median, 30 FPS stability FAIL.
+- [R499 - GPU pipeline and DRED forensic audit](docs/R499-GPU-PIPELINE-FORENSICS.md) — DRED already implemented behind an opt-in; 166,569-line stderr census, root cause not established.
 - [R498 - late camera-input probe and GPU failure](docs/R498-LATE-INPUT-GPU-FAILURE.md) — camera motion consistent with right-stick test, no negative control; native device removal after 545.353 s.
 - [R497 - streaming-budget A/B and native crash comparison](docs/R497-STREAM-BUDGET-AB.md) — 2500 MB: access violation after 179.535 s; 3000 MB: D3D12 device removed after 409.436 s. Both requested 540-second soaks **failed**.
 - [R493 - native repeat-soak failure](docs/R493-NATIVE-SOAK-CRASH.md) — exception `0xC0000005`; runtime script exit alone is insufficient evidence.
