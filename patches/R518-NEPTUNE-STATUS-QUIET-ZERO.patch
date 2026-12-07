@@ -1,0 +1,48 @@
+diff --git a/crates/larp-gpu/src/overlay/perf.rs b/crates/larp-gpu/src/overlay/perf.rs
+index 941d7b3..f04e48b 100644
+--- a/crates/larp-gpu/src/overlay/perf.rs
++++ b/crates/larp-gpu/src/overlay/perf.rs
+@@ -276,7 +276,12 @@ mod sampler {
+                 rows.push(line(larp_core::i18n::text("perf.1pct_low"), rate_and_time(low(0.01)), Tone::Value));
+                 rows.push(line(larp_core::i18n::text("perf.01pct_low"), rate_and_time(low(0.001)), Tone::Value));
+                 rows.push(line(larp_core::i18n::text("perf.longest"), rate_and_time(slowest[0]), Tone::Dim));
+-                rows.push(line("STUTTERS 50MS", format!("{}", self.minute.iter().filter(|&&ms| ms >= 50.0).count()), Tone::Fixed));
++                let stutters = self.minute.iter().filter(|&&ms| ms >= 50.0).count();
++                rows.push(line(
++                    "STUTTERS 50MS",
++                    stutters.to_string(),
++                    if stutters == 0 { Tone::Dim } else { Tone::Fixed },
++                ));
+             } else {
+                 for key in ["perf.1pct_low", "perf.01pct_low", "perf.longest"] {
+                     rows.push(line(larp_core::i18n::text(key), "-", Tone::Dim));
+@@ -365,6 +370,29 @@ mod sampler {
+             assert!(labels.contains(&"VRAM USED") || crate::host::host().is_none());
+         }
+ 
++        #[test]
++        fn r518_zero_stutters_are_quiet_and_real_hitches_stand_out() {
++            let mut s = Sampler {
++                toggles: 0,
++                last: Instant::now(),
++                times: VecDeque::from([33.3]),
++                minute: VecDeque::from(vec![33.3; LOWS_LEAST]),
++                minute_ms: LOWS_LEAST as f32 * 33.3,
++                refreshed: None,
++                presents: VecDeque::new(),
++            };
++            let quiet = s.panel();
++            let row = quiet.rows.iter().find(|r| r.spans.first().is_some_and(|s| s.text == "STUTTERS 50MS")).expect("hitches");
++            assert_eq!(row.spans[1].text, "0");
++            assert_eq!(row.spans[1].tone, Tone::Dim, "zero hitches must not use the highlighted value tone");
++
++            s.minute.push_back(50.0);
++            let hitches = s.panel();
++            let row = hitches.rows.iter().find(|r| r.spans.first().is_some_and(|s| s.text == "STUTTERS 50MS")).expect("hitches");
++            assert_eq!(row.spans[1].text, "1");
++            assert_eq!(row.spans[1].tone, Tone::Fixed);
++        }
++
+         #[test]
+         fn r419_memory_panel_is_one_grayscale_meter() {
+             let mut rows = Vec::new();
