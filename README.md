@@ -28,7 +28,9 @@ The public `main` branch provides **`neptune-pe`**, a bounded PE32+ reader and s
 | Player-controlled gameplay | unverified | unverified |
 | Production readiness | blocked | blocked |
 
-**Latest recorded experiment:** [R502 native GPU removal and R505 cache inventory](docs/R502-NATIVE-GPU-REMOVAL-AND-CACHE.md), 2026-12-07. R488 with 12 preload workers and DRED reached native 3D/credits but **crashed after 417.849 s** with `0x887A0005`; strict 540 s soak **FAIL**. High-draw-window FPS P50 was **5.8** (not proven player-controlled gameplay). The NVIDIA 1024 MiB shader-heap attempt **FAILED** with `NVAPI_ACCESS_DENIED (-175)`; readback remains 512 MiB. Cache already contains **83,912 pipeline blobs** (3.84 GB). Stable 30 FPS **FAIL**; player-controlled gameplay **UNVERIFIED**. Different scenes and DRED mode prohibit attributing performance differences to preload-worker count.
+**Latest recorded experiment:** [R510 owner-native resource-guard and stutter audit](docs/R510-RESOURCE-GUARD-AND-STUTTER.md), 2026-12-07. An isolated R506 candidate rendered native 3D scenes but **stopped after 400.900 s** on its low-free-RAM guard, below the 575 s request. In 51 high-draw timing windows, FPS P50 was **25.3** and a Present gap reached **3,194.5 ms**; 44/51 windows exceeded 50 ms at their Present P95. [R507 and R508](docs/R510-RESOURCE-GUARD-AND-STUTTER.md#goal-and-isolation) previously survived 541+ s but the latter ended on a copyright menu rather than controlled gameplay. Results are not a matched-scene A/B. Stable 30 FPS **FAIL**, player-controlled gameplay **UNVERIFIED**, production release **BLOCKED**.
+
+[R510 native memory guard, frame pacing and retained evidence](docs/R510-RESOURCE-GUARD-AND-STUTTER.md)
 
 ## ENGINEERING
 
