@@ -28,7 +28,7 @@ The public `main` branch provides **`neptune-pe`**, a bounded PE32+ reader and s
 | Player-controlled gameplay | unverified | unverified |
 | Production readiness | blocked | blocked |
 
-**Latest recorded experiment:** [R510 owner-native resource-guard and stutter audit](docs/R510-RESOURCE-GUARD-AND-STUTTER.md), 2026-12-07. An isolated R506 candidate rendered native 3D scenes but **stopped after 400.900 s** on its low-free-RAM guard, below the 575 s request. In 51 high-draw timing windows, FPS P50 was **25.3** and a Present gap reached **3,194.5 ms**; 44/51 windows exceeded 50 ms at their Present P95. R507 and R508 previously survived 541+ s but the latter ended on a copyright menu rather than controlled gameplay. Results are not a matched-scene A/B. Stable 30 FPS **FAIL**, player-controlled gameplay **UNVERIFIED**, production release **BLOCKED**.
+**Latest recorded experiment:** [R513 strict 936p native soak and R514 postmortem](docs/R513-NATIVE-936P-SOAK-AND-DEVICE-REMOVAL.md), 2026-12-07. The owner-local R506 runtime rendered real 3D scenes at verified **1664x936** and reached **577.721 s** of native execution, but exited with **0x887A0005 DXGI device removed** just after the 575 s cooperative close request; strict soak **FAIL**. In 93 high-draw timing windows FPS P50 was **24.9**, worst Present gap **9771.9 ms**, and 10 windows had >1000 ms gaps. R514 hash-pinned postmortem and negative controls **PASS** (not a game PASS). Stable 30 FPS **FAIL**, player-controlled gameplay **UNVERIFIED**, production release **BLOCKED**.
 
 [R510 native memory guard, frame pacing and retained evidence](docs/R510-RESOURCE-GUARD-AND-STUTTER.md)
 
