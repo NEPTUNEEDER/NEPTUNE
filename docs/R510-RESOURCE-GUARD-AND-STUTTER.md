@@ -74,6 +74,32 @@ A window at 2026-12-07T10:33:35.426667Z reported **0.4 FPS**, 4,444 draws/frame,
   - Signed execution receipt `7d7b3a47f550b7e7c4e1aaee`; independently verified signature
 - Preserved R458 known-good executable, original title and candidate R506 executable. No release promotion or driver-profile change.
 
+## R511 / R512 185-second A/B/A follow-up
+
+The same R506 native executable (`87a97057…b3cde`), title SHA, 12 preload workers, 2500 MB stream budget, compiled shader manifest, DRED, input script and 30 FPS cap were retained. Only `LARP_PIPELINE_WAIT_MS` was changed: R510 unset → R511 `8` → R512 explicitly unset. R511 and R512 were short, strict 185 s probes; **neither is a 540 s soak**.
+
+| Metric — first 185 seconds only | R510 unset | R511 8 ms | R512 unset |
+| --- | ---: | ---: | ---: |
+| Timing windows | 32 | 35 | 35 |
+| High-draw windows (>500 draws, zero pending) | 12 | 12 | 22 |
+| High-draw FPS P50 | 18.9 | 25.4 | 24.7 |
+| High-draw window FPS P05 | 0.4 | 21.4 | 19.6 |
+| Median across windows of Present P95 | 56.6 ms | 53.7 ms | 55.5 ms |
+| Worst longest Present gap | 3,194.5 ms | 87.3 ms | 184.6 ms |
+| Windows with longest Present gap >500 ms | 7 | 0 | 0 |
+| Windows with longest Present gap >1000 ms | 5 | 0 | 0 |
+
+Windows were parsed from the exact-hash stderr files and paired by adjacent timestamps at ≤2.5 seconds. R510 first-185 measurements are a subset of the failed 400.900 s run, not a separate cold-cache control. R511 and R512 had no >500 ms high-draw gaps despite the wait setting being removed again in R512. The high-draw sample count differs, so **this A/B/A experiment does not prove the wait knob caused the improvement**; progressive shader/driver cache warming or different scene sequencing may explain it. Do **not** enable `LARP_PIPELINE_WAIT_MS=8` as the production default based on these data.
+
+### Exact local evidence
+
+- R511 strict native probe: observed **188.159 s**, exit 0, strict `PASS` at 185 s target; final state SHA-256 `b2cc90cd6bd915a9907b6b587fbacebc66e5de2033dc7113021498f8f5029ba2`; stderr SHA-256 `f7da9114e629b1609b8eb25ab600026c99a854ca9ea31dcb4bb771e38d88dad2`. Signed command receipt `4757926e91715ac334f63a6f`, signature verified.
+- R512 strict native control: observed **188.114 s**, exit 0, strict `PASS` at 185 s target; final state SHA-256 `ca458b26b420133a5a251242c3873cdca4842cce209109ffd21d62b8c8054b69`; stderr SHA-256 `671aa2f75f87e6b282ae9a04330c1e8b2e20e1f74377bb5e0fea4674c7ad601d`. Signed command receipt `b368cb2b5860b959e96ffc5d`, signature verified.
+- R511 runner SHA-256 `6c17a584f4352a934d8db653df9c6e2d29287c535f0ac219761327ab37a85084`, signed 7/7 self-test `8e2ebbd3b3ea71c681ec3021`
+- R512 runner SHA-256 `d02de9a75cfc0ef1c343c10ed451b2c331d21b7d4bd6058a5b984bad4801ae8e`, signed 7/7 self-test `f7e3664b364df8e4b695c45a`
+
+The upstream LARP source already includes disk-backed release of unasked graphics PSOs in this R506 baseline, so importing that subsystem again is redundant. Upstream newer hot drawn-pipeline retention is **not** merged; the RAM guard failure is a reason to measure resident allocations before increasing retained PSOs.
+
 ## Next engineering gate
 
 First isolate the owner of increasing private bytes and low available RAM under the **same cinematic/world workload**; capture allocation source and retention using a bounded, no-restart probe. Correlate frame ID and timestamps across title-thread pipeline creation, D3D12 submission, host GPU fence waits, stream requests and resource residency. Do not change all controls at once.
