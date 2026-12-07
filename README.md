@@ -28,7 +28,7 @@ The public `main` branch provides **`neptune-pe`**, a bounded PE32+ reader and s
 | Player-controlled gameplay | unverified | unverified |
 | Production readiness | blocked | blocked |
 
-**Latest recorded experiment:** [R501 preload-worker native test](docs/R501-NATIVE-DEVICE-REMOVED.md), 2026-12-07. With eight preload workers, the owner-local R488 candidate rendered a 3D dialogue scene but **crashed after 451.294 seconds** with GPU device removal (`0x887A0005`); requested 540 s soak **FAIL**. High-draw window FPS P50 **15.9**, stable 30 FPS **FAIL**. [R494](docs/R494-NATIVE-SOAK-PERFORMANCE.md) previously survived 543.377 s with 16.8 high-draw FPS P50; scene and cache alignment differ, so no worker-count performance claim is supported. Player-controlled gameplay remains **UNVERIFIED**.
+**Latest recorded experiment:** [R502 native GPU removal and R505 cache inventory](docs/R502-NATIVE-GPU-REMOVAL-AND-CACHE.md), 2026-12-07. R488 with 12 preload workers and DRED reached native 3D/credits but **crashed after 417.849 s** with `0x887A0005`; strict 540 s soak **FAIL**. High-draw-window FPS P50 was **5.8** (not proven player-controlled gameplay). The NVIDIA 1024 MiB shader-heap attempt **FAILED** with `NVAPI_ACCESS_DENIED (-175)`; readback remains 512 MiB. Cache already contains **83,912 pipeline blobs** (3.84 GB). Stable 30 FPS **FAIL**; player-controlled gameplay **UNVERIFIED**. Different scenes and DRED mode prohibit attributing performance differences to preload-worker count.
 
 ## ENGINEERING
 
@@ -57,6 +57,7 @@ This checks the public `neptune-pe` source. It is **not** a compatibility test f
 - [R493 crash and failed long soak](docs/R493-NATIVE-SOAK-CRASH.md)
 - [R494 guarded native soak and performance audit](docs/R494-NATIVE-SOAK-PERFORMANCE.md)
 - [R501 eight-worker crash and frame pacing evidence](docs/R501-NATIVE-DEVICE-REMOVED.md)
+- [R502 DRED native GPU failure and R505 cache evidence](docs/R502-NATIVE-GPU-REMOVAL-AND-CACHE.md)
 - [Original investigation README — archived verbatim](docs/archive/README-2026-12-06.md)
 - [Engineering history](TASK-LEDGER.TXT)
 
