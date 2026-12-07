@@ -4,7 +4,7 @@
 
 ## Exact observed inputs
 
-- Title: `D:\Projects\NEPTUNE\GAME\GTA6.Xbox.v1.0.2.1\game_scarlett_master.exe`, SHA-256 `e95020b2fa4a721db3df59fdeef75621730ac559d8835252f6c3b658d5a08993`
+- Title: `D:\Projects\NEPTUNE\GAME\GTA6.Xbox.v1.0.2.1\game_scarlett_master.exe`, SHA-256 `e95020b2fa4a721db3df59fdecf75621730ac559d8835252f6c3b658d5a08993`
 - R518 executable: `E:\NEPTUNE-R518-STATUS-CANDIDATE\NEPTUNE.exe`, SHA-256 `d8052496567b26f1b815ff6797111f3019ff242b87402857aef65bc81725db7c`
 - R518 launch: Series S, native 1920x1080, 30 FPS cap, preload 12 workers, pipeline wait budget 8 ms, DRED enabled, card timings enabled, FastHeap opt-in, `-skipToIIS`, source HEAD `85036fc0e766f5608061cb437ff02b21189ef74d`
 - Original R506 staged manifest is **not** valid provenance for the R518 executable (the hashes differ). No promotion allowed on that manifest.
