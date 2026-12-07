@@ -17,7 +17,7 @@ The R605 stdout/stderr and state remain **private**. The exact R605 closed-state
 - Accept **only** completed native `larp_gpu::host` FPS reporting lines with UTC timestamp, FPS, frame time and draw count. It tolerates tracing ANSI color codes. Do not derive FPS from the overlay screenshot or GPU utilization.
 - Startup grace = **180 seconds**, low threshold = **FPS < 10**, sustained duration >=**30 seconds**, minimum **4 consecutive native reports**, reset after FPS >=10 or native report gap >20 seconds.
 - Ignore out-of-order or duplicate timestamps. A log gap without a new FPS report is unknown, not proof of FPS zero; the time-bound and original resource guards still apply.
-- Read append-only log bytes incrementally, require complete newline-terminated records, with 4 MiB per-poll bound and exact offset tracking. Explicit log truncation becomes monitor error.
+- Read append-only log bytes incrementally, require complete newline-terminated records, with 4 MiB per-poll bound and exact offset tracking. Evaluate the **latest completed FPS report each poll**, so buffered old low-FPS reports do not kill a recovered scene. Explicit log truncation becomes monitor error.
 - The watchdog has no authority to act on arbitrary PIDs. Only the enclosing native runner owns a process/window and checks its creation identity.
 
 `tools/R615-FPS-ABORT-NATIVE-575S.ps1` pins the exact watch SHA-256 `a18541236bed6a57c19633dbec88a51a5b2b65ea386d315921e89c0a3e12329e` and integrates it into the existing 575-second native runner without weakening resource guards. On sustained low FPS, the runner cooperatively posts SC_CLOSE to its own verified native window, waits for exit, and records:
@@ -39,7 +39,7 @@ Owner-local Windows PowerShell 5.1 under standing coding lease:
 
 - R613 parser, ANSI prefix, spoof, malformed data, startup grace, exactly 10 FPS recovery, sustained duration, report count, stale gap, duplicate/out-of-order, partial write, truncate, fail-to-trip mutant: **PASS**. Signed selftest receipt `70280d1fbbc4da12b899d9e9`.
 - A real R605 log replay parsed **107 FPS reports**, reached `SUSTAINED_LOW_FPS` at `2026-12-07T17:52:55.2255340Z` after 7 low reports lasting 32.274 sec and last sample 6.9 FPS. Signed receipt `0f3f0e5e0c898e3a7015f266`. This is **offline replay, not a native process-termination test**.
-- Canonical LF native runner selftest: 10/10 verdict cases plus R613 watchdog selftest. SHA-256 `af40e5d996fa47e54fe5c49ba53c13d71ebb4f5664ff98fb3ebda2cfe9a265fa`. Signed receipt `3bfda145fa19b7589caf758b` independently signature-verified.
+- Canonical LF native runner selftest: 11/11 verdict cases plus R613 watchdog selftest. SHA-256 `2272b07421dabd8a1c87b716f37c551c3431a22dae32be2c882628e2fc98ef28`. Signed receipt `c661d818ae6637017612d9cf` independently signature-verified.
 - Native R615 test under the new gate: **PENDING**, initially blocked by another owner-local NEPTUNE process. No separate game launch was attempted while another session owned it.
 
 The main executable used for the eventual test is **not rebuilt** here: staged R607 `NEPTUNE.exe`, SHA-256 `c1bb00ca01f2f7b5f89083fd380da4152dc1d2729a60e7302e4e0546ee3845dd`. Original game SHA-256 `e95020b2fa4a721db3df59fdecf75621730ac559d8835252f6c3b658d5a08993`. The new runner preserves strict hash preconditions and does not replace the R607 executable, cached shaders, driver profile or game files.
