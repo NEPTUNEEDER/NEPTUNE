@@ -1,0 +1,73 @@
+NEPTUNE NATIVE EVIDENCE R527
+2026-12-07 UTC
+Target: Windows x86-64 native runtime, game build 1.0.2.1
+Scope: R518 candidate, 1664x936, Series S, 30 FPS cap, DRED and CARD_TIMES enabled
+This file is a verification record, not a performance patch or a production release.
+
+SOURCE
+Candidate git HEAD 85036fc0e766f5608061cb437ff02b21189ef74d
+9 modified source files remained owner-local and were not overwritten.
+R518 candidate executable SHA256 D8052496567B26F1B815FF6797111F3019FF242B87402857AEF65BC81725DB7C
+R506 known-good executable SHA256 87A97057A5F06ED349CF7B6141854C5EE7B0D419773CE6D50222580DAA4B3CDE
+Original game executable SHA256 E95020B2FA4A721DB3DF59FDECF75621730AC559D8835252F6C3B658D5A08993
+No original executable, protected runtime, Scheduled Task, or driver profile was changed.
+
+R523 8-WORKER CONTROL
+Runner D:\Projects\NEPTUNE\private-evidence\R523-R518-936P-575S.ps1
+Runner SHA256 B0AE795E7130D867086525D9ADE1E182C95519F3E73FAD62F5871549B7D9802B
+State D:\Projects\NEPTUNE\private-evidence\R523-CARDTIMES-RES1664-R518-DRED12-575S-20261207\state.private.txt
+State SHA256 732AD563AE374DC9D03508E0D7DBE06933711BDEDED034AECCFEA1A5522473DE
+Stderr SHA256 698A57D8190E7ED1E9BEB10923C3F77B74FEB14489D69C974270A563611E1444
+Stdout SHA256 207C146F1B2069707CEA0755908082A49275D2D02FC4820B8FA3F883B438AA36
+Observed 578.585 seconds; cooperative WM_SYSCOMMAND SC_CLOSE accepted; native exit 0
+SOAK_VERDICT=PASS (only process lifetime and orderly exit)
+32 screenshot checkpoint hashes independently rechecked, including frame 573 seconds
+111 FPS windows; 50 windows >=2000 draws/frame with no host pipeline being made
+Heavy windows median 22.5 FPS, median graphics queue time 30.06 ms,
+median unsent submission gap 11.426 ms, median between-list gap 14.002 ms
+All 50 heavy windows below 30 FPS; 29 compute shader rejection log lines
+No actual GPU device removal lines found in stderr
+Minimum available physical memory 8434204 KiB (guard 8388608 KiB)
+Max sampled private memory 20353515520 bytes
+Signed verifier R525 receipt 58eb0bad5ff0aafcabfc9cdf
+Receipt SHA256 BF9CA9E3B71D73007419E6BB28B4095E338DC557A21C2F14FB5CC887A76078DF
+Ed25519 signature independently verified.
+
+R524 5-WORKER EXPERIMENT
+Only intended launch variable difference: LARP_SUBRENDER_WORKERS=5.
+Other settings and R518 EXE were unchanged. Pipeline cache was warmed,
+and scenes were not frame-matched; timing differences do not establish causality.
+Runner D:\Projects\NEPTUNE\private-evidence\R524-5WORKERS-R518-936P-575S.ps1
+Runner SHA256 A613C2DF2D8C135AC2110B40DD830E64E61FDAF9077314C0FEAF8D25E73E5FF2
+State D:\Projects\NEPTUNE\private-evidence\R524-CARDTIMES-RES1664-R518-DRED12-575S-20261207\state.private.txt
+State SHA256 2991008CDDF4D66E045791A0462249132397987F5DEBB80B2BB4A7E02687D119
+Stderr SHA256 5C39B1FA5E74C20CBC93D1BB421454B9C60856667C78E5506C3A528229FD82E0
+Stdout SHA256 35A344AC88D6EB3F65A370284AC223212EED0F76464BDCE336FACD6365AA5AE4
+Observed 391.670 seconds; native exit -2005270523 (0x887A0005)
+SOAK_VERDICT=NATIVE_EXIT_NONZERO; ERROR host GPU device removed
+DRED breadcrumbs [] and no identified causal resource
+18 screenshot checkpoint hashes independently verified
+75 FPS windows; 36 heavy windows with no pipeline being made
+Heavy windows median 23.6 FPS, median graphics queue time 29.86 ms,
+median unsent gap 6.711 ms, median between-list gap 10.657 ms
+35/36 heavy windows below 30 FPS; 29 compute shader rejection log lines
+The run ended before its 575-second time bound, not at cooperative shutdown
+Signed expected-negative verifier R526 receipt 0d5d9d85adb4a4d14e215deb
+Receipt SHA256 E9F668DCA77CD7393CCD575EE28DADF40DF62F48C7FB9DA48D6103B726BB2759
+Ed25519 signature independently verified. Verifier PASS means evidence of failure
+is authentic, NOT that native stability passed.
+
+DECISIONS AND REMAINING GATES
+R523 lifetime PASS. R524 lifetime FAIL and 5-worker config not promoted.
+Stable 30 FPS FAIL on both. Player-controlled gameplay UNVERIFIED:
+timed GameInput press and stick probes were delivered but screenshots include
+cinematic / credits; there is no input-to-scene causal replay receipt.
+Source-side FPS patch NOT IMPLEMENTED in this experiment.
+A performance claim requires same-scene controlled A/B and actual FPS distribution,
+GPU queue metrics and RAM pressure. Investigate command submission starvation
+and memory growth before any cache expansion or speculative synchronization edit.
+Gimzzy persistent descriptor-copy reclamation after 16 resets is already present
+in current R506 source and must not be copied again.
+Production release BLOCKED. Keep R506 executable as rollback baseline.
+Only bounded scripts, local evidence and this GitHub evidence note are added.
+Do not merge this branch or replace the known-good artifact without fresh gates.
