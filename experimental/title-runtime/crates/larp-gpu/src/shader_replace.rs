@@ -226,6 +226,18 @@ fn read(dir: &Path) -> Result<HashMap<(String, &'static str), File>, String> {
         .map_err(|e| format!("the replacement shaders' folder {} cannot be read: {e}", dir.display()))?;
     let mut paths: Vec<PathBuf> = entries.flatten().map(|e| e.path()).filter(|p| p.is_file()).collect();
     paths.sort();
+    if paths
+        .iter()
+        .any(|path| path.extension().is_some_and(|e| e == "hlsl"))
+        && !paths
+            .iter()
+            .any(|path| path.extension().is_some_and(|e| e == "dxil"))
+    {
+        return Err(format!(
+            "shader replacement folder {} has HLSL source files but no compiled .dxil; set LARP_SHADER_REPLACE to a directory of compiled DXIL files",
+            dir.display()
+        ));
+    }
     let (declarations, paths): (Vec<PathBuf>, Vec<PathBuf>) =
         paths.into_iter().partition(|p| p.extension().is_some_and(|e| e == "views"));
     let (interfaces, paths): (Vec<PathBuf>, Vec<PathBuf>) =
@@ -830,4 +842,47 @@ pub(crate) fn report() {
          from the layout), files refused (when the folder was read or at the program's first use), files for \
          programs that do not translate"
     );
+}
+
+#[cfg(test)]
+mod r682_source_folder_tests {
+    use super::read;
+    use std::fs;
+    use std::path::PathBuf;
+    use std::time::{SystemTime, UNIX_EPOCH};
+
+    fn scratch(label: &str) -> PathBuf {
+        let nonce = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap()
+            .as_nanos();
+        let path = std::env::temp_dir().join(format!(
+            "neptune-r682-{label}-{}-{nonce}",
+            std::process::id()
+        ));
+        fs::create_dir(&path).expect("fresh test directory");
+        path
+    }
+
+    #[test]
+    fn hlsl_only_replacements_must_fail_closed() {
+        let path = scratch("hlsl");
+        fs::write(path.join("002e93a6cc2aa355.compute.hlsl"), b"source only").unwrap();
+        fs::write(path.join("002e93a6cc2aa355.compute.views"), b"").unwrap();
+        let result = read(&path);
+        fs::remove_dir_all(&path).expect("clean own scratch");
+        let error = result
+            .err()
+            .expect("source-only folder must not silently report zero usable shaders");
+        assert!(error.contains("compiled .dxil"), "wrong failure: {error}");
+    }
+
+    #[test]
+    fn truly_empty_replacement_folder_remains_valid() {
+        let path = scratch("empty");
+        let result = read(&path);
+        fs::remove_dir_all(&path).expect("clean own scratch");
+        assert!(result.is_ok(), "empty folder must allow native translation");
+        assert!(result.unwrap().is_empty());
+    }
 }
