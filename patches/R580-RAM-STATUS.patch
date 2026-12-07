@@ -1,0 +1,74 @@
+diff --git a/crates/larp-gpu/src/host.rs b/crates/larp-gpu/src/host.rs
+index 4fe2962..893af03 100644
+--- a/crates/larp-gpu/src/host.rs
++++ b/crates/larp-gpu/src/host.rs
+@@ -1222,9 +1222,8 @@ pub(crate) static ALIVE: [std::sync::atomic::AtomicU64; 8] = [const { std::sync:
+ /// makes at its start).
+ pub(crate) static LISTS: [std::sync::atomic::AtomicU64; 4] = [const { std::sync::atomic::AtomicU64::new(0) }; 4];
+ 
+ /// The process's private bytes (around the making of lists).
+-#[cfg(feature = "diagnostics")]
+ pub(crate) fn private_bytes() -> u64 {
+     use windows_sys::Win32::System::ProcessStatus::{K32GetProcessMemoryInfo, PROCESS_MEMORY_COUNTERS};
+     use windows_sys::Win32::System::Threading::GetCurrentProcess;
+     let mut c = PROCESS_MEMORY_COUNTERS {
+diff --git a/crates/larp-gpu/src/overlay/perf.rs b/crates/larp-gpu/src/overlay/perf.rs
+index f04e48b..2289596 100644
+--- a/crates/larp-gpu/src/overlay/perf.rs
++++ b/crates/larp-gpu/src/overlay/perf.rs
+@@ -183,8 +183,13 @@ mod sampler {
+     fn gb(bytes: u64) -> f64 {
+         bytes as f64 / f64::from(1u32 << 30)
+     }
+ 
++    /// A failed memory query is unknown, never zero bytes of use.
++    fn ram_value(bytes: u64) -> String {
++        if bytes == 0 { "UNKNOWN".to_owned() } else { format!("{:.1} GB", gb(bytes)) }
++    }
++
+     /// One monochrome VRAM meter; detailed pool accounting stays in telemetry.
+     fn memory(rows: &mut Vec<Row>, budget: u64, used: u64) {
+         let total = budget.max(used).max(1);
+         let share = |bytes: u64| {
+@@ -299,9 +304,12 @@ mod sampler {
+             // use, the target the layer aims to stay under
+             // (`crate::cardmem`) and the budget, then that memory by the
+             // layer's pools ([`memory`]); and the PC's memory shared with
+             // the card once it is used.
+-            rows.push(line("RAM", format!("{:.1} GB", gb(crate::host::private_resident())), Tone::Value));
++            // Private working set and private commit are different Windows counters.
++            // Older systems may report commit as a fallback for the resident field.
++            rows.push(line("RAM RESIDENT", ram_value(crate::host::private_resident()), Tone::Value));
++            rows.push(line("RAM COMMIT", ram_value(crate::host::private_bytes()), Tone::Value));
+             if let Some(g) = crate::host::host().and_then(|h| h.video_memory_groups()) {
+                 let over = |group: [u64; 4]| if group[1] > group[0] { Tone::Fixed } else { Tone::Value };
+                 let target = crate::cardmem::figures().map_or(g[0][0], |f| f.target());
+                 rows.push(line("VRAM USED", format!("{:.1} GB", gb(g[0][1])), over(g[0])));
+@@ -343,8 +351,14 @@ mod sampler {
+     #[cfg(test)]
+     mod r373_tests {
+         use super::*;
+ 
++        #[test]
++        fn r579_zero_memory_is_unknown() {
++            assert_eq!(ram_value(0), "UNKNOWN");
++            assert_eq!(ram_value(1 << 30), "1.0 GB");
++        }
++
+         #[test]
+         fn f9_status_has_sections_without_removing_frame_memory_or_pipeline_metrics() {
+             let s = Sampler {
+                 toggles: 0,
+@@ -362,9 +376,11 @@ mod sampler {
+             assert!(labels.contains(&"NEPTUNE STATUS"));
+             assert_eq!(panel.rows[0].spans[0].text, "NEPTUNE STATUS");
+             assert!(!panel.rows[0].spans[0].text.contains('/'));
+             assert!(labels.contains(&"PIPELINES"));
+-            assert!(labels.contains(&"RAM"));
++            assert!(labels.contains(&"RAM RESIDENT"));
++            assert!(labels.contains(&"RAM COMMIT"));
++            assert!(!labels.contains(&"RAM"));
+             assert!(labels.contains(&"F5"));
+             assert!(panel.rows.len() <= 22);
+             assert!(!labels.iter().any(|s| s.contains(" / ")));
+             assert!(labels.contains(&"VRAM USED") || crate::host::host().is_none());
