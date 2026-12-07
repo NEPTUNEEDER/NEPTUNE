@@ -1,0 +1,18 @@
+NEPTUNE NATIVE SOURCE SNAPSHOT R664
+2026-12-08
+
+Purpose: share the actual Windows native source with team members.
+Source: R650 pipeline reference retention + R635 owner-bounded private-data cleanup.
+Matches the R664 plain release source hashes. No diagnostics added.
+R663 diagnostic heavy run 540.059 s, code 0. Heavy windows median 15.9 FPS.
+Stable 30 FPS: FAIL. Player-controlled gameplay: UNVERIFIED.
+Adaptive 4/6/8GB governor: NOT VERIFIED. 29 missing compute shaders remain open.
+
+Build: cargo test --locked --offline -p larp-gpu --features diagnostics
+Build: cargo build --release --locked --offline -p larp
+Required local SDK and existing Cargo dependency cache are not bundled.
+Game files, screenshots, private caches, EXE, and shader replacements are not included.
+Upstream source attribution is retained in README.md and LICENSE.
+Source integration to main: BLOCKED pending independent verification.
+Team: branch from this snapshot, push your own branch and submit a PR.
+Upstream vendor whitespace remains byte-identical.
