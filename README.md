@@ -32,7 +32,7 @@ The public `main` branch provides **`neptune-pe`**, a bounded PE32+ reader and s
 | Player-controlled gameplay | unverified | unverified |
 | Production readiness | blocked | blocked |
 
-**Latest recorded experiment:** [R493 native repeat soak](docs/R493-NATIVE-SOAK-CRASH.md) on 2026-12-07. The R488 candidate executed the local title but crashed after **179.535 seconds** with **0xC0000005**. The requested 540-second soak **failed**. A previous run surviving 543 seconds does not invalidate the repeat failure.
+**Latest recorded experiment:** [R494 guarded native soak](docs/R494-NATIVE-SOAK-PERFORMANCE.md) on 2026-12-07. The experimental R488 candidate completed **543.377 seconds** and exited cleanly, but measured world-window FPS P50 was **16.8 FPS**, and stable 30 FPS **failed**. [R493](docs/R493-NATIVE-SOAK-CRASH.md) crashed after 179.535 seconds; [R496](docs/R494-NATIVE-SOAK-PERFORMANCE.md#remaining-blockers) later reported GPU device removal. One surviving run does not prove long-term stability.
 
 ## ENGINEERING
 
@@ -59,6 +59,7 @@ This checks the public `neptune-pe` source. It is **not** a compatibility test f
 - [Contribution rules](CONTRIBUTING.md)
 - [R371 F5 and preloader native investigation](docs/R371-NATIVE-F5-240S-PRELOADER-FORENSICS.md)
 - [R493 crash and failed long soak](docs/R493-NATIVE-SOAK-CRASH.md)
+- [R494 guarded native soak and performance audit](docs/R494-NATIVE-SOAK-PERFORMANCE.md)
 - [Original investigation README — archived verbatim](docs/archive/README-2026-12-06.md)
 - [Engineering history](TASK-LEDGER.TXT)
 
