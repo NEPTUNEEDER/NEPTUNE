@@ -1,0 +1,96 @@
+diff --git a/crates/larp-gpu/src/cardmem.rs b/crates/larp-gpu/src/cardmem.rs
+index 073a3f8..d9d5a8f 100644
+--- a/crates/larp-gpu/src/cardmem.rs
++++ b/crates/larp-gpu/src/cardmem.rs
+@@ -227,10 +227,14 @@ pub fn texture_drop_status() -> String {
+ /// Whether the streamed textures' heaps may grow by `bytes`: the use, with
+ /// what those heaps grew by since the frame's look, stays at or under the
+ /// target. With no figures, they may.
++fn growth_permitted(used: u64, grown: u64, bytes: u64, target: u64) -> bool {
++    target.checked_sub(used).and_then(|room| room.checked_sub(grown)).is_some_and(|room| bytes <= room)
++}
++
+ pub(crate) fn may_grow(bytes: u64) -> bool {
+     let (Some(f), at_look) = look() else { return true };
+     let grown = crate::texheap::bytes().map_or(0, |[heaps, _]| heaps.saturating_sub(at_look));
+-    f.used + grown + bytes <= f.target()
++    growth_permitted(f.used, grown, bytes, f.target())
+ }
+ 
+ /// Whether a copy of title memory of `bytes` may be made in the card's
+@@ -239,13 +243,17 @@ pub(crate) fn may_grow(bytes: u64) -> bool {
+ /// before its textures and targets are on the card: the fifth is theirs.
+ /// With no figures, it may. What was allowed since the frame's look is
+ /// counted with the use: a load makes many copies between two looks.
++/// Reserve a card placement once, even when background copy threads race.
++fn reserve_placed(used: u64, limit: u64, bytes: u64, reserved: &AtomicU64) -> bool {
++    let Some(room) = limit.checked_sub(used) else { return false };
++    reserved.fetch_update(Relaxed, Relaxed, |before| {
++        before.checked_add(bytes).filter(|&after| after <= room)
++    }).is_ok()
++}
++
+ pub(crate) fn may_place(bytes: u64) -> bool {
+     let Some(f) = figures() else { return true };
+-    let may = f.used + PLACED_SINCE.load(Relaxed) + bytes <= f.budget / 10 * 8;
+-    if may {
+-        PLACED_SINCE.fetch_add(bytes, Relaxed);
+-    }
+-    may
++    reserve_placed(f.used, f.budget / 10 * 8, bytes, &PLACED_SINCE)
+ }
+ 
+ /// Whether the host copies of the title's alias pool share memory as the
+@@ -352,3 +360,52 @@ pub(crate) fn line(a: &crate::hostmem::Account, kept: u64) -> String {
+         mb(c[PLACED_SMALL_SAVED]),
+     )
+ }
++
++#[cfg(test)]
++mod r554_budget_tests {
++    use super::{growth_permitted, reserve_placed};
++    use std::sync::atomic::{AtomicU64, Ordering::Relaxed};
++    use std::sync::Barrier;
++
++    #[test]
++    fn r554_growth_check_rejects_overflow_and_exact_boundary() {
++        assert!(growth_permitted(700, 200, 100, 1000));
++        assert!(!growth_permitted(700, 200, 101, 1000));
++        assert!(!growth_permitted(u64::MAX - 8, 4, 16, u64::MAX));
++    }
++
++    #[test]
++    fn r554_placement_check_rejects_overflow_and_denials_leave_ledger_unchanged() {
++        let reserved = AtomicU64::new(7);
++        assert!(!reserve_placed(u64::MAX - 8, u64::MAX, 20, &reserved));
++        assert_eq!(reserved.load(Relaxed), 7);
++        assert!(!reserve_placed(1024, 1000, 1, &reserved));
++        assert_eq!(reserved.load(Relaxed), 7);
++        assert!(!reserve_placed(100, 110, 4, &reserved));
++        assert_eq!(reserved.load(Relaxed), 7);
++        assert!(reserve_placed(100, 111, 4, &reserved));
++        assert_eq!(reserved.load(Relaxed), 11);
++    }
++
++    #[test]
++    fn r554_concurrent_admission_never_exceeds_the_limit() {
++        for _ in 0..3 {
++            let reserved = AtomicU64::new(0);
++            let start = Barrier::new(32);
++            let grants = std::thread::scope(|scope| {
++                let mut tasks = Vec::new();
++                for _ in 0..32 {
++                    let begin = &start;
++                    let ledger = &reserved;
++                    tasks.push(scope.spawn(move || {
++                        begin.wait();
++                        reserve_placed(0, 8 * 1024, 1024, ledger)
++                    }));
++                }
++                tasks.into_iter().map(|t| t.join().unwrap()).filter(|&granted| granted).count()
++            });
++            assert_eq!(grants, 8, "all granted copies must fit the same budget");
++            assert_eq!(reserved.load(Relaxed), 8192);
++        }
++    }
++}
