@@ -28,7 +28,7 @@ The public `main` branch provides **`neptune-pe`**, a bounded PE32+ reader and s
 | Player-controlled gameplay | unverified | unverified |
 | Production readiness | blocked | blocked |
 
-**Latest recorded experiment:** [R494 guarded native soak](docs/R494-NATIVE-SOAK-PERFORMANCE.md) on 2026-12-07. The experimental R488 candidate completed **543.377 seconds** and exited cleanly, but measured high-draw-window FPS P50 was **16.8 FPS**, and stable 30 FPS **failed**. Captured imagery still included credits, so player-controlled gameplay remains unverified. [R493](docs/R493-NATIVE-SOAK-CRASH.md) crashed after 179.535 seconds; [R496](docs/R494-NATIVE-SOAK-PERFORMANCE.md#remaining-blockers) later reported GPU device removal. One surviving run does not prove long-term stability.
+**Latest recorded experiment:** [R501 preload-worker native test](docs/R501-NATIVE-DEVICE-REMOVED.md), 2026-12-07. With eight preload workers, the owner-local R488 candidate rendered a 3D dialogue scene but **crashed after 451.294 seconds** with GPU device removal (`0x887A0005`); requested 540 s soak **FAIL**. High-draw window FPS P50 **15.9**, stable 30 FPS **FAIL**. [R494](docs/R494-NATIVE-SOAK-PERFORMANCE.md) previously survived 543.377 s with 16.8 high-draw FPS P50; scene and cache alignment differ, so no worker-count performance claim is supported. Player-controlled gameplay remains **UNVERIFIED**.
 
 ## ENGINEERING
 
@@ -56,6 +56,7 @@ This checks the public `neptune-pe` source. It is **not** a compatibility test f
 - [R371 F5 and preloader native investigation](docs/R371-NATIVE-F5-240S-PRELOADER-FORENSICS.md)
 - [R493 crash and failed long soak](docs/R493-NATIVE-SOAK-CRASH.md)
 - [R494 guarded native soak and performance audit](docs/R494-NATIVE-SOAK-PERFORMANCE.md)
+- [R501 eight-worker crash and frame pacing evidence](docs/R501-NATIVE-DEVICE-REMOVED.md)
 - [Original investigation README — archived verbatim](docs/archive/README-2026-12-06.md)
 - [Engineering history](TASK-LEDGER.TXT)
 
