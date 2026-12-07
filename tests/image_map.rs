@@ -220,6 +220,23 @@ fn rejects_unaligned_section_and_raw_start() {
 }
 
 #[test]
+fn rejects_nonzero_section_raw_sizes_without_file_alignment() {
+    for at in [0x188usize, 0x188 + 40] {
+        for raw_size in [1u32, 0x1ff] {
+            let mut b = synthetic();
+            put32(&mut b, at + 16, raw_size);
+            for base in [PREFERRED, ACTUAL] {
+                assert_eq!(
+                    map_synthetic(&b, base),
+                    Err(MapError::Invalid("unaligned raw section")),
+                    "section header {at:#x}, raw size {raw_size:#x}, base {base:#x}"
+                );
+            }
+        }
+    }
+}
+
+#[test]
 fn rejects_directory_not_backed_by_file_bytes() {
     let mut b = synthetic();
     put32(&mut b, 0x98 + 112 + 5 * 8 + 4, 0x201);

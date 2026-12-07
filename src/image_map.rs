@@ -141,7 +141,10 @@ pub fn map_synthetic(input: &[u8], mapped_base: u64) -> Result<SyntheticImage, M
         }
         let end = span(rva, extent, len)?;
         if raw_size != 0 {
-            if !raw.is_multiple_of(file_align) || raw < headers {
+            if !raw_size.is_multiple_of(file_align)
+                || !raw.is_multiple_of(file_align)
+                || raw < headers
+            {
                 return Err(bad("unaligned raw section"));
             }
             span(raw, raw_size, input.len())?;
