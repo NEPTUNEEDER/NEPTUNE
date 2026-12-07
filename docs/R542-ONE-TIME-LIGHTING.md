@@ -31,3 +31,26 @@ Owner-native R541, same R529 binary with wait0: heavy windows at 3029–4818 dra
 Native pass criteria: user-visible lighting/shadow/skin correctness versus same-scene control, all source/game integrity SHA checks, no lost critical draw, no device removal, no memory guard, strict 575s and actual input-to-player-motion receipt. Native FPS gain and 30fps stable are NOT VERIFIED. A cosmetic screenshot or cutscene is NOT player-controlled gameplay proof.
 
 Keep current production and R506/R518/R529/R531 binaries untouched. Rollback: run pinned R518/R529 executable, or back out the patch in isolated worktree. No scheduled tasks, driver changes or merge into main. See [NEPTUNE issue #249](https://github.com/NEPTUNEEDER/NEPTUNE/issues/249).
+
+## R545 final native result (terminal, not pending)
+
+R545 launched the exact staged binary `b31a05cf9f060ebc822c9eaa194f279f85b0963aecbe91023f551cb393656947` against the original game at 1664x936 with `LARP_PIPELINE_WAIT_MS=8`, eight subrender workers, twelve preloader threads, DRED and card times. `LARP_PRELOAD_EXACT_QUADS` was unset to isolate the lighting change. Tool invocation returned `tool failed internally` while the process remained alive. **No retry/double launch:** process PID3208 and its state were observed separately until the native process exited.
+
+- `OBSERVED_WALL_S=425.312`; `NATIVE_EXIT_CODE=0`; `CLOSE_REASON=RESOURCE_GUARD` with cooperative shutdown; `SOAK_VERDICT=RESOURCE_GUARD` **FAIL** (575s required).
+- Minimum observed free RAM 8,381,688 KiB, below the 8 GiB guard. Peak process private memory 18,891,628,544 bytes. The 20 GiB process threshold was not hit.
+- `GAME_INPUT_SHA256_UNCHANGED=PASS`. Original game was not modified. 
+- R545 stderr SHA-256 `56c3e35176a29c2b9ca010fe0302ac658bc5939be99a138fffdbf2254682ab17` (1,015,522 bytes). State SHA-256 `6522f67fc5e221e1241993b66cd483c28d60395eb10aa1abd3f5ca0840c53b0d`.
+- R548 native-log audit used an executable regex negative/zero control, checked all three original log hashes and state terminal gates before and after reading. Audit script command receipt `780574fc1adfca29a876e0f0`. Local manifest `D:\Projects\NEPTUNE\private-evidence\R548-LIGHTING-AUDIT-20261207\MANIFEST.TXT` SHA-256 `05ef74af0b8729a8632aac4fe50f8b83d9e353fcdd0919743c9ad4eb1545e877`.
+- R548 heavy-world classification: rolling windows with at least 500 draws/frame. These are **unpaired frames and scenes**, so the medians cannot establish regression or improvement in FPS.
+
+| Run | Heavy windows | Median window FPS | Heavy windows with dropped PSO draws | Maximum dropped draws/frame in one window | Termination |
+| --- | ---: | ---: | ---: | ---: | --- |
+| R540, old wait8 | 26 | 20.55 | 8 | 757 | PREMATURE_EXIT at 290.824s |
+| R541, old wait0 | 54 | 24.15 | 11 | 1 | RESOURCE_GUARD at 414.699s |
+| R545, fixed wait8 | 52 | 21.80 | 19 | 750 | RESOURCE_GUARD at 425.312s |
+
+The local lighting patch protects eight known one-time shader passes but **does not eliminate generic pipeline draw drops or establish 30 stable FPS**. Every run emitted 29 malformed `shader.dxil` missing-DXIL-part warning lines; those remain an independent shader-translation/rendering defect.
+
+R547 diagnostic compared SHA-pinned PNG captures at 240s and 270s from all three runs. Original PNG hashes were unchanged, and JPEG previews were generated for visual review. The images show **different scenes and timeline positions** (e.g. credits in R541 vs interior cutscene in R545), so changes in median luminance cannot be interpreted as proof of a lighting fix. At R545 270s, face details and lighting are visible in the inspected preview, but same-frame baseline parity is **UNVERIFIED**. R547 script receipt `370285998e08ecb18794c4c0`.
+
+This is a real compiled source fix with RED/GREEN regression and a real native launch, but the final correctness/FPS/575s/gameplay gates remain open. Do not merge or promote on source tests alone. Next issue: narrow per-hash draw evidence, avoid one-time drops, diagnose the 29 malformed DXIL cases, and solve memory growth without increasing preload pressure.
