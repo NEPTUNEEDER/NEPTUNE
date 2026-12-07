@@ -10,7 +10,7 @@ The user-reported regression is 5–7 FPS with low GPU BUSY, high frame time and
 
 Native R607 diagnostic EXE `E:\NEPTUNE-R607-PIPELINE-OWNER-RUNTIME\NEPTUNE.exe`, SHA-256 `c1bb00ca01f2f7b5f89083fd380da4152dc1d2729a60e7302e4e0546ee3845dd`.
 
-Game in `D:\Projects\NEPTUNE\GAME\GTA6.Xbox.v1.0.2.1\game_scarlett_master.exe`, SHA-256 `e95020b2fa4a721db3df59fdecf75621730ac559d8835252f6c3b658d5a08993`. The runner tests with a private game path only; no game files or captures are committed.
+Game in `D:\Projects\NEPTUNE\GAME\GTA6.Xbox.v1.0.2.1\game_scarlett_master.exe`, SHA-256 `e95020b2fa4a721db3df59fdecf75621730ac559d8835252f6c3b658d5a08993`. The runner tests with a private game path only; no game files or captures are committed. The native test script was normalized to LF after the first Windows CI run rejected mixed line endings with R236_NONCANONICAL_INDEX_EOL. No runtime logic was altered by that normalization.
 
 Native source `crates/larp-gpu/src/reflex.rs`, SHA-256 `e7a9f981bf36e656b7e203a52c898f551f6fac479e1effc8c16c58b818205011`. It calls `NvAPI_D3D_Sleep` before the title update tick while low latency is active, and records sleep duration only in debug logs. `crates/larp-game/src/settings.rs` SHA-256 `a52ae4b51cb03609a2b75a6a8bcffe3845a954f8a851e6e55eecabcc2552fd81` supports `LARP_REFLEX=off|on|boost` already. This is an existing control. No new governor is needed to test it.
 
@@ -48,8 +48,8 @@ R617 disabled GPU timestamp profiling and changed subrender workers relative to 
 
 `tools/R620-REFLEX-OFF-NATIVE-575S.ps1` is a source copy of the existing R617 runner, with an isolated output path, corrected run labels and just one runtime setting change: `LARP_REFLEX=off`. It preserves `SUBRENDER_WORKERS=4`, `LARP_CARD_TIMES=0`, 1664×936, preloader threads 12, pipeline wait 8 ms, 30 FPS cap, native TAA2, shader manifest and EXE hashes. The original native runtime and game are not rebuilt.
 
-- Script SHA-256 `5ad43ffef52859576ca55b07de9714aef80dd098256a785aafac51b44b279830`.
-- Existing verdict selftests **9/9 PASS**, signed receipt `4f95a92cc577cb495072b1fa`, signature verified.
+- Script SHA-256 `f5060e62b9d904e86959c8ee7c2a18b0912693db0858d08d69578722623483f4`.
+- Existing verdict selftests **9/9 PASS**, signed receipt `eb3e98cf777fcf086aa1b78c`, signature verified (canonical LF script); earlier mixed-EOL selftest receipt `4f95a92cc577cb495072b1fa` also passed.
 - Native R620 run **PENDING** while another owner-local `NEPTUNE.exe` is running. Do not kill or duplicate.
 - Native runner keeps C/D/E disk guards, RAM/private guards, SHA preconditions, owned-process identity, capture checkpoints, cooperative `SC_CLOSE`, early abort after sustained below-10 FPS for >=30 sec after 180-sec grace.
 - An exit code of 0 after FPS abort is **not** 575-second soak PASS. A-B scene mismatch blocks FPS improvement claims even if one run's FPS is higher.
