@@ -29,17 +29,19 @@ Strict verdict self-test: 7/7 cases PASS (premature zero/nonzero exit, native ac
 
 ## Native performance — R494
 
-An exact-hash postrun analyzer parsed 102 FPS windows and 102 Present windows. It retained 75 world-like windows with more than 500 draws per frame and no pending pipelines:
+An exact-hash postrun analyzer parsed 102 FPS windows and 102 Present windows. It retained 75 high-draw windows with more than 500 draws per frame and no pending pipelines. **This filter does not prove world gameplay**:
 
 | Metric | Observed |
 | --- | ---: |
-| World-window FPS P50 | 16.8 FPS |
+| High-draw-window FPS P50 | 16.8 FPS |
 | Median across windows of Present P95 | 79.3 ms |
 | P95 across windows of Present P95 | 216.9 ms |
 | Worst reported longest Present gap | 10,109.1 ms |
-| World windows with Present P95 above 50 ms | 75 of 75 |
+| High-draw windows with Present P95 above 50 ms | 75 of 75 |
 | Windows with longest gap above 500 ms | 13 |
 | Windows with longest gap above 1000 ms | 9 |
+
+**Native image witness:** private PNG checkpoint 125 shows a loading spinner, checkpoint 375 shows stylized illustrated content, and checkpoint 400 visibly displays a Quality Assurance credits sequence. Thus the high-draw filter must not be called a world gameplay classifier. Private images remain unpublished.
 
 **STABLE_30FPS=FAIL. PLAYER_CONTROLLED_GAMEPLAY=UNVERIFIED.** Metrics are per logging window, not per-frame tracing. Previous runs are not matched same-scene A/B controls and do not prove optimization.
 
