@@ -1,0 +1,144 @@
+diff --git a/crates/larp-gpu/src/cardmem.rs b/crates/larp-gpu/src/cardmem.rs
+index 073a3f8..5fe6d2a 100644
+--- a/crates/larp-gpu/src/cardmem.rs
++++ b/crates/larp-gpu/src/cardmem.rs
+@@ -230,7 +230,7 @@ pub fn texture_drop_status() -> String {
+ pub(crate) fn may_grow(bytes: u64) -> bool {
+     let (Some(f), at_look) = look() else { return true };
+     let grown = crate::texheap::bytes().map_or(0, |[heaps, _]| heaps.saturating_sub(at_look));
+-    f.used + grown + bytes <= f.target()
++    fits_under(f.used, grown, bytes, f.target())
+ }
+ 
+ /// Whether a copy of title memory of `bytes` may be made in the card's
+@@ -239,13 +239,25 @@ pub(crate) fn may_grow(bytes: u64) -> bool {
+ /// before its textures and targets are on the card: the fifth is theirs.
+ /// With no figures, it may. What was allowed since the frame's look is
+ /// counted with the use: a load makes many copies between two looks.
++/// Reject an allowance if adding requested bytes would overflow.
++fn fits_under(used: u64, pending: u64, bytes: u64, limit: u64) -> bool {
++    used.checked_add(pending)
++        .and_then(|total| total.checked_add(bytes))
++        .is_some_and(|total| total <= limit)
++}
++
++/// Reserve the GPU-memory allowance atomically, including competing requests.
++fn admit_place(pending: &AtomicU64, used: u64, bytes: u64, limit: u64) -> bool {
++    pending.fetch_update(Relaxed, Relaxed, |already| {
++        let next = already.checked_add(bytes)?;
++        used.checked_add(next).filter(|&total| total <= limit)?;
++        Some(next)
++    }).is_ok()
++}
++
+ pub(crate) fn may_place(bytes: u64) -> bool {
+     let Some(f) = figures() else { return true };
+-    let may = f.used + PLACED_SINCE.load(Relaxed) + bytes <= f.budget / 10 * 8;
+-    if may {
+-        PLACED_SINCE.fetch_add(bytes, Relaxed);
+-    }
+-    may
++    admit_place(&PLACED_SINCE, f.used, bytes, f.budget / 10 * 8)
+ }
+ 
+ /// Whether the host copies of the title's alias pool share memory as the
+@@ -303,6 +315,11 @@ pub(crate) fn add(what: usize, n: u64) {
+     COUNT[what].fetch_add(n, Relaxed);
+ }
+ 
++/// Separate OS bytes not named by pools from named bytes above the OS count.
++fn accounting_delta(os_used: u64, named: u64) -> (u64, u64) {
++    (os_used.saturating_sub(named), named.saturating_sub(os_used))
++}
++
+ /// The budget's part of the account's line (`crate::hostmem` `line`), with
+ /// `kept` bytes of kept textures and the account `a`; the counts are since
+ /// the last call.
+@@ -322,7 +339,9 @@ pub(crate) fn line(a: &crate::hostmem::Account, kept: u64) -> String {
+     by[Class::TitleDemand as usize] -= kept;
+     by[Class::Cache as usize] += kept + a.free[crate::hostmem::Place::Card as usize];
+     let named: u64 = by.iter().sum();
+-    by[Class::Required as usize] += f.used.saturating_sub(named);
++    // The OS knows about allocations not named by a hostmem pool. Do not
++    // invent Required ownership for that difference.
++    let (unassigned, named_above_os) = accounting_delta(f.used, named);
+     let classes = CLASSES.iter().map(|&(class, name)| format!("{name} {}", mb(by[class as usize]))).collect::<Vec<_>>().join(", ");
+     let heaps = crate::texheap::blocks().map_or(String::new(), |[blocks, pooled, all]| {
+         format!(
+@@ -332,8 +351,7 @@ pub(crate) fn line(a: &crate::hostmem::Account, kept: u64) -> String {
+         )
+     });
+     format!(
+-        "; the card's budget: target {} of a budget of {}{}, the use {} it by {}; by class: {classes} (what no pool names \
+-         is with the required){heaps}; since the last line: {} of {} looks over the target, {} kept textures dropped for \
++        "; the card's budget: target {} of a budget of {}{}, the use {} it by {}; by class: {classes}; OS use not assigned to pools {} MB, pool account above OS use {} MB{heaps}; since the last line: {} of {} looks over the target, {} kept textures dropped for \
+          it ({} MB), {} textures placed in a heap made past it, {} given a heap of their own; of {} streamed textures \
+          placed {} on 4 KiB, {} MB less than at 64 KiB",
+         mb(f.target()),
+@@ -341,6 +359,8 @@ pub(crate) fn line(a: &crate::hostmem::Account, kept: u64) -> String {
+         if f.budget < f.system { " (--card-budget)" } else { "" },
+         if f.used > f.target() { "over" } else { "under" },
+         mb(f.used.abs_diff(f.target())),
++        mb(unassigned),
++        mb(named_above_os),
+         c[LOOKS_OVER],
+         c[LOOKS],
+         c[KEPT_DROPPED],
+@@ -352,3 +372,57 @@ pub(crate) fn line(a: &crate::hostmem::Account, kept: u64) -> String {
+         mb(c[PLACED_SMALL_SAVED]),
+     )
+ }
++
++
++#[cfg(test)]
++mod r553_tests {
++    use super::{accounting_delta, admit_place, fits_under};
++    use std::sync::atomic::{AtomicU64, Ordering::Relaxed};
++
++    #[test]
++    fn accounting_does_not_invent_required_ownership() {
++        assert_eq!(accounting_delta(700, 500), (200, 0));
++        assert_eq!(accounting_delta(500, 700), (0, 200));
++        assert_eq!(accounting_delta(500, 500), (0, 0));
++        assert_eq!(accounting_delta(u64::MAX, 0), (u64::MAX, 0));
++    }
++
++    #[test]
++    fn growth_rejects_overflow_and_preserves_exact_fit() {
++        assert!(fits_under(80, 10, 10, 100));
++        assert!(!fits_under(80, 10, 11, 100));
++        assert!(!fits_under(u64::MAX, 1, 1, u64::MAX));
++        assert!(!fits_under(0, 0, u64::MAX, u64::MAX - 1));
++        assert!(fits_under(0, 0, u64::MAX, u64::MAX));
++    }
++
++    #[test]
++    fn competing_threads_cannot_overbook() {
++        const THREADS: usize = 32;
++        let pending = AtomicU64::new(0);
++        let gate = std::sync::Barrier::new(THREADS);
++        std::thread::scope(|scope| {
++            let jobs: Vec<_> = (0..THREADS)
++                .map(|_| scope.spawn(|| {
++                    gate.wait();
++                    admit_place(&pending, 64, 64, 256)
++                }))
++                .collect();
++            let admitted = jobs.into_iter().map(|j| j.join().unwrap()).filter(|&ok| ok).count();
++            assert_eq!(admitted, 3);
++        });
++        assert_eq!(pending.load(Relaxed), 192);
++    }
++
++    #[test]
++    fn denied_admission_does_not_advance_or_wrap() {
++        let pending = AtomicU64::new(8);
++        assert!(!admit_place(&pending, 92, 1, 100));
++        assert_eq!(pending.load(Relaxed), 8);
++        assert!(admit_place(&pending, 92, 0, 100));
++        assert_eq!(pending.load(Relaxed), 8);
++        let pending = AtomicU64::new(u64::MAX);
++        assert!(!admit_place(&pending, 0, 1, u64::MAX));
++        assert_eq!(pending.load(Relaxed), u64::MAX);
++    }
++}

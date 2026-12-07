@@ -1,0 +1,63 @@
+diff --git a/crates/larp-gpu/src/cardmem.rs b/crates/larp-gpu/src/cardmem.rs
+index d9d5a8f..06cf70a 100644
+--- a/crates/larp-gpu/src/cardmem.rs
++++ b/crates/larp-gpu/src/cardmem.rs
+@@ -311,6 +311,11 @@ pub(crate) fn add(what: usize, n: u64) {
+     COUNT[what].fetch_add(n, Relaxed);
+ }
+ 
++/// Preserve the gap between DXGI OS-local use and hostmem-accounted pools.
++fn accounting_delta(os_used: u64, named: u64) -> (u64, u64) {
++    (os_used.saturating_sub(named), named.saturating_sub(os_used))
++}
++
+ /// The budget's part of the account's line (`crate::hostmem` `line`), with
+ /// `kept` bytes of kept textures and the account `a`; the counts are since
+ /// the last call.
+@@ -330,7 +335,9 @@ pub(crate) fn line(a: &crate::hostmem::Account, kept: u64) -> String {
+     by[Class::TitleDemand as usize] -= kept;
+     by[Class::Cache as usize] += kept + a.free[crate::hostmem::Place::Card as usize];
+     let named: u64 = by.iter().sum();
+-    by[Class::Required as usize] += f.used.saturating_sub(named);
++    // DXGI includes allocations outside hostmem. Unknown bytes have no
++    // proven Required owner; do not relabel them as one of the pools.
++    let (unassigned, named_above_os) = accounting_delta(f.used, named);
+     let classes = CLASSES.iter().map(|&(class, name)| format!("{name} {}", mb(by[class as usize]))).collect::<Vec<_>>().join(", ");
+     let heaps = crate::texheap::blocks().map_or(String::new(), |[blocks, pooled, all]| {
+         format!(
+@@ -340,8 +347,7 @@ pub(crate) fn line(a: &crate::hostmem::Account, kept: u64) -> String {
+         )
+     });
+     format!(
+-        "; the card's budget: target {} of a budget of {}{}, the use {} it by {}; by class: {classes} (what no pool names \
+-         is with the required){heaps}; since the last line: {} of {} looks over the target, {} kept textures dropped for \
++        "; the card's budget: target {} of a budget of {}{}, the use {} it by {}; by class: {classes}; OS local use unassigned {} MB, pool account above OS use {} MB{heaps}; since the last line: {} of {} looks over the target, {} kept textures dropped for \
+          it ({} MB), {} textures placed in a heap made past it, {} given a heap of their own; of {} streamed textures \
+          placed {} on 4 KiB, {} MB less than at 64 KiB",
+         mb(f.target()),
+@@ -349,6 +355,8 @@ pub(crate) fn line(a: &crate::hostmem::Account, kept: u64) -> String {
+         if f.budget < f.system { " (--card-budget)" } else { "" },
+         if f.used > f.target() { "over" } else { "under" },
+         mb(f.used.abs_diff(f.target())),
++        mb(unassigned),
++        mb(named_above_os),
+         c[LOOKS_OVER],
+         c[LOOKS],
+         c[KEPT_DROPPED],
+@@ -409,3 +417,16 @@ mod r554_budget_tests {
+         }
+     }
+ }
++
++#[cfg(test)]
++mod r566_accounting_tests {
++    use super::accounting_delta;
++
++    #[test]
++    fn unassigned_os_local_bytes_remain_unclassified() {
++        assert_eq!(accounting_delta(700, 500), (200, 0));
++        assert_eq!(accounting_delta(500, 700), (0, 200));
++        assert_eq!(accounting_delta(500, 500), (0, 0));
++        assert_eq!(accounting_delta(u64::MAX, 0), (u64::MAX, 0));
++    }
++}
