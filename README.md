@@ -1,66 +1,88 @@
 <p align="center">
-  <img src="docs/assets/neptune-owner-banner.svg" alt="NEPTUNE — native x86-64 Windows compatibility and graphics runtime" width="643">
+  <img src="docs/assets/neptune-owner-banner.svg" width="643" alt="NEPTUNE — native x86-64 Windows compatibility and graphics runtime">
 </p>
 
 <p align="center">
-  <img alt="Windows x86-64" src="https://img.shields.io/badge/target-Windows%20x86--64-24343f?style=flat-square">
-  <img alt="Rust" src="https://img.shields.io/badge/language-Rust-24343f?style=flat-square">
-  <img alt="Research status" src="https://img.shields.io/badge/status-investigation-587f83?style=flat-square">
-  <a href="LICENSE"><img alt="GPL-3.0-only" src="https://img.shields.io/badge/license-GPL--3.0--only-24343f?style=flat-square"></a>
+  <a href=".github/workflows/ci.yml"><img src="https://github.com/NEPTUNEEDER/NEPTUNE/actions/workflows/ci.yml/badge.svg?branch=main" alt="Windows CI"></a>
+  <img src="https://img.shields.io/badge/platform-Windows%20x86--64-24343f?style=flat-square" alt="Windows x86-64">
+  <img src="https://img.shields.io/badge/language-Rust-24343f?style=flat-square" alt="Rust">
+  <img src="https://img.shields.io/badge/status-research-587f83?style=flat-square" alt="Research status">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0--only-24343f?style=flat-square" alt="GPL-3.0-only"></a>
+</p>
+
+<p align="center">
+  <a href="#what-is-neptune">About</a> ·
+  <a href="#architecture">Architecture</a> ·
+  <a href="#build-and-test">Build</a> ·
+  <a href="#evidence">Evidence</a> ·
+  <a href="CONTRIBUTING.md">Contributing</a>
 </p>
 
 ---
 
-NEPTUNE is an independent, low-level compatibility and graphics runtime for native Windows x86-64. The work focuses on execution, ABI boundaries, memory, D3D12, shaders and reproducible hardware evidence.
+## What is NEPTUNE?
 
-**Not a game port. Not a full-system emulator. Not a playable release.**
+NEPTUNE is an independent, low-level compatibility and graphics runtime research project for **native Windows x86-64**. Its work covers PE loading, the Win64 ABI, memory ownership, D3D12, shaders and repeatable native test evidence.
 
-## CURRENT STATE
+**Not a commercial game port. Not a full-system emulator. Not a playable public release.**
 
-The public `main` branch provides **`neptune-pe`**, a bounded PE32+ reader and synthetic Win64 ABI and D3D12 fixtures. It does **not** run commercial titles. The owner-local experimental title runtime is separate; its results are research evidence, not features shipped by this repository.
+The public repository is intentionally smaller than the private hardware research environment. Public claims refer to the code actually published here.
 
-| Area | Public `main` | Owner-local research |
+## Current state
+
+| Area | Public `main` | Owner-local experiment |
 | --- | --- | --- |
-| PE32+ and Win64 | bounded reader, synthetic fixtures | native execution experiments |
-| D3D12 and shaders | synthetic fixtures | GPU translation and pipeline studies |
-| Game execution | not supported | native title launch observed |
-| Stable 30 FPS | unverified | not achieved |
-| Player-controlled gameplay | unverified | unverified |
-| Production readiness | blocked | blocked |
+| PE32+ and Win64 | bounded `neptune-pe` reader and synthetic ABI tests | native title-execution experiments |
+| D3D12 and shaders | synthetic validation fixtures | command mapping, shader and pipeline studies |
+| Commercial title | **not supported** | native launch and 3D rendering observed |
+| Player-controlled gameplay | not supported | **unverified** |
+| Stable 30 FPS | not claimed | **not achieved** |
+| Production release | **blocked** | **blocked** |
 
-**Latest recorded experiment:** [R501 preload-worker native test](docs/R501-NATIVE-DEVICE-REMOVED.md), 2026-12-07. With eight preload workers, the owner-local R488 candidate rendered a 3D dialogue scene but **crashed after 451.294 seconds** with GPU device removal (`0x887A0005`); requested 540 s soak **FAIL**. High-draw window FPS P50 **15.9**, stable 30 FPS **FAIL**. [R494](docs/R494-NATIVE-SOAK-PERFORMANCE.md) previously survived 543.377 s with 16.8 high-draw FPS P50; scene and cache alignment differ, so no worker-count performance claim is supported. Player-controlled gameplay remains **UNVERIFIED**.
+An owner-local R494 strict 540-second test survived **543.377 seconds** with a clean exit but achieved only **16.8 FPS** median in high-draw telemetry windows. Later R494, R501 and R502 native tests ended early with GPU removal or resource guards. The latest R501 and R502 tests both failed the requested 540-second soak. A screenshot is not proof of player control, and one completed run is not proof of stability.
 
-## ENGINEERING
+## Architecture
 
-1. **CPU** — direct x86-64 execution, Win64 ABI, loader, threads and exceptions
-2. **GPU** — native D3D12 command mapping and correct resource lifetimes
-3. **SHADERS** — translation, pipeline caching and bounded precompilation
-4. **MEMORY** — raw ownership, residency, synchronization and streaming
-5. **EVIDENCE** — exact hashes, native execution logs, negative controls and rollback
+The work is concentrated in five boundaries:
 
-Correctness before performance. Evidence before claims. Remove a layer before adding one.
+| Subsystem | Engineering target |
+| --- | --- |
+| **CPU** | direct x86-64 execution, Win64 ABI, loader, threads and exceptions |
+| **GPU** | native D3D12 command mapping, synchronization and resource lifetime |
+| **SHADERS** | translation, validated PSO reuse and bounded precompilation |
+| **MEMORY** | ownership, residency, streaming and bounded retention |
+| **EVIDENCE** | exact revision, binary hashes, negative controls, native captures and rollback |
 
-## BUILD
+These are areas of development, **not** a list of completed features.
 
-Public source only. Requires a Rust toolchain on the target machine.
+## Build and test
+
+Build and test the published Rust code with a matching toolchain:
 
 ```powershell
 cargo test --locked
 ```
 
-This checks the public `neptune-pe` source. It is **not** a compatibility test for a commercial title. There is no public game binary, shader cache, decrypted asset, key or proprietary data in this repository.
+This command checks the public `neptune-pe` code. It does **not** test a commercial title or reproduce owner-local GPU workloads. No game binaries, keys, proprietary source, decrypted assets or private shader caches are distributed.
 
-## DOCUMENTATION
+## Evidence
 
-- [Contribution rules](CONTRIBUTING.md)
-- [R371 F5 and preloader native investigation](docs/R371-NATIVE-F5-240S-PRELOADER-FORENSICS.md)
-- [R493 crash and failed long soak](docs/R493-NATIVE-SOAK-CRASH.md)
-- [R494 guarded native soak and performance audit](docs/R494-NATIVE-SOAK-PERFORMANCE.md)
-- [R501 eight-worker crash and frame pacing evidence](docs/R501-NATIVE-DEVICE-REMOVED.md)
-- [Original investigation README — archived verbatim](docs/archive/README-2026-12-06.md)
+- [R494 - guarded native soak and frame pacing](docs/R494-NATIVE-SOAK-PERFORMANCE.md) — 543.377-second owner-local native process exit 0; 16.8 FPS high-draw-window median, 30 FPS stability FAIL.
+- [R501 - eight-worker native postmortem](docs/R501-NATIVE-DEVICE-REMOVED.md) — 451.294-second GPU removal; 15.9 FPS heavy-draw median; 512 MiB driver heap hypothesis unverified.
+- [R499 - GPU pipeline and DRED forensic audit](docs/R499-GPU-PIPELINE-FORENSICS.md) — DRED already implemented behind an opt-in; 166,569-line stderr census, root cause not established.
+- [R504 - R501 and R502 native comparison](docs/R504-R501-R502-NATIVE-COMPARISON.md) — two native runs failed: GPU device removal at 451.294 s and memory-guard close at 449.362 s; stable 30 FPS not achieved.
+- [R498 - late camera-input probe and GPU failure](docs/R498-LATE-INPUT-GPU-FAILURE.md) — camera motion consistent with right-stick test, no negative control; native device removal after 545.353 s.
+- [R497 - streaming-budget A/B and native crash comparison](docs/R497-STREAM-BUDGET-AB.md) — 2500 MB: access violation after 179.535 s; 3000 MB: D3D12 device removed after 409.436 s. Both requested 540-second soaks **failed**.
+- [R493 - native repeat-soak failure](docs/R493-NATIVE-SOAK-CRASH.md) — exception `0xC0000005`; runtime script exit alone is insufficient evidence.
+- [R371 - F5 and preloader native investigation](docs/R371-NATIVE-F5-240S-PRELOADER-FORENSICS.md)
 - [Engineering history](TASK-LEDGER.TXT)
+- [Original investigation README](docs/archive/README-2026-12-06.md) — preserved in full
 
-Derived experiments retain their own license and provenance. Public code, private hardware tests and gameplay claims must never be conflated.
+Performance measurements require comparable scenes, hardware and GPU timelines. A change in FPS from two different scenes is **not** a proven speedup.
+
+## Contributing
+
+Read [CONTRIBUTING.md](CONTRIBUTING.md). Keep patches narrow, preserve machine-state evidence and document the failed checks as well as the passes. Derived projects retain their own license and provenance.
 
 <p align="center">
   <sub>NEPTUNE · THE MACHINE IS THE EVIDENCE</sub>
