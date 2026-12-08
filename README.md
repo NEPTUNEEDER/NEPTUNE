@@ -28,7 +28,7 @@ The public `main` branch provides **`neptune-pe`**, a bounded PE32+ reader and s
 | Player-controlled gameplay | unverified | unverified |
 | Production readiness | blocked | blocked |
 
-**Latest recorded experiment:** [R513 strict 936p native soak and R514 postmortem](docs/R513-NATIVE-936P-SOAK-AND-DEVICE-REMOVAL.md), 2026-12-07. The owner-local R506 runtime rendered real 3D scenes at verified **1664x936** and reached **577.721 s** of native execution, but exited with **0x887A0005 DXGI device removed** just after the 575 s cooperative close request; strict soak **FAIL**. In 93 high-draw timing windows FPS P50 was **24.9**, worst Present gap **9771.9 ms**, and 10 windows had >1000 ms gaps. R514 hash-pinned postmortem and negative controls **PASS** (not a game PASS). Stable 30 FPS **FAIL**, player-controlled gameplay **UNVERIFIED**, production release **BLOCKED**.
+**Latest recorded experiment:** [R880 placed-view key native soak and R893 verification](docs/R880-PLACED-VIEW-KEY-NATIVE-SOAK.md), 2026-12-09. An owner-local R879 candidate executed real 3D output at **1664x936**, with a **578.578 s** bounded native run ending cooperatively (`exit 0`). R893 rechecked 32 frame captures, 6 Win32 memory census samples and 111 host FPS windows with 3/3 negative verdict controls; the signed verification receipt was valid. FPS median was **23.1**, and **19.7** in 48 windows with at least 3000 draws/frame. **Stable 30 FPS remains FAIL**, **manual player input-to-motion remains UNVERIFIED**, and **production release remains BLOCKED**. The experiment is not a matched-scene performance comparison. Earlier [R513/R514 device-removal failure](docs/R513-NATIVE-936P-SOAK-AND-DEVICE-REMOVAL.md) remains documented.
 
 [R510 native memory guard, frame pacing and retained evidence](docs/R510-RESOURCE-GUARD-AND-STUTTER.md)
 
@@ -41,6 +41,22 @@ The public `main` branch provides **`neptune-pe`**, a bounded PE32+ reader and s
 5. **EVIDENCE** — exact hashes, native execution logs, negative controls and rollback
 
 Correctness before performance. Evidence before claims. Remove a layer before adding one.
+
+## NEPTUNE OPTIMIZATION DOCTRINE
+
+```text
+01 REDUCE WHAT MUST NOT EXIST
+02 REUSE WHAT ALREADY EXISTS
+03 RECYCLE WHAT IS NO LONGER USED
+
+EXECUTE ONLY WHAT MUST BE EXECUTED
+CORRECTNESS BEFORE PERFORMANCE
+EVIDENCE BEFORE CLAIMS
+```
+
+Prefer existing cache keys, allocations and fence-bound retirement over new subsystems. Base runtime resource budgets on observed hardware state and pressure; do not drop required textures or draws solely to increase the FPS counter.
+
+
 
 ## BUILD
 
