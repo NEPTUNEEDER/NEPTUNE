@@ -1,10 +1,19 @@
 NEPTUNE EXPERIMENTAL TITLE RUNTIME
-source baseline: R650 COM-safe plain-release candidate
-native validation: R664 compile and 36 GPU unit tests PASS
-R665 native run: verify receipt before claiming FPS
+source baseline: R668 published COM-safe native title source
+candidate: R690 retained mip cache budget cap in crates/larp-gpu/src/mips.rs
+native GPU tests: R692 38 passed, 0 failed, 1 ignored
+native release: R694 PE32+ AMD64 built and staged R695
+native title run: R696 578.518s TIME_BOUND exit 0, real 3D frames observed
+performance: unmatched-scene 20.6 FPS heavy median vs R665 21.7; gain NOT PROVEN
+stable 30 FPS: FAIL
+texture streaming stutter: NOT FIXED/UNVERIFIED
+player controlled gameplay: UNVERIFIED
+R699 native post-run audit signature verified, R701 screenshot analysis verified
 source location: experimental/title-runtime
+command-line binary: NEPTUNE.exe
+internal crate/env symbols: legacy larp-* and LARP_* retained for compatibility
 build from this directory: cargo build --release --locked --offline -p larp
-commercial game, extracted shaders, replacement DXIL, keys, game data, binaries and private evidence not included
-own license notices are retained in this directory
+commercial game, replacement DXIL, keys, game data, binaries and private evidence not included
+own license notices retained in this directory
 branch is experimental and does not modify main
-release readiness: BLOCKED
+release readiness: BLOCKED; PR #260 must remain draft

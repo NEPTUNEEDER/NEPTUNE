@@ -1,0 +1,89 @@
+NEPTUNE R690 ADAPTIVE MIP CACHE EXPERIMENT
+2026-12-08
+BRANCH=deadbytesolution/r690-adaptive-mip-budget-20261208
+BASE_PR=258
+BASE_SOURCE_HEAD=9de3044a6220c314af26ec67151dfc555982e48e04c2b34640b83255a8b45a48
+
+CODE=experimental/title-runtime/crates/larp-gpu/src/mips.rs
+CANDIDATE_SOURCE_SHA256=365632aa64d5fac2dde4fd1c33bd7d272f98c5d5b155f5f580ab9562d0a3a9dc
+PUBLISHED_GITHUB_SOURCE_LF_SHA256=8a7ba9c40290702e22b42d8eb0c46fd450e94dc807b9efdc4ce84db5b3cd5146
+PUBLISHED_SOURCE_COMPARE=EXACT_AFTER_CRLF_TO_LF_NORMALIZATION
+SOURCE_LINE_ENDINGS_ONLY_CHANGE=NO_LOGIC_CHANGE
+NATIVE_EXE_SHA256=0e891f609c44944fe26da314a28a29a1229c72bb80be4510da84b60ba0cdbf18
+NATIVE_EXE_LOCATION=OWNER_LOCAL_E_VOLUME_ONLY
+GAME_FILES_PUBLISHED=NO
+SHADERS_PUBLISHED=NO
+
+CHANGE
+Keep existing Store::drop_oldest and GPU lifetime/fence protocol.
+Before existing heap-pressure trim, cap UNUSED mip cache to
+min(max(budget/8,256MiB),1GiB,budget).
+Effective budget comes from cardmem::figures and already respects DXGI
+budget and any lower explicit card budget.
+Active and in-flight textures are never selected by cache eviction.
+No shader translator, pipeline lifetime or renderer changes.
+
+VALIDATION
+R692 NATIVE WINDOWS_X64 larp-gpu TESTS: 38 passed, 0 failed, 1 ignored.
+R692 signed code execution receipt 0546c83e06713c08db72ee7b.
+R694 OFFLINE PLAIN RELEASE CARGO BUILD -p larp exit 0.
+R694 signed code execution receipt 43e2a6b7f4c7a7bc3aac713d.
+R694 output PE32+ AMD64 15,190,528 bytes.
+R695 Agility DLLs and licensing staged; hash checked.
+R695 signed code execution receipt 5eed8eedba88c1e9d45b3988.
+
+NOT_YET_PROVEN
+No matched-scene FPS improvement.
+No proof of reduced streaming hitching or mip cache misses.
+No player-controlled gameplay proof with this candidate.
+No production release readiness.
+Do not merge just because unit tests passed.
+
+RISKS
+A smaller cache can increase disk reads, detiling and uploads on camera turns.
+Evicted entries may be retained in GPU submissions until fences retire.
+Budget changes are sampled once per frame and eviction is not synchronous VRAM release.
+On a cache miss the existing title read path must still render complete textures.
+
+REVERT
+Close this stacked draft PR. R668 source and R664 native EXE remain unchanged.
+No changes to main, scheduled tasks, or original game bytes.
+
+R699 CLOSED NATIVE VERIFICATION 2026-12-08
+Owner Windows x64 R696 native run: 578.518 seconds, TIME_BOUND, exit 0.
+Original game SHA256 verified unchanged e95020b2fa4a721db3df59fdef75621730ac559d8835252f6c3b658d5a08993.
+Same 12 preload workers, 2500 MB stream budget, 1664x936 and 30 FPS cap.
+Compared with R665, but SCENES WERE NOT MATCHED: not causal A/B evidence.
+R665 heavy median 21.7 FPS, frame average 46.2 ms, p95 average 67.0 ms,
+CPU prep median 6.7 ms, peak private 18.663 GiB.
+R696 heavy median 20.6 FPS, frame average 48.6 ms, p95 average 68.4 ms,
+CPU prep median 8.6 ms, peak private 18.179 GiB.
+R699 local report SHA256 2d03d533f14e00c3beb3d2d6be289b94e2225f4121760a4c91a043e42c83bc6c.
+R699 signed post-run audit receipt f0f9ea39e9fb897f0423d0ee verified.
+R698 210s/240s: real 3D prison scene screenshots observed, not player control proof.
+R701 548s: rendered cutscene; 556s: F9 overlay over black pixels.
+R701 local report SHA256 63e11b1e5ed1c5bf971ceefa04638d4b4e0c68505cda5911087c298377f8fad3.
+R701 signed receipt 21f909636cd7dda6a484a0ec verified.
+NATIVE_SOAK=PASS; STABLE_30_FPS=FAIL; TEXTURE_STUTTER_FIXED=UNVERIFIED.
+PERFORMANCE_OPTIMIZATION=NOT_PROVEN; PLAYER_CONTROLLED_GAMEPLAY=UNVERIFIED.
+BLACK_TRANSITION_CAUSE=UNVERIFIED; PRODUCTION_RELEASE=BLOCKED.
+Do not merge or change default budget based on unmatched-scenes numbers.
+
+R703 CLEANUP PROOF
+Owner-local retired Cargo target caches R371, R660, R669, R685
+and empty temp roots R650, R657, R664 after exact subtree inventory.
+E: reported free-space increase 4,894,523,392 bytes.
+R703 signed cleanup receipt d6ae0be7a5a08d691645100c verified.
+Known-good R664, candidate R690, original game and R699 evidence hashes unchanged.
+Recovery of deleted Cargo targets requires recompilation, not byte-for-byte restore.
+
+R729 LINE-ENDINGS CORRECTION
+The initial PR source blob was byte-identical to the tested Windows CRLF source.
+GitHub base branch uses LF. A review-only LF normalization was committed to this
+experimental PR: source now has SHA256 8a7ba9c40290702e22b42d8eb0c46fd450e94dc807b9efdc4ce84db5b3cd5146.
+Full text is identical to the tested physical CRLF source after CRLF->LF conversion.
+The PE32+ EXE and R692 unit tests originated from the original physical source
+SHA256 365632aa64d5fac2dde4fd1c33bd7d272f98c5d5b155f5f580ab9562d0a3a9dc.
+No rebuild from the LF-normalized byte image has been done; do not claim it.
+The normalized PR diff should show only intended logic and tests rather than
+thousands of unrelated line-ending modifications. No runtime defaults changed.

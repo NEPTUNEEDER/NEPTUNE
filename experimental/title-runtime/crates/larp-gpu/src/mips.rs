@@ -1564,6 +1564,13 @@ pub fn cpu_image(handle: u64) -> Option<CpuImage> {
 /// submissions running at the drop have finished (`crate::host::retire`).
 const GOING_FRAMES: u64 = 3;
 
+/// Upper bound for unused streamed mip textures, scaled to the reported DXGI budget.
+/// Kept entries have no title users; active and in-flight textures are not touched.
+fn kept_cache_limit_bytes(budget: u64) -> u64 {
+    const MIB: u64 = 1024 * 1024;
+    (budget / 8).clamp(256 * MIB, 1024 * MIB).min(budget)
+}
+
 /// A texture of the store.
 struct Stored {
     hosted: Arc<Hosted>,
@@ -1686,10 +1693,16 @@ impl Store {
             while self.drop_oldest(frame).is_some() {}
             return;
         };
+        // Bound only unused textures. This is separate from pressure-based heap reclaim:
+        // fragmented heap free space must not hide an oversized mip cache.
+        let limit = kept_cache_limit_bytes(f.budget);
+        while self.kept_bytes > limit {
+            if self.drop_oldest(frame).is_none() { break }
+        }
         let finished = crate::host::finished();
         self.going.retain(|&(started, at, _)| finished < started || frame < at + GOING_FRAMES);
         let going: u64 = self.going.iter().map(|g| g.2).sum();
-        let asked = (f.used + f.reserve()).saturating_sub(f.target());
+        let asked = f.used.saturating_add(f.reserve()).saturating_sub(f.target());
         if asked == 0 {
             return;
         }
@@ -2690,5 +2703,36 @@ pub(crate) fn line(frames: f64) {
         let all: Vec<String> =
             wrong.iter().zip(PREMISE_NAMES).filter(|(n, _)| **n > 0).map(|(n, name)| format!("{name} {n}")).collect();
         tracing::warn!("mip handles: premises found wrong since the start (each said once): {}", all.join("; "));
+    }
+}
+
+
+#[cfg(test)]
+mod r690_kept_cache_budget_tests {
+    use super::kept_cache_limit_bytes;
+
+    #[test]
+    fn scales_for_four_six_eight_gib_and_clamps_edges() {
+        const MIB: u64 = 1024 * 1024;
+        const GIB: u64 = 1024 * MIB;
+        for (budget, expected) in [
+            (0, 0),
+            (128 * MIB, 128 * MIB),
+            (2 * GIB, 256 * MIB),
+            (4 * GIB, 512 * MIB),
+            (6 * GIB, 768 * MIB),
+            (8 * GIB, 1024 * MIB),
+            (16 * GIB, 1024 * MIB),
+            (u64::MAX, 1024 * MIB),
+        ] {
+            assert_eq!(kept_cache_limit_bytes(budget), expected, "budget={budget}");
+        }
+    }
+
+    #[test]
+    fn limit_never_exceeds_reported_budget() {
+        for budget in [0, 1, 256, 1_000_000, 256 * 1024 * 1024, u64::MAX] {
+            assert!(kept_cache_limit_bytes(budget) <= budget);
+        }
     }
 }
