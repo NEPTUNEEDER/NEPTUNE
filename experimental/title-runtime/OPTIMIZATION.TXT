@@ -1,0 +1,25 @@
+NEPTUNE OPTIMIZATION DOCTRINE
+
+01 REDUCE WHAT MUST NOT EXIST
+02 REUSE WHAT ALREADY EXISTS
+03 RECYCLE WHAT IS NO LONGER USED
+
+EXECUTE ONLY WHAT MUST BE EXECUTED
+CORRECTNESS BEFORE PERFORMANCE
+EVIDENCE BEFORE CLAIMS
+
+CHANGE GATE
+Identify the current owner and execution path before adding a subsystem
+Prove redundant work exists before adding a cache, lock or scheduler
+Use existing pipeline work identity and command-list state shadow
+Keep compute and lasting-draw semantics intact
+Never count a dropped draw as a performance win
+Measure real CPU, GPU, RAM, VRAM and frame outputs on the same scene
+Record exact source, executable, game and cache identity
+Require negative tests, native-run evidence and a rollback path
+Keep known-good builds and game input bytes unchanged
+Reject an optimization with worse frame-time tails or rendering defects
+
+SOURCE IS NOT EXECUTION
+COMPILATION IS NOT CORRECTNESS
+FPS WITHOUT THE IMAGE IS A LIE
