@@ -6,6 +6,9 @@ BASE_SOURCE_HEAD=9de3044a6220c314af26ec67151dfc555982e48e04c2b34640b83255a8b45a4
 
 CODE=experimental/title-runtime/crates/larp-gpu/src/mips.rs
 CANDIDATE_SOURCE_SHA256=365632aa64d5fac2dde4fd1c33bd7d272f98c5d5b155f5f580ab9562d0a3a9dc
+PUBLISHED_GITHUB_SOURCE_LF_SHA256=8a7ba9c40290702e22b42d8eb0c46fd450e94dc807b9efdc4ce84db5b3cd5146
+PUBLISHED_SOURCE_COMPARE=EXACT_AFTER_CRLF_TO_LF_NORMALIZATION
+SOURCE_LINE_ENDINGS_ONLY_CHANGE=NO_LOGIC_CHANGE
 NATIVE_EXE_SHA256=0e891f609c44944fe26da314a28a29a1229c72bb80be4510da84b60ba0cdbf18
 NATIVE_EXE_LOCATION=OWNER_LOCAL_E_VOLUME_ONLY
 GAME_FILES_PUBLISHED=NO
@@ -73,3 +76,14 @@ E: reported free-space increase 4,894,523,392 bytes.
 R703 signed cleanup receipt d6ae0be7a5a08d691645100c verified.
 Known-good R664, candidate R690, original game and R699 evidence hashes unchanged.
 Recovery of deleted Cargo targets requires recompilation, not byte-for-byte restore.
+
+R729 LINE-ENDINGS CORRECTION
+The initial PR source blob was byte-identical to the tested Windows CRLF source.
+GitHub base branch uses LF. A review-only LF normalization was committed to this
+experimental PR: source now has SHA256 8a7ba9c40290702e22b42d8eb0c46fd450e94dc807b9efdc4ce84db5b3cd5146.
+Full text is identical to the tested physical CRLF source after CRLF->LF conversion.
+The PE32+ EXE and R692 unit tests originated from the original physical source
+SHA256 365632aa64d5fac2dde4fd1c33bd7d272f98c5d5b155f5f580ab9562d0a3a9dc.
+No rebuild from the LF-normalized byte image has been done; do not claim it.
+The normalized PR diff should show only intended logic and tests rather than
+thousands of unrelated line-ending modifications. No runtime defaults changed.
