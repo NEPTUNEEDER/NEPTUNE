@@ -1,8 +1,0 @@
-[package]
-name = "neptune-pe"
-version = "0.1.0"
-edition = "2024"
-license = "GPL-3.0-only"
-description = "Independent bounded PE32+ inspection substrate; not a game runtime"
-
-[dependencies]
