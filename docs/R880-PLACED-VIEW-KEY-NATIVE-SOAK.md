@@ -70,6 +70,20 @@ EVIDENCE BEFORE CLAIMS
 
 Use existing runtime accounting and fences before introducing a governor or adding workers. Hardware-specific budgets must derive from live physical memory, dedicated/shared video memory and measured pressure rather than one static 4/6/8 GB policy. Never retire a D3D12 resource while an in-flight GPU queue can still reference it. Do not reduce texture residency or sacrifice rendering completeness to manufacture a frame-rate number. Keep legacy `LARP_*` environment controls until their call sites and compatibility surfaces are audited; outward NEPTUNE branding does not imply an unverified ABI-wide rename.
 
+## R894/R895 shader-failure correlation
+
+Independent read-only checks of hash-pinned owner-local native logs and previously captured failure specimens, 2026-12-09.
+
+- R894 stderr census (R880): 29 compute-stage log lines for `malformed shader: no DXIL part`; three distinct D3D12 compute host-pipeline refusals with HRESULT `0x80070057`. R880 also had 56 reporting windows with dropped draws and zero pipelines compiling. These aggregate windows do not establish a per-draw causal link.
+- R842 LAZARUS captured 34 original shader inputs: 29 without a DXIL part and five with a DXIL part but unsupported read-only descriptor operations. R843 checked their container headers/chunk offsets with zero malformed headers.
+- R895 independently verified hashes of the R842 source specimens and compared their 16-digit identifiers against R880 log lines: **29 distinct malformed compute shaders in R880 matched exactly the 29 no-DXIL specimens in R842, 29/29; zero unmatched identifiers**.
+- The captured no-DXIL files have valid DXBC container headers but hold an `ACCC` chunk and `FSPX` payload instead of a DXIL part. This requires real format/semantics research, not fabricated placeholder DXIL or skipping required draws.
+- Local references in `ref/larp`, `ref/larp-amd`, `ref/OceanDrive` and Gimzzy-Larp 2.0 still reject missing DXIL parts. Copying them does not repair this format gap.
+- R879 native build enabled `mip-tap` but not `diagnostics`. Per-draw missing-pipeline reason accounting is conditionally compiled under `diagnostics`. The 3 refused compute PSOs are a separate failure surface.
+
+R894 script SHA-256: `014732acd69c86f2b2f21f6b20b237c4b5609e88ebfc614e4ce24eabc7b14db1`. Signed receipt ID `71de1b8a8bb562ba7181d31f` verified.
+
+R895 script SHA-256: `81b18878d3457b88086b9e24f46855c5c3fb295c914c224e9ea5cf40d9a5d21e`. Signed receipt ID `18670c513e8c0da56693f785`, SHA-256 `3082a2b2236f465bedf6dd7e32689d3769020399ce52ec4510a4966b43b85501`, signature verified. No private shader input or game data was published. No fix built or released.
 ## Next discriminating checks
 
 1. Matched-scene cold/warm run on the same executable, camera trajectory and cache state; capture true per-frame CPU submission, GPU timestamps, Present gaps and frame-time P50/P95/P99.
