@@ -165,9 +165,22 @@ pub fn install(title: Title, in_flight: fn(usize, usize) -> bool, budget: Option
     ASKED.store(budget.unwrap_or(0), Relaxed);
 }
 
-/// The budget the launch asked for (`larp run --stream-budget`) takes
-/// the place of the title's, with the category budgets lowered in its
-/// ratio.
+/// Choose the title's stream pool from the real physical GPU capacity.
+/// An explicit request always wins; zero leaves the title's own budget.
+/// The system's current budget and dedicated VRAM are distinct quantities.
+fn auto_stream_budget(asked: u64, process_budget: u64, dedicated: u64) -> u64 {
+    if asked != 0 {
+        return asked;
+    }
+    if dedicated == 0 || dedicated >= (10u64 << 30) {
+        return 0;
+    }
+    (process_budget.min(dedicated) / 3) & !0xffff
+}
+
+/// An explicit `larp run --stream-budget` overrides the automatic setting.
+/// Without an explicit request, small cards use a fraction of dedicated VRAM
+/// and the live DXGI process budget. Both pool and category budgets scale.
 ///
 /// The title's budgets are constants its graphics init sets by the console
 /// it sees (`xmem_set_stream_budgets`: the pool's and one for each
@@ -187,7 +200,11 @@ pub fn install(title: Title, in_flight: fn(usize, usize) -> bool, budget: Option
 /// refused where the use equals the budget). Only lower: one at or above
 /// the title's leaves the title's.
 fn lower_budget() {
-    let asked = ASKED.load(Relaxed) & !0xFFFF;
+    let explicit = ASKED.load(Relaxed) & !0xffff;
+    let source = if explicit != 0 { "--stream-budget" } else { "auto for dedicated VRAM" };
+    let dedicated = crate::host::host().map_or(0, |host| host.adapter_memory());
+    let process_budget = crate::cardmem::figures().map_or(0, |f| f.budget);
+    let asked = auto_stream_budget(explicit, process_budget, dedicated);
     if asked == 0 {
         return;
     }
@@ -198,7 +215,7 @@ fn lower_budget() {
         tracing::warn!(
             asked_mb = asked >> 20,
             title_mb = own >> 20,
-            "streamed memory: the budget asked for (--stream-budget) is not below the title's, which stays"
+            "streamed memory: the requested budget is not below the title's, which stays"
         );
         return;
     }
@@ -218,9 +235,10 @@ fn lower_budget() {
     unsafe { (t.budget as *mut u64).write_volatile(asked) };
     let mb = |i: usize| categories.iter().map(|c| format!("{:.1}", c[i] as f64 / 1048576.0)).collect::<Vec<_>>().join(", ");
     tracing::info!(
-        "streamed memory: the title's pool budget lowered from {} MB to {} MB (--stream-budget), its category budgets from {} MB to {} MB",
+        "streamed memory: the title's pool budget lowered from {} MB to {} MB ({}), its category budgets from {} MB to {} MB",
         own >> 20,
         asked >> 20,
+        source,
         mb(0),
         mb(1)
     );
@@ -1041,4 +1059,36 @@ pub(crate) fn line(frames: f64) {
         mb(crate::mips::given_up_bytes()),
         BREACHES.load(Relaxed),
     );
+}
+
+#[cfg(test)]
+mod r783_auto_stream_budget_tests {
+    use super::auto_stream_budget;
+
+    const GIB: u64 = 1 << 30;
+    const MIB: u64 = 1 << 20;
+
+    #[test]
+    fn user_budget_wins_even_on_large_or_small_cards() {
+        for dedicated in [4 * GIB, 6 * GIB, 8 * GIB, 16 * GIB] {
+            assert_eq!(auto_stream_budget(2500 * MIB, 6 * GIB, dedicated), 2500 * MIB);
+        }
+    }
+
+    #[test]
+    fn automatic_policy_distinguishes_four_six_eight_gib() {
+        for dedicated in [4 * GIB, 6 * GIB, 8 * GIB] {
+            assert_eq!(auto_stream_budget(0, dedicated, dedicated), (dedicated / 3) & !0xffff);
+        }
+        assert_eq!(auto_stream_budget(0, 6 * GIB, 8 * GIB), 2 * GIB);
+        assert_eq!(auto_stream_budget(0, 2 * GIB, 4 * GIB), ((2 * GIB) / 3) & !0xffff);
+    }
+
+    #[test]
+    fn unknown_memory_and_large_cards_do_not_override_title() {
+        for dedicated in [0, 10 * GIB, 12 * GIB, 16 * GIB] {
+            assert_eq!(auto_stream_budget(0, 8 * GIB, dedicated), 0);
+        }
+        assert_eq!(auto_stream_budget(0, 0, 8 * GIB), 0);
+    }
 }

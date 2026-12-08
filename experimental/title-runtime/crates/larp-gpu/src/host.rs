@@ -12811,6 +12811,15 @@ impl Host {
         Some([own.Budget, own.CurrentUsage, shared.Budget, shared.CurrentUsage])
     }
 
+    /// Dedicated physical adapter memory. Zero when the adapter is unavailable.
+    /// Use capacity for card-size classification, not the changing DXGI budget.
+    pub(crate) fn adapter_memory(&self) -> u64 {
+        self.adapter
+            .as_ref()
+            .and_then(|adapter| unsafe { adapter.GetDesc1() }.ok())
+            .map_or(0, |desc| desc.DedicatedVideoMemory as u64)
+    }
+
     /// Whether the host GPU adapter is an AMD GPU (`VendorId == 0x1002`).
     pub(crate) fn is_amd(&self) -> bool {
         self.adapter
