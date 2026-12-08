@@ -1417,6 +1417,75 @@ fn left_out(shaders: &[Arc<Shader>]) -> Option<&'static str> {
 mod tests {
     use super::*;
 
+    // R830: actual shared() and queue() implementation, not a model scheduler.
+    #[test]
+    fn r830_concurrent_key_aliases_share_one_pending() {
+        use std::sync::Barrier;
+        const PARALLEL: usize = 16;
+        let shader = Arc::new(Shader {
+            stage: "compute",
+            hash: "r830-concurrent-black-hole-unique".to_owned(),
+            container: Vec::new(),
+            translated: OnceLock::new(),
+            quad: OnceLock::new(),
+        });
+        let barrier = Arc::new(Barrier::new(PARALLEL));
+        let mut threads = Vec::new();
+        for _ in 0..PARALLEL {
+            let shader = shader.clone();
+            let barrier = barrier.clone();
+            threads.push(std::thread::spawn(move || {
+                barrier.wait();
+                shared(Pending::new(vec![shader], None))
+            }));
+        }
+        let results: Vec<_> = threads.into_iter().map(|t| t.join().unwrap()).collect();
+        for p in &results[1..] {
+            assert!(Arc::ptr_eq(p, &results[0]), "equal keys must not create two Pendings");
+        }
+        let mut queue = Queue::new();
+        assert_eq!(queue.push(&results[0], QUEUED), Some(true));
+        for p in &results {
+            assert_eq!(queue.push(p, QUEUED), None, "duplicate request queued again");
+        }
+        assert_eq!(queue.push(&results[1], REQUESTED), Some(false));
+        assert!(Arc::ptr_eq(&queue.pop().unwrap(), &results[0]));
+        assert!(queue.pop().is_none(), "same key compiled twice in queue");
+    }
+
+    #[test]
+    fn r830_failed_result_is_shared_and_once_only() {
+        use std::sync::atomic::AtomicUsize;
+        let shader = Arc::new(Shader {
+            stage: "compute",
+            hash: "r830-failed-result-unique".to_owned(),
+            container: Vec::new(),
+            translated: OnceLock::new(),
+            quad: OnceLock::new(),
+        });
+        let p = shared(Pending::new(vec![shader.clone()], None));
+        let alias = shared(Pending::new(vec![shader], None));
+        assert!(Arc::ptr_eq(&p, &alias));
+        let made = AtomicUsize::new(0);
+        std::thread::scope(|s| {
+            for _ in 0..16 {
+                let p = &p;
+                let made = &made;
+                s.spawn(move || {
+                    assert!(p.made.get_or_init(|| {
+                        made.fetch_add(1, Ordering::Relaxed);
+                        None
+                    }).is_none());
+                });
+            }
+        });
+        assert_eq!(made.load(Ordering::Relaxed), 1, "failure compiled more than once");
+        assert!(alias.made.get().is_some_and(Option::is_none));
+    }
+
+
+
+
     #[test]
     fn r770_stale_frame_cannot_reopen_budget() {
         let spent = Mutex::new((u64::MAX, Duration::ZERO));
