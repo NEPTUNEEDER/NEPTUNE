@@ -36,6 +36,7 @@ diagnostics = [
     "larp-loader/diagnostics",
     "larp-shader/diagnostics",
 ]
+mip-tap = ["larp-hle/mip-tap"]
 # A Tracy profiler client (`larp-tracy`): zones, frame marks, plots and
 # thread names for `tracy-profiler` or `tracy-capture` to read. Off in the
 # release and diag builds.

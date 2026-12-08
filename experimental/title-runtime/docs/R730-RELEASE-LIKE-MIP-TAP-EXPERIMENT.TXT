@@ -1,0 +1,67 @@
+NEPTUNE R730 MIP TAP EXPERIMENT
+2026-12-08
+
+STATUS=EXPERIMENTAL_SOURCE_ONLY
+GITHUB_BRANCH=deadbytesolution/r730-mip-tap-20261208
+PARENT_BRANCH=deadbytesolution/r690-adaptive-mip-budget-20261208
+PARENT_PR=260_DRAFT
+NEPTUNE_MAIN_CHANGED=NO
+GAME_FILES_PUBLISHED=NO
+SHADER_FILES_PUBLISHED=NO
+
+GOAL
+Measure native texture streaming in a release-like runtime without enabling all
+heavy diagnostics. Do not change texture retention, resource lifetime, DXGI
+budget policy, D3D12 synchronization, shaders or draw behavior in this patch.
+
+CODE
+crates/larp-gpu/src/mips.rs
+crates/larp-gpu/Cargo.toml
+crates/larp-hle/Cargo.toml
+apps/larp/Cargo.toml
+
+BUILD SWITCH
+cargo build --release --locked --offline -p larp --features mip-tap
+Do not enable full diagnostics on this performance experiment.
+The normal default build has the mip-tap feature OFF.
+
+TELEMETRY
+One log line per reporting window when counters are nonzero:
+NEPTUNE_MIP_TAP frame=... span_frames=... kept_hits/frame=...
+missing/frame=... evicted/frame=... evicted_MB/frame=...
+read_MB/frame=... card_copy_MB/frame=... saved_read_MB/frame=...
+Values are reporting-window averages, not per-draw or instantaneous frame samples.
+Use frame watermark only to establish approximate ordering. No exact
+per-frame join of eviction to subsequent upload is proved by this patch.
+
+PROVENANCE
+ORIGINAL_R690_PHYSICAL_MIPS_SHA256=365632aa64d5fac2dde4fd1c33bd7d272f98c5d5b155f5f580ab9562d0a3a9dc
+R730_TESTED_LOCAL_CRLF_MIPS_SHA256=e60034332a2065b6d250916ed910b09960d4056c3c4947e2d5709eaac563c978
+R738_PUBLISHED_LF_MIPS_SHA256=b026693a627f42319957727b6f5e618ea3de82be72043d31ec25f65668abef38
+LOCAL_SOURCE_EQUALS_GITHUB_SOURCE_AFTER_CRLF_TO_LF=VERIFIED
+R730_SOURCE_COPY_RECEIPT=8998e42d2438bdcf52b0ffc9
+
+UNIT TESTS
+R732_WIN64_GPU_TEST_OUTPUT=39_PASS_0_FAIL_1_IGNORED
+TEST=tracks_only_mip_streaming_evidence
+NATIVE_GPU_TEST_EXE_SHA256=c9dff691987fe1c85e3606e55d3b216467b76b2582d5f76142ccaf3c6b89d55a
+POSTRUN_AUDIT_REPORT_SHA256=26a485c782831f9d9fea1995b4c7584914866ef89995ea944d1c1a9cba8e616c
+POSTRUN_SIGNED_RECEIPT=a637fd297d119c44c1e285df
+ORIGINAL_CODING_WRAPPER_RECEIPT=UNAVAILABLE_REMOTE_TOOL_OUTCOME_UNKNOWN
+
+RESULT GATES
+UNIT_TEST_STDOUT=OBSERVED_PASS
+NATIVE_RELEASE_EXE_BUILD=NOT_YET_VERIFIED
+NATIVE_MIP_TAP_LOG=NOT_YET_VERIFIED
+REAL_GAMEPLAY_CONTROL=UNVERIFIED
+LONG_SOAK=NOT_TESTED_WITH_R730
+STABLE_30_FPS=FAIL_AS_OF_R696_UNMATCHED_BASELINE
+PRODUCTION_RELEASE=BLOCKED
+
+R735 FOUND RETAINED CACHE OVER DXGI-DERIVED CAP IN 4 OF 82 REPORTING
+WINDOWS (MAX LOWER-BOUND EXCESS 154.15 DECIMAL MB). THIS IS NOT PROOF
+THE CAP CAUSED STUTTER. COMPARE NATIVE PIXELS AND MATCHED SCENE.
+
+ROLLBACK
+Drop this child branch; parent PR 260 and known-good R664 remain intact.
+No runtime default changes and no game data modifications.

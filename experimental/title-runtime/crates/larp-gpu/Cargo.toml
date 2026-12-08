@@ -38,6 +38,8 @@ cc = "1"
 [features]
 # Debugging switches (frame capture, the host debug layer, per-draw data).
 diagnostics = []
+# Narrow opt-in release-like texture streaming counters; no full diagnostics.
+mip-tap = []
 # NVIDIA's Aftermath (`aftermath.rs`): off in every build unless asked for.
 aftermath = []
 
