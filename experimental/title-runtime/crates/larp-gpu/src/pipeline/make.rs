@@ -331,22 +331,37 @@ pub(crate) fn ready(p: &Arc<Pending>) -> Option<&HostPipeline> {
     }
     if p.made.get().is_none() {
         start(p, REQUESTED);
-        if !p.lasting()
-            && let Some(budget) = pipeline_wait_budget()
-        {
-            wait_budgeted(p, frame, budget);
-        } else if waits_for_all() {
-            wait_for(p, frame);
-        } else {
-            wait(p, frame);
-            if p.made.get().is_none() && p.lasting() && p.asked.load(Ordering::Relaxed) == frame {
-                wait_lasting(p, frame);
+        match choose_wait_path(waits_for_all(), p.lasting(), pipeline_wait_budget()) {
+            WaitPath::Budget(budget) => wait_budgeted(p, frame, budget),
+            WaitPath::Full => wait_for(p, frame),
+            WaitPath::Frame => {
+                wait(p, frame);
+                if p.made.get().is_none() && p.lasting() && p.asked.load(Ordering::Relaxed) == frame {
+                    wait_lasting(p, frame);
+                }
             }
         }
     }
     p.made.get()?.as_ref()
 }
 
+#[derive(Debug, PartialEq, Eq)]
+enum WaitPath {
+    Full,
+    Budget(Duration),
+    Frame,
+}
+
+// Explicit path selection makes the watchdog/budget policy testable without GPU hardware.
+fn choose_wait_path(watchdog: bool, lasting: bool, budget: Option<Duration>) -> WaitPath {
+    if watchdog {
+        WaitPath::Full
+    } else if !lasting && let Some(ms) = budget {
+        WaitPath::Budget(ms)
+    } else {
+        WaitPath::Frame
+    }
+}
 fn parse_wait_budget(raw: Option<&str>) -> Option<Duration> {
     let ms = raw?.trim().parse::<u64>().ok()?;
     (ms > 0).then(|| Duration::from_millis(ms))
@@ -1525,6 +1540,16 @@ mod tests {
         assert!(!r373_pending("pixel", "ordinary-world-shader").lasting());
     }
 
+    #[test]
+    fn r760_watchdog_takes_priority_over_graphics_frame_budget() {
+        let budget = Some(Duration::from_millis(8));
+        assert_eq!(choose_wait_path(true, false, budget), WaitPath::Full,
+            "watchdog-supported runtime must not drop graphics draws on a partial compile");
+        assert_eq!(choose_wait_path(true, true, budget), WaitPath::Full);
+        assert_eq!(choose_wait_path(false, false, budget), WaitPath::Budget(Duration::from_millis(8)));
+        assert_eq!(choose_wait_path(false, true, budget), WaitPath::Frame);
+        assert_eq!(choose_wait_path(false, false, None), WaitPath::Frame);
+    }
     #[test]
     fn parse_wait_budget_handles_opt_in_values() {
         assert_eq!(parse_wait_budget(None), None);
