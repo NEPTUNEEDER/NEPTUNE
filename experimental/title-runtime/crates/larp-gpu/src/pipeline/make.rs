@@ -1111,6 +1111,11 @@ fn run_with_frame_budget(
 ) {
     let left = {
         let mut spent = spent_lock.lock().unwrap_or_else(|e| e.into_inner());
+        // A delayed recording thread must not reopen an older frame's budget.
+        // MAX is the initial sentinel; the live frame counter is monotonic.
+        if spent.0 != u64::MAX && frame < spent.0 {
+            return;
+        }
         if spent.0 != frame {
             *spent = (frame, Duration::ZERO);
         }
@@ -1411,6 +1416,25 @@ fn left_out(shaders: &[Arc<Shader>]) -> Option<&'static str> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn r770_stale_frame_cannot_reopen_budget() {
+        let spent = Mutex::new((u64::MAX, Duration::ZERO));
+        let budget = Duration::from_millis(8);
+        run_with_frame_budget(&spent, budget, 10, |_| {
+            run_with_frame_budget(&spent, budget, 11, |_| {
+                run_with_frame_budget(&spent, budget, 10, |_| {
+                    panic!("stale frame reopened its exhausted budget");
+                });
+                run_with_frame_budget(&spent, budget, 11, |_| {
+                    panic!("stale frame erased the current reservation");
+                });
+            });
+        });
+        assert_eq!(spent.lock().unwrap().0, 11);
+        run_with_frame_budget(&spent, budget, 12, |left| assert_eq!(left, budget));
+        assert_eq!(spent.lock().unwrap().0, 12);
+    }
 
     // GPU-free queue oracle. Requested work preempts both lanes; shader
     // compute work preempts speculative graphics while retaining FIFO.
