@@ -47,6 +47,7 @@ windows-sys = { workspace = true, features = [
 [features]
 # Debugging switches (scripted keys and the like).
 diagnostics = ["larp-gpu/diagnostics", "larp-loader/diagnostics"]
+mip-tap = ["larp-gpu/mip-tap"]
 # NVIDIA's Aftermath (`larp-gpu` `aftermath.rs`).
 aftermath = ["larp-gpu/aftermath"]
 
