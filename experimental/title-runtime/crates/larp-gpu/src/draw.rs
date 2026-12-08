@@ -7094,14 +7094,17 @@ fn describe(view: Option<&View>) -> String {
         ),
         // The first four values, as a colour rectangle's constants are.
         Some(View::Constant(address, size))
-            if *size >= 16 && crate::texture::committed(*address as *const u8, 16) =>
+            if *size >= 16
+                && !crate::regions::touches_taken(*address as usize, 16)
+                && crate::texture::committed(*address as *const u8, 16) =>
         {
-            // Read through the kernel, not in place.
+            // Read through the kernel only when the title's CPU bytes still represent the buffer.
             let mut bytes = [0u8; 16];
             crate::host::read_into(*address as *const u8, &mut bytes);
             let v: [f32; 4] = std::array::from_fn(|i| f32::from_le_bytes(bytes[4 * i..4 * i + 4].try_into().unwrap_or_default()));
             format!("Constant({address:#x}, {size}) {v:?}")
         }
+        Some(View::Constant(address, size)) => format!("Constant({address:#x}, {size}) (no CPU preview)"),
         Some(v) => format!("{v:?}").chars().take(60).collect(),
     }
 }
@@ -7257,5 +7260,47 @@ mod r506_persistent_reclaim_tests {
         }
         state.clear();
         assert_eq!(state.persistent[0].words.capacity(), 0);
+    }
+}
+
+#[cfg(all(test, feature = "diagnostics"))]
+mod r711_no_stale_constant_preview {
+    use super::{describe, View};
+
+    #[test]
+    fn gpu_owned_constant_view_never_reads_stale_cpu_bytes() {
+        let bytes = Box::new([0u8; 16]);
+        let at = bytes.as_ptr() as usize;
+        assert!(crate::texture::committed(bytes.as_ptr(), 16));
+        assert!(crate::regions::take(at, 16));
+        let before = crate::regions::STALE[0].load(std::sync::atomic::Ordering::Relaxed);
+        let described = describe(Some(&View::Constant(at as u64, 16)));
+        let after = crate::regions::STALE[0].load(std::sync::atomic::Ordering::Relaxed);
+        assert!(crate::regions::untake(at));
+        assert_eq!(after, before, "diagnostic view must not read GPU-owned CPU bytes");
+        assert!(described.contains("no CPU preview"), "{described}");
+    }
+
+    #[test]
+    fn partly_gpu_owned_constant_view_never_reads_overlap() {
+        let bytes = Box::new([0u8; 32]);
+        let at = bytes.as_ptr() as usize;
+        assert!(crate::regions::take(at + 8, 8));
+        let before = crate::regions::STALE[0].load(std::sync::atomic::Ordering::Relaxed);
+        let described = describe(Some(&View::Constant(at as u64, 16)));
+        let after = crate::regions::STALE[0].load(std::sync::atomic::Ordering::Relaxed);
+        assert!(crate::regions::untake(at + 8));
+        assert_eq!(after, before);
+        assert!(described.contains("no CPU preview"), "{described}");
+    }
+
+    #[test]
+    fn cpu_owned_constant_view_still_describes_original_values() {
+        let bytes = Box::new([1.0f32, 2.0, 3.0, 4.0]);
+        let at = bytes.as_ptr() as usize;
+        let described = describe(Some(&View::Constant(at as u64, 16)));
+        assert!(described.contains("[1.0, 2.0, 3.0, 4.0]"), "{described}");
+        let short = describe(Some(&View::Constant(at as u64, 8)));
+        assert!(short.contains("no CPU preview"), "{short}");
     }
 }
