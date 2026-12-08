@@ -477,6 +477,7 @@ pub(crate) fn pipeline(
                 loaded = LOADED.load(Relaxed),
                 "NEPTUNE_BLOB_QUEUE_TAP"
             );
+            crate::hostmem::second();
         }
     }
     if WARMING.get().0 && kind != "compute" && on_disk(name) {
