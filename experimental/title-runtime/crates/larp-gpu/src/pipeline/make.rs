@@ -51,6 +51,8 @@ pub(crate) struct Pending {
     /// ([`Pending::make`]): the title's creation of it queues it no more
     /// ([`queue`]), the first draw or dispatch with it does.
     warmed: AtomicBool,
+    #[cfg(feature = "mip-tap")]
+    unavailable_logged: AtomicBool,
     /// Draws and dispatches dropped while it was being made: how many, the
     /// first and the last frame ([`note_dropped`]).
     #[cfg(feature = "diagnostics")]
@@ -77,6 +79,8 @@ impl Pending {
             key,
             asked: AtomicU64::new(u64::MAX),
             warmed: AtomicBool::new(false),
+            #[cfg(feature = "mip-tap")]
+            unavailable_logged: AtomicBool::new(false),
             #[cfg(feature = "diagnostics")]
             dropped: Mutex::new(None),
             base: None,
@@ -95,6 +99,8 @@ impl Pending {
             key: quad_key(&base.key),
             asked: AtomicU64::new(u64::MAX),
             warmed: AtomicBool::new(false),
+            #[cfg(feature = "mip-tap")]
+            unavailable_logged: AtomicBool::new(false),
             #[cfg(feature = "diagnostics")]
             dropped: Mutex::new(None),
             base: Some(base.clone()),
@@ -342,6 +348,24 @@ pub(crate) fn ready(p: &Arc<Pending>) -> Option<&HostPipeline> {
             if p.made.get().is_none() && p.lasting() && p.asked.load(Ordering::Relaxed) == frame {
                 wait_lasting(p, frame);
             }
+        }
+    }
+    // A completed but unusable PSO cannot be fixed by waiting longer.
+    // Log once per identity; cap total diagnostics to avoid a per-draw hot path.
+    #[cfg(feature = "mip-tap")]
+    if matches!(p.made.get(), Some(None)) && !p.unavailable_logged.swap(true, Ordering::Relaxed) {
+        static REPORTED: AtomicU64 = AtomicU64::new(0);
+        let ordinal = REPORTED.fetch_add(1, Ordering::Relaxed);
+        if ordinal < 32 {
+            let shader_translation_failed = p.shaders.iter().any(|s| matches!(s.translated.get(), Some(None)));
+            tracing::warn!(
+                frame,
+                ordinal,
+                pipeline = %p.key,
+                shaders = ?p.shaders,
+                shader_translation_failed,
+                "NEPTUNE_PSO_UNAVAILABLE_ON_USE"
+            );
         }
     }
     p.made.get()?.as_ref()
@@ -1416,6 +1440,19 @@ fn left_out(shaders: &[Arc<Shader>]) -> Option<&'static str> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    #[cfg(feature = "mip-tap")]
+    fn r795_pso_unavailable_log_is_per_identity() {
+        let p = Pending::new(Vec::new(), None);
+        assert!(!p.unavailable_logged.swap(true, Ordering::Relaxed));
+        assert!(p.unavailable_logged.swap(true, Ordering::Relaxed));
+        let base = Arc::new(Pending::new(Vec::new(), None));
+        let variant = Pending::quad_of(&base);
+        assert!(!variant.unavailable_logged.swap(true, Ordering::Relaxed));
+        assert!(variant.unavailable_logged.swap(true, Ordering::Relaxed));
+        assert!(!base.unavailable_logged.load(Ordering::Relaxed));
+    }
 
     #[test]
     fn r770_stale_frame_cannot_reopen_budget() {
