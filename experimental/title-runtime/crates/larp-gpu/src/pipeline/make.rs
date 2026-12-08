@@ -1487,6 +1487,66 @@ mod tests {
     }
 
     #[test]
+    fn r830_cold_parallel_identity_queue_claim_single_flight() {
+        use std::sync::Barrier;
+
+        for count in [4usize, 12] {
+            // Concurrent first use must converge on one Pending object.
+            let barrier = Arc::new(Barrier::new(count));
+            let workers: Vec<_> = (0..count)
+                .map(|_| {
+                    let barrier = barrier.clone();
+                    std::thread::spawn(move || {
+                        let p = r373_pending("compute", &format!("r830-one-pso-{count}"));
+                        barrier.wait();
+                        shared(Arc::try_unwrap(p).ok().expect("unshared Pending"))
+                    })
+                })
+                .collect();
+            let aliases: Vec<_> = workers
+                .into_iter()
+                .map(|thread| thread.join().expect("creation thread panicked"))
+                .collect();
+            let one = aliases[0].clone();
+            assert!(aliases.iter().all(|p| Arc::ptr_eq(p, &one)),
+                "{count} callers received distinct PSO work objects");
+
+            let mut queue = Queue::new();
+            assert_eq!(queue.push(&one, QUEUED), Some(true));
+            for p in &aliases {
+                assert_eq!(queue.push(p, QUEUED), None);
+            }
+            assert!(Arc::ptr_eq(&queue.pop().expect("single queued item"), &one));
+            assert!(queue.pop().is_none(), "duplicate queue entry survived");
+
+            one.queue_state.store(QUEUED, Ordering::Relaxed);
+            let barrier = Arc::new(Barrier::new(count));
+            let claimers: Vec<_> = aliases.iter().map(|p| {
+                let barrier = barrier.clone();
+                let p = p.clone();
+                std::thread::spawn(move || {
+                    barrier.wait();
+                    claim(&p)
+                })
+            }).collect();
+            let owners = claimers.into_iter()
+                .map(|thread| thread.join().expect("claim thread panicked"))
+                .filter(|claimed| *claimed)
+                .count();
+            assert_eq!(owners, 1, "{count} callers claimed identical PSO work");
+
+            // A failed build is still a completed shared answer.
+            assert!(one.made.set(None).is_ok());
+            assert!(one.made.set(None).is_err());
+            assert!(matches!(one.made.get(), Some(None)));
+
+            let other = r373_pending("compute", &format!("r830-distinct-{count}"));
+            let other = shared(Arc::try_unwrap(other).ok().expect("other pending"));
+            assert!(!Arc::ptr_eq(&one, &other), "distinct keys were conflated");
+        }
+    }
+
+    #[test]
     fn r373_requested_compute_graphics_fifo() {
         let mut queue = Queue::new();
         let [g1, c1, g2, c2, urgent] = [

@@ -477,6 +477,15 @@ pub(crate) fn pipeline(
                 loaded = LOADED.load(Relaxed),
                 "NEPTUNE_BLOB_QUEUE_TAP"
             );
+            crate::hostmem::second();
+            // Existing mapped-window counters. Observational only: do not change residency.
+            tracing::info!(
+                live_bytes = crate::shadow::MAPPED[0].load(Relaxed),
+                made = crate::shadow::MAPPED[1].load(Relaxed),
+                no_room = crate::shadow::MAPPED[2].load(Relaxed),
+                shader_writes = crate::shadow::MAPPED[3].load(Relaxed),
+                "NEPTUNE_SHADOW_MAPPED_TAP"
+            );
         }
     }
     if WARMING.get().0 && kind != "compute" && on_disk(name) {
