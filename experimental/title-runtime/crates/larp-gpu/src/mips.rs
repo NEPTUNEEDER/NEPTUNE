@@ -2580,11 +2580,23 @@ const COUNTS: usize = 44;
 
 static FRAME: [AtomicU64; COUNTS] = [const { AtomicU64::new(0) }; COUNTS];
 
+// Keep the plain release path unchanged. An explicit mip-tap build records
+// only the counters that distinguish cache reuse, rereads and upload cost.
+#[cfg(all(feature = "mip-tap", not(feature = "diagnostics")))]
+#[inline]
+fn mip_tap_counted(i: usize) -> bool {
+    matches!(i, FROM_KEPT | NOT_FOUND | READ_BYTES | CARD_BYTES | READ_BYTES_SAVED | DROPPED | DROPPED_BYTES)
+}
+
 #[inline]
 fn add(i: usize, n: u64) {
     #[cfg(feature = "diagnostics")]
     FRAME[i].fetch_add(n, Relaxed);
-    #[cfg(not(feature = "diagnostics"))]
+    #[cfg(all(feature = "mip-tap", not(feature = "diagnostics")))]
+    if mip_tap_counted(i) {
+        FRAME[i].fetch_add(n, Relaxed);
+    }
+    #[cfg(not(any(feature = "diagnostics", feature = "mip-tap")))]
     let _ = (i, n, &FRAME);
 }
 
@@ -2692,7 +2704,34 @@ pub(crate) fn line(frames: f64) {
             );
         }
     }
-    #[cfg(not(feature = "diagnostics"))]
+    // The mip-tap build retains release optimizations and emits one small
+    // window-level record, without enabling heavyweight diagnostics.
+    #[cfg(all(feature = "mip-tap", not(feature = "diagnostics")))]
+    {
+        let count = |i: usize| FRAME[i].swap(0, Relaxed) as f64 / frames.max(1.0);
+        let kept_hits = count(FROM_KEPT);
+        let missing = count(NOT_FOUND);
+        let dropped = count(DROPPED);
+        let dropped_mb = count(DROPPED_BYTES) / 1e6;
+        let read_mb = count(READ_BYTES) / 1e6;
+        let card_copy_mb = count(CARD_BYTES) / 1e6;
+        let saved_mb = count(READ_BYTES_SAVED) / 1e6;
+        if kept_hits > 0.0 || missing > 0.0 || dropped > 0.0 || read_mb > 0.0 || card_copy_mb > 0.0 {
+            tracing::info!(
+                "NEPTUNE_MIP_TAP frame={} span_frames={:.0} kept_hits/frame={:.2} missing/frame={:.2} evicted/frame={:.2} evicted_MB/frame={:.2} read_MB/frame={:.2} card_copy_MB/frame={:.2} saved_read_MB/frame={:.2}",
+                crate::frame::current(),
+                frames,
+                kept_hits,
+                missing,
+                dropped,
+                dropped_mb,
+                read_mb,
+                card_copy_mb,
+                saved_mb
+            );
+        }
+    }
+    #[cfg(not(any(feature = "diagnostics", feature = "mip-tap")))]
     let _ = frames;
     // Said when a count moved since the line last said them: the counts
     // only rise, so their sum tells.
@@ -2733,6 +2772,20 @@ mod r690_kept_cache_budget_tests {
     fn limit_never_exceeds_reported_budget() {
         for budget in [0, 1, 256, 1_000_000, 256 * 1024 * 1024, u64::MAX] {
             assert!(kept_cache_limit_bytes(budget) <= budget);
+        }
+    }
+}
+
+// The narrow tap must never turn on unrelated per-draw diagnostic counters.
+#[cfg(all(test, feature = "mip-tap", not(feature = "diagnostics")))]
+mod r730_mip_tap_tests {
+    use super::*;
+
+    #[test]
+    fn tracks_only_mip_streaming_evidence() {
+        let selected = [FROM_KEPT, NOT_FOUND, READ_BYTES, CARD_BYTES, READ_BYTES_SAVED, DROPPED, DROPPED_BYTES];
+        for i in 0..=COUNTS {
+            assert_eq!(mip_tap_counted(i), selected.contains(&i), "counter={i}");
         }
     }
 }
