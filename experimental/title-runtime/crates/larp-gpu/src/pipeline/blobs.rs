@@ -458,6 +458,27 @@ pub(crate) fn pipeline(
     kind: &str,
     create: impl Fn(Option<&[u8]>) -> windows::core::Result<ID3D12PipelineState>,
 ) -> windows::core::Result<ID3D12PipelineState> {
+    #[cfg(feature = "mip-tap")]
+    {
+        // Diagnostic only: observe the existing async blob writer backlog.
+        // Never block a frame to wait for a cache write.
+        static LAST_TAP_MS: AtomicU64 = AtomicU64::new(0);
+        let now = crate::host::now_ms();
+        let prior = LAST_TAP_MS.load(Relaxed);
+        if now.saturating_sub(prior) >= 5_000
+            && LAST_TAP_MS.compare_exchange(prior, now, Relaxed, Relaxed).is_ok()
+        {
+            tracing::info!(
+                queue_now = COUNTS.queue.load(Relaxed),
+                queue_peak = COUNTS.queue_peak.load(Relaxed),
+                written = COUNTS.written.load(Relaxed),
+                written_bytes = COUNTS.written_bytes.load(Relaxed),
+                made = MADE.load(Relaxed),
+                loaded = LOADED.load(Relaxed),
+                "NEPTUNE_BLOB_QUEUE_TAP"
+            );
+        }
+    }
     if WARMING.get().0 && kind != "compute" && on_disk(name) {
         WARMING.set((true, true));
         PASSED_OVER.fetch_add(1, Relaxed);
