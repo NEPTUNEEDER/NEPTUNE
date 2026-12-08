@@ -1,0 +1,10 @@
+SOURCE AND ATTRIBUTION
+======================
+This runtime is derived from larp/NEPTUNE software with GPL-licensed components.
+Source references:
+https://github.com/gamingwithhomie/larp
+https://github.com/NEPTUNEEDER/NEPTUNE
+The exact corresponding source revision and full redistribution obligations have NOT
+been independently verified here. Preserve license notices and supply the complete
+corresponding source as required by the applicable GPL license when conveying binaries.
+No game assets are included.
