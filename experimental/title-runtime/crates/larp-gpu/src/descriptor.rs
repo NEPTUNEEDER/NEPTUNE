@@ -588,7 +588,7 @@ fn shape_indexed(shape: &Shape, h: u64) -> Result<u32, usize> {
 }
 
 /// Places of a thread's [`SHAPE_NUMBERS`].
-const SHAPE_NUMBERS_KEPT: usize = 1 << 12;
+const SHAPE_NUMBERS_KEPT: usize = 1 << 9;
 
 /// Shapes numbered, by where the number was had: the thread's own list,
 /// [`SHAPE_INDEX`], under [`VIEWS`]' lock (diagnostics builds).
@@ -696,13 +696,56 @@ fn constant_of(i: u32, generation: u32) -> View {
     View::Constant(payload & ((1 << CONSTANT_ADDRESS_BITS) - 1), size)
 }
 
+/// Canonicalize a placed view's defined fields. Console padding and unused
+/// view-union tail words must not become distinct shape identities.
+fn normalize_placed_desc(unordered: bool, desc: &[u32; 16]) -> [u32; 16] {
+    let mut out = [0u32; 16];
+    let used = if unordered {
+        match desc[1] {
+            1 => 9, // Buffer
+            2 => 3, // Texture1D
+            3 => 5, // Texture1DArray
+            4 => 4, // Texture2D
+            5 => 6, // Texture2DArray
+            8 => 5, // Texture3D
+            _ => 10, // Unknown dimension: retain all union words
+        }
+    } else {
+        match desc[1] {
+            1 => 9,  // Buffer
+            2 => 7,  // Texture1D
+            3 => 9,  // Texture1DArray
+            4 => 8,  // Texture2D
+            5 => 10, // Texture2DArray
+            6 => 4,  // Texture2DMS
+            7 => 6,  // Texture2DMSArray
+            8 => 7,  // Texture3D
+            9 => 7,  // TextureCube
+            10 => 9, // TextureCubeArray
+            11 => 6, // RaytracingAccelerationStructure
+            _ => 10, // Unknown dimension: retain all union words
+        }
+    };
+    out[..used].copy_from_slice(&desc[..used]);
+    if !unordered {
+        // SRV padding before the 8-byte aligned union.
+        out[3] = 0;
+    }
+    out[10] = desc[10];
+    out[11] = desc[11];
+    // Trailing console-only words are not read by the host.
+    out
+}
+
 /// A placed view's shape and its address.
 fn shape_of(unordered: bool, resource: &[u32; 14], desc: &[u32; 16]) -> (Shape, u64) {
+    let resource = crate::resource::placed_desc_key(resource);
+    let desc = normalize_placed_desc(unordered, desc);
     let mut rest = [0u32; 14];
     rest[..10].copy_from_slice(&desc[..10]);
     rest[10..].copy_from_slice(&desc[12..]);
     (
-        (unordered, *resource, rest),
+        (unordered, resource, rest),
         u64::from(desc[10]) | u64::from(desc[11]) << 32,
     )
 }
@@ -1418,6 +1461,8 @@ pub(crate) extern "system" fn create_placed_srv(
 ) {
     let _zone = larp_tracy::zone_fine!("views: the title creates a view");
     if let (Some(resource), Some(desc)) = (words(resource), words(desc)) {
+        let resource = crate::resource::placed_desc_key(&resource);
+        let desc = normalize_placed_desc(false, &desc);
         // A mip handle where the address was: the view of the handle's
         // texture (`crate::mips`; the title's view writers call it directly).
         if crate::mips::is_handle(u64::from(desc[10]) | u64::from(desc[11]) << 32) {
@@ -1506,6 +1551,8 @@ pub(crate) extern "system" fn create_placed_uav(
 ) {
     let _zone = larp_tracy::zone_fine!("views: the title creates a view");
     if let (Some(resource), Some(desc)) = (words(resource), words(desc)) {
+        let resource = crate::resource::placed_desc_key(&resource);
+        let desc = normalize_placed_desc(true, &desc);
         placed_record(handle, View::Placed(true, resource, desc));
     }
 }
@@ -1713,3 +1760,82 @@ static FUNCTIONS: Table<24> = {
     f[10] = start as *const (); // 0x50 GPU
     Table(f)
 };
+
+#[cfg(test)]
+mod r875_placed_view_key_tests {
+    use super::shape_of;
+
+    fn tex1d_array() -> ([u32; 14], [u32; 16]) {
+        let mut res = [0u32; 14];
+        res[0] = 2;
+        res[4] = 128;
+        res[5] = 64;
+        let mut desc = [0u32; 16];
+        desc[0] = 28;
+        desc[1] = 3;
+        desc[2] = 0x1688;
+        desc[4] = 0;
+        desc[5] = 4;
+        desc[6] = 1;
+        desc[7] = 2;
+        desc[8] = 2.0f32.to_bits();
+        desc[10] = 0x1111_2222;
+        desc[11] = 1;
+        (res, desc)
+    }
+
+    #[test]
+    fn r875_srv_padding_must_not_create_unique_shape() {
+        let (res, desc) = tex1d_array();
+        let mut dirty_res = res;
+        dirty_res[1] = 0xdead_beef;
+        dirty_res[13] = 0xbaad_f00d;
+        let mut dirty = desc;
+        dirty[3] = 0x1234_5678;
+        dirty[9] = 0xabcd_1234;
+        dirty[12] = 0x1111_0001;
+        dirty[15] = 0x4444_8888;
+        assert_eq!(
+            shape_of(false, &res, &desc).0,
+            shape_of(false, &dirty_res, &dirty).0,
+            "padding changes must not multiply placed view shape identities"
+        );
+    }
+
+    #[test]
+    fn r875_srv_min_lod_must_remain_distinguishable() {
+        let (res, desc) = tex1d_array();
+        let mut different = desc;
+        different[8] = 3.0f32.to_bits();
+        assert_ne!(shape_of(false, &res, &desc).0, shape_of(false, &res, &different).0);
+    }
+
+    #[test]
+    fn r875_uav_unused_tail_must_not_create_unique_shape() {
+        let (res, _) = tex1d_array();
+        let mut base = [0u32; 16];
+        base[0] = 28;
+        base[1] = 3;
+        base[2] = 1;
+        base[3] = 2;
+        base[4] = 4;
+        base[10] = 0x3322_1100;
+        let mut dirty = base;
+        dirty[7] = 0xbeef_babe;
+        dirty[9] = 0xdead_beef;
+        dirty[15] = 0x7878_7878;
+        assert_eq!(shape_of(true, &res, &base).0, shape_of(true, &res, &dirty).0);
+    }
+
+    #[test]
+    fn r875_unknown_dimension_keeps_semantic_words() {
+        let (res, _) = tex1d_array();
+        let mut base = [0u32; 16];
+        base[1] = 0xff;
+        base[4] = 0x1111;
+        base[8] = 0x2222;
+        let mut changed = base;
+        changed[8] ^= 1;
+        assert_ne!(shape_of(false, &res, &base).0, shape_of(false, &res, &changed).0);
+    }
+}
