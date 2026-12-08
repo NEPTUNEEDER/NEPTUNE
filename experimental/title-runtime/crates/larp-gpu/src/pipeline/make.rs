@@ -1266,6 +1266,91 @@ fn next() -> Arc<Pending> {
     }
 }
 
+// R811 adaptive task admission uses the existing queue, not a second scheduler.
+// Every queued Pending is a virtual task; driver CreatePSO remains blocking.
+static ADAPTIVE_IN_FLIGHT: AtomicUsize = AtomicUsize::new(0);
+
+fn adaptive_enabled() -> bool {
+    static ENABLED: OnceLock<bool> = OnceLock::new();
+    *ENABLED.get_or_init(|| std::env::var_os("NEPTUNE_ADAPTIVE_WORKERS").is_some_and(|v| v == "1"))
+}
+
+// A bounded admission policy. An urgent draw may bypass the background limit;
+// it must never lose a draw merely to satisfy a utilization target.
+fn adaptive_limit(workers: usize, holding: bool, free_physical: u64) -> usize {
+    let total = workers.max(1);
+    if free_physical < (8u64 << 30) {
+        (total / 4).max(1)
+    } else if holding {
+        total
+    } else {
+        (total / 2).max(1)
+    }
+}
+
+// Sample RAM at most four times per second across the whole worker pool.
+// No Win32 query while the queue mutex is held.
+fn adaptive_free_ram() -> u64 {
+    static SINCE: OnceLock<Instant> = OnceLock::new();
+    static LAST_MS: AtomicU64 = AtomicU64::new(0);
+    static FREE: AtomicU64 = AtomicU64::new(u64::MAX);
+    let ms = u64::try_from(SINCE.get_or_init(Instant::now).elapsed().as_millis())
+        .unwrap_or(u64::MAX).saturating_add(1);
+    let old = LAST_MS.load(Ordering::Relaxed);
+    if (old == 0 || ms.saturating_sub(old) >= 250)
+        && LAST_MS.compare_exchange(old, ms, Ordering::Relaxed, Ordering::Relaxed).is_ok()
+    {
+        // Zero on an OS-query failure is conservative: admit one or more, never zero.
+        use windows_sys::Win32::System::SystemInformation::{GlobalMemoryStatusEx, MEMORYSTATUSEX};
+        let mut memory = MEMORYSTATUSEX::default();
+        memory.dwLength = std::mem::size_of::<MEMORYSTATUSEX>() as u32;
+        let free = if unsafe { GlobalMemoryStatusEx(&mut memory) } != 0 {
+            memory.ullAvailPhys
+        } else {
+            0 // fail closed: one or more workers, never zero
+        };
+        FREE.store(free, Ordering::Relaxed);
+    }
+    FREE.load(Ordering::Relaxed)
+}
+
+fn adaptive_next() -> Arc<Pending> {
+    loop {
+        let free = adaptive_free_ram();
+        let cap = adaptive_limit(
+            WORKERS.load(Ordering::Relaxed) as usize,
+            holding_input(),
+            free,
+        );
+        let mut queue = QUEUE.lock().unwrap_or_else(|e| e.into_inner());
+        loop {
+            let urgent = queue.requested.iter().any(|p| p.queue_state.load(Ordering::Relaxed) == REQUESTED);
+            if (ADAPTIVE_IN_FLIGHT.load(Ordering::Relaxed) < cap || urgent)
+                && let Some(p) = queue.pop()
+            {
+                // The reservation is made under QUEUE's mutex, before unlock.
+                ADAPTIVE_IN_FLIGHT.fetch_add(1, Ordering::Relaxed);
+                return p;
+            }
+            let waited = AVAILABLE.wait_timeout(queue, Duration::from_millis(250))
+                .unwrap_or_else(|e| e.into_inner());
+            queue = waited.0;
+            // Refresh RAM and startup/gameplay phase, even with no notify.
+            break;
+        }
+    }
+}
+
+struct AdaptivePermit(bool);
+impl Drop for AdaptivePermit {
+    fn drop(&mut self) {
+        if self.0 {
+            ADAPTIVE_IN_FLIGHT.fetch_sub(1, Ordering::Relaxed);
+            AVAILABLE.notify_all();
+        }
+    }
+}
+
 /// How many workers make pipelines: three quarters of the logical
 /// processors, 2 to 24. A worker is busy for the whole of a compile (the
 /// driver's compiler runs on the calling thread), and the whole set is
@@ -1311,9 +1396,11 @@ fn workers() -> bool {
                         use windows::Win32::System::Threading::*;
                         let _ = SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_BELOW_NORMAL);
                     }
+                    let adaptive = adaptive_enabled();
                     loop {
                         let asked = Instant::now();
-                        let p = next();
+                        let p = if adaptive { adaptive_next() } else { next() };
+                        let permit = AdaptivePermit(adaptive);
                         let began = Instant::now();
                         BUSY.fetch_add(1, Ordering::Relaxed);
                         p.make();
@@ -1321,6 +1408,7 @@ fn workers() -> bool {
                         let ns = |d: Duration| u64::try_from(d.as_nanos()).unwrap_or(u64::MAX);
                         WORKER_NS[0].fetch_add(ns(began - asked), Ordering::Relaxed);
                         WORKER_NS[1].fetch_add(ns(began.elapsed()), Ordering::Relaxed);
+                        drop(permit);
                         finished();
                     }
                 });
@@ -1560,4 +1648,35 @@ mod tests {
         assert_eq!(parse_wait_budget(Some("8")), Some(Duration::from_millis(8)));
         assert_eq!(parse_wait_budget(Some(" 12 ")), Some(Duration::from_millis(12)));
     }
+    #[test]
+    fn r811_adaptive_limits_cover_six_twelve_and_ram_pressure() {
+        for workers in [6, 12] {
+            assert_eq!(adaptive_limit(workers, true, 16u64 << 30), workers);
+            assert_eq!(adaptive_limit(workers, false, 16u64 << 30), workers / 2);
+            assert_eq!(adaptive_limit(workers, false, 7u64 << 30), (workers / 4).max(1));
+            assert_eq!(adaptive_limit(workers, true, 0), (workers / 4).max(1));
+        }
+        assert_eq!(adaptive_limit(0, false, 0), 1);
+        assert_eq!(adaptive_limit(1, false, 16u64 << 30), 1);
+    }
+
+    #[test]
+    fn r811_existing_queue_schedules_24_48_96_without_new_virtual_threads() {
+        for capacity in [24, 48, 96] {
+            let mut q = Queue::new();
+            let work: Vec<_> = (0..capacity)
+                .map(|i| r373_pending("vertex", &format!("virtual-{capacity}-{i}")))
+                .collect();
+            for p in &work {
+                assert_eq!(q.push(p, QUEUED), Some(true));
+            }
+            assert_eq!(q.push(work.last().unwrap(), REQUESTED), Some(false));
+            assert!(Arc::ptr_eq(&q.pop().unwrap(), work.last().unwrap()));
+            for p in &work[..work.len()-1] {
+                assert!(Arc::ptr_eq(&q.pop().unwrap(), p));
+            }
+            assert!(q.pop().is_none(), "promoted request replayed as duplicate work");
+        }
+    }
+
 }
