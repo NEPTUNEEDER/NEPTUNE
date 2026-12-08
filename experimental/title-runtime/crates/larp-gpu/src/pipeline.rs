@@ -137,6 +137,38 @@ pub(crate) struct Translated {
     pub(crate) replaced: bool,
 }
 
+// R840 LAZARUS: opt-in, bounded failure specimens; never export game bytes to Git.
+fn lazarus_capture_shader_failure(
+    dir: &std::path::Path,
+    hash: &str,
+    stage: &str,
+    container: &[u8],
+    error: &str,
+) -> std::io::Result<bool> {
+    use std::io::Write;
+    if container.len() > 2 * 1024 * 1024
+        || hash.len() != 16
+        || !hash.bytes().all(|c| c.is_ascii_hexdigit())
+        || stage.is_empty()
+        || !stage.bytes().all(|c| c.is_ascii_lowercase() || c == b'_')
+    {
+        return Ok(false);
+    }
+    std::fs::create_dir_all(dir)?;
+    let stem = format!("{hash}.{stage}");
+    let binary = dir.join(format!("{stem}.cdxil"));
+    let mut out = match std::fs::OpenOptions::new().write(true).create_new(true).open(&binary) {
+        Ok(file) => file,
+        Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => return Ok(false),
+        Err(e) => return Err(e),
+    };
+    out.write_all(container)?;
+    out.sync_all()?;
+    let note = format!("hash={hash}\nstage={stage}\ncontainer_bytes={}\nerror={}\n", container.len(), error);
+    std::fs::write(dir.join(format!("{stem}.failure.txt")), note.as_bytes())?;
+    Ok(true)
+}
+
 impl Shader {
     /// The translation, made on first use; a shader that does not
     /// translate is logged once.
@@ -147,6 +179,27 @@ impl Shader {
                 let zone = larp_tracy::zone!("shader translation", "{} {}", self.stage, self.hash);
                 let mut done = translate(&self.container, false);
                 drop(zone);
+                // Only a failed translation can emit a specimen. Opt-in, max 64
+                // specimens/process, 2 MiB/container. No game bytes go to Git.
+                if let Err(error) = &done
+                    && let Some(dir) = std::env::var_os("NEPTUNE_LAZARUS_DIR")
+                {
+                    use std::sync::atomic::{AtomicUsize, Ordering};
+                    static CAPTURES: AtomicUsize = AtomicUsize::new(0);
+                    if CAPTURES.fetch_update(Ordering::Relaxed, Ordering::Relaxed, |n| (n < 64).then_some(n + 1)).is_ok() {
+                        match lazarus_capture_shader_failure(
+                            &std::path::PathBuf::from(dir),
+                            &self.hash,
+                            self.stage,
+                            &self.container,
+                            error,
+                        ) {
+                            Ok(true) => tracing::info!(hash = %self.hash, stage = self.stage, "NEPTUNE_LAZARUS_CAPTURED"),
+                            Ok(false) => {},
+                            Err(e) => tracing::warn!(hash = %self.hash, stage = self.stage, error = %e, "NEPTUNE_LAZARUS_CAPTURE_FAILED"),
+                        }
+                    }
+                }
                 // A program that does not translate, with a replacement whose interface is made
                 // from the console layout (`shader_replace::without_translation`).
                 let mut without = false;
@@ -1035,6 +1088,59 @@ pub(crate) fn live_quads_report() {
         LIVE_QUADS[0].load(Relaxed),
         LIVE_QUADS[1].load(Relaxed)
     );
+}
+
+#[cfg(test)]
+mod lazarus_failure_capture_tests {
+    use super::*;
+
+    fn specimen_dir(test: &str) -> std::path::PathBuf {
+        let unique = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_nanos();
+        std::env::temp_dir().join(format!(
+            "NEPTUNE-R840-LAZARUS-{}-{test}-{unique}",
+            std::process::id()
+        ))
+    }
+
+    #[test]
+    fn r840_failed_shader_specimen_is_byte_exact_and_write_once() {
+        let dir = specimen_dir("roundtrip");
+        let hash = "0123456789abcdef";
+        let raw = [0_u8, 0xff, 0x81, 0x44, 0x58, 0x49, 0x4c, 0, 1];
+        assert!(lazarus_capture_shader_failure(&dir, hash, "compute", &raw, "no DXIL part").unwrap());
+        let file = dir.join("0123456789abcdef.compute.cdxil");
+        assert_eq!(std::fs::read(&file).unwrap(), raw);
+        assert!(std::fs::read_to_string(dir.join("0123456789abcdef.compute.failure.txt"))
+            .unwrap()
+            .contains("error=no DXIL part"));
+        assert!(!lazarus_capture_shader_failure(&dir, hash, "compute", &[9, 9], "different").unwrap());
+        assert_eq!(std::fs::read(file).unwrap(), raw, "same identity must not overwrite original bytes");
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn r840_rejects_unsafe_names_and_oversize_without_side_effects() {
+        let dir = specimen_dir("invalid");
+        let bad = [
+            ("../invalidhash", "compute"),
+            ("0123456789abcdef", "../compute"),
+            ("0123456789abcdef", ""),
+        ];
+        for (hash, stage) in bad {
+            assert!(!lazarus_capture_shader_failure(&dir, hash, stage, &[1], "invalid").unwrap());
+        }
+        assert!(!lazarus_capture_shader_failure(
+            &dir,
+            "0123456789abcdef",
+            "compute",
+            &vec![0_u8; 2 * 1024 * 1024 + 1],
+            "oversize",
+        ).unwrap());
+        assert!(!dir.exists(), "invalid specimens must not create a directory");
+    }
 }
 
 #[cfg(test)]
