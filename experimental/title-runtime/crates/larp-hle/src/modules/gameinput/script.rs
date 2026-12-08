@@ -221,6 +221,9 @@ impl Scripted {
                 What::Stick(s, x, y) => self.sticks[s] = (x != 0.0 || y != 0.0).then_some((x, y)),
                 What::Trigger(s, v) => self.triggers[s] = (v != 0.0).then_some(v),
             }
+            // Evidence that a timed step changed the script's pad state, not merely loaded.
+            #[cfg(feature = "mip-tap")]
+            tracing::info!(frame, elapsed_s = elapsed.as_secs_f64(), step = %step.what, "NEPTUNE_TEST_INPUT_STEP_APPLIED");
         }
     }
 
