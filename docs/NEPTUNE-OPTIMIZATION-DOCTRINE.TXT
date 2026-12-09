@@ -1,0 +1,102 @@
+NEPTUNE OPTIMIZATION DOCTRINE
+native Windows x86-64 / D3D12
+
+01 REDUCE WHAT MUST NOT EXIST
+02 REUSE WHAT ALREADY EXISTS
+03 RECYCLE WHAT IS NO LONGER USED
+
+EXECUTE ONLY WHAT MUST BE EXECUTED
+CORRECTNESS BEFORE PERFORMANCE
+EVIDENCE BEFORE CLAIMS
+
+PRIORITY
+
+1  the rendered image is correct
+2  frame-time stability and 1% / 0.1% lows
+3  median and average FPS
+
+a faster run with corrupt textures, missing geometry, incomplete
+render targets, or unstable streaming is a failed optimization.
+
+SCOPE BEFORE ABSTRACTION
+
+inspect the existing scheduler, residency manager, MIP cache,
+shader compiler, PSO cache, and GPU submission path before adding
+a governor, thread pool, allocator, or cache of another kind.
+
+an Adaptive Runtime Governor, when needed, is a small control path
+feeding the existing subsystem resource budgets. it reads actual
+hardware state: total and available system RAM, DXGI memory budget,
+resident/committed GPU bytes, queue progress, and the current load.
+a 4 GB card, a 6 GB card, and an 8 GB card must not share one fixed
+residency policy. do not raise a cache limit without examining what
+owns the texture and whether it is still referenced by descriptors.
+
+3R ACCEPTANCE
+
+REDUCE   prove work is unnecessary before removing it.
+REUSE    preserve valid shader, descriptor, heap, and pipeline state.
+RECYCLE  retire after GPU fence completion; never free in-flight data.
+
+measure the changed resource or call count, not a guessed FPS effect.
+keep a known-good executable and exact rollback source. one experiment
+changes one behavior. no mass merges from upstream forks without
+provenance, licensing, dependency, and regression inspection.
+
+GAMEPLAY TESTING
+
+use a separately staged copy of the designated game save. never
+write to the user's original game executable or original save.
+record game SHA-256, save SHA-256, runtime executable SHA-256,
+process creation identity, launch arguments, execution wall time,
+native exit, the actual terminal verdict, and data directory.
+
+a successful process start, a drawn menu, and a GameInput read call
+are three different claims. none by itself proves player control.
+input-to-player motion needs a causality witness: a reproducible
+no-input control versus a known input sequence in the same scene,
+plus position/camera or visual evidence that can discriminate them.
+do not count an auto-playing cinematic as controlled gameplay.
+
+run real native soak tests in bounded segments. at every checkpoint,
+pin screenshots, logs, memory census and runtime settings. inspect
+the actual image for solid-color blocks, scrambled surfaces, missing
+textures, wrong mip levels and low-resolution streaming. color
+variation alone is not a semantic render-correctness oracle.
+
+PERFORMANCE RECEIPT PER SCENE
+
+ - P50 FPS and scene/window identity
+ - 1% low and 0.1% low from observed inter-present frame intervals
+ - absolute number of frame intervals over 50 ms
+ - CPU preparing p95, GPU graphics/compute timestamp p50 and p95
+ - MIP missing/frame p50 and p95, and eviction/read/copy evidence
+ - pipelines refused, missing and dropped; number still compiling
+ - system RAM and DXGI VRAM budget, use, and residency if available
+ - screenshots at checkpoints, original hashes and visual verdict
+ - uncertainty, failures and rollback path
+
+be explicit about sample domains. one-second FPS-window percentiles
+are not frame-level 1% lows. the existing NEPTUNE_FRAME_SUMMARY
+reports rolling-60-second lows and a cumulative stutter counter;
+a rolling low is not a whole-run low. a MIP report averaged over
+several frames is not an individual-frame missing-mip percentile.
+record these as proxies until raw per-frame events are available.
+
+separate workloads: idle menu, on-foot camera turn, running,
+driving, boat and aircraft. record which were actually exercised;
+do not infer a category from draw count alone. do not compare
+different scenes and call it an A/B improvement.
+
+RELEASE FENCE
+
+image parity    verified against controlled scene and saved inputs
+tail latency    measured without hidden frame drops
+memory safety   no guard trips; in-flight resource lifetime intact
+native run      process identity, screenshots, telemetry, clean exit
+source scope    exact diff and independent regression checks
+rollback        known-good artifact survives
+
+UNVERIFIED is not PASS.
+a working EXE is not a production release.
+no main merge until these gates have actual evidence.
