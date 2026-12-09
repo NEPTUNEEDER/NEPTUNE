@@ -108,6 +108,62 @@ static SLOT: [Slot; SLOTS] = [const {
 /// taken a frame, each with a read of the clock.
 static COARSE: AtomicU64 = AtomicU64::new(0);
 
+/// Last host Present return observed from the title's real plane-render path.
+/// Zero means no host Present returned yet. A timestamp is NOT scanout proof.
+static LAST_HOST_PRESENT_MS: AtomicU64 = AtomicU64::new(0);
+static LAST_HOST_PRESENT_FRAME: AtomicU64 = AtomicU64::new(0);
+
+/// Disabled by default. No extra worker: the existing stall watcher samples it.
+/// Values below 250 ms would produce noise at the watcher's 100 ms cadence.
+fn present_after_ms() -> u64 {
+    static AFTER: std::sync::OnceLock<u64> = std::sync::OnceLock::new();
+    *AFTER.get_or_init(|| {
+        std::env::var("NEPTUNE_PRESENT_STALL_MS")
+            .ok()
+            .and_then(|v| v.parse::<u64>().ok())
+            .filter(|&v| (250..=60_000).contains(&v))
+            .unwrap_or(0)
+    })
+}
+
+/// Called only when the title's host Present invocation has returned.
+/// Release publishes the completed frame before its timestamp for the watcher.
+pub(crate) fn host_present_returned(frame: u64) {
+    if present_after_ms() == 0 {
+        return;
+    }
+    LAST_HOST_PRESENT_FRAME.store(frame, Relaxed);
+    LAST_HOST_PRESENT_MS.store(now_ms().max(1), std::sync::atomic::Ordering::Release);
+}
+
+#[derive(Default)]
+struct PresentEpisode {
+    last_seen_ms: u64,
+    reported: bool,
+}
+
+impl PresentEpisode {
+    /// Reports once per gap. No observation before the first Present.
+    /// A new completed Present re-arms the next gap.
+    fn check(&mut self, last_ms: u64, now_ms: u64, threshold_ms: u64) -> Option<u64> {
+        if last_ms == 0 || threshold_ms == 0 {
+            self.last_seen_ms = last_ms;
+            self.reported = false;
+            return None;
+        }
+        if last_ms != self.last_seen_ms {
+            self.last_seen_ms = last_ms;
+            self.reported = false;
+        }
+        let elapsed = now_ms.saturating_sub(last_ms);
+        if elapsed < threshold_ms || self.reported {
+            return None;
+        }
+        self.reported = true;
+        Some(elapsed)
+    }
+}
+
 /// [`COARSE`], or the clock itself while nothing keeps it (the watching
 /// thread not started, or `LARP_STALL_S=0`).
 fn coarse() -> u64 {
@@ -247,17 +303,20 @@ fn after_s() -> u64 {
 /// Starts the thread that watches for stalls, once.
 pub(crate) fn start() {
     static ONCE: std::sync::Once = std::sync::Once::new();
-    if after_s() == 0 {
+    let origin_threshold_s = after_s();
+    let present_threshold_ms = present_after_ms();
+    if origin_threshold_s == 0 && present_threshold_ms == 0 {
         return;
     }
     ONCE.call_once(|| {
         COARSE.store(now_ms(), Relaxed);
-        let _ = std::thread::Builder::new().name("larp-stall".into()).spawn(|| {
+        let _ = std::thread::Builder::new().name("larp-stall".into()).spawn(move || {
             let mut frame = crate::frame::current();
             let mut since = std::time::Instant::now();
             // Said at the time, and once more at three times it (what
             // moved between the two tells a slow wait from a stuck one).
             let mut said = 0;
+            let mut present = PresentEpisode::default();
             loop {
                 std::thread::sleep(std::time::Duration::from_millis(100));
                 COARSE.store(now_ms(), Relaxed);
@@ -265,14 +324,27 @@ pub(crate) fn start() {
                 let now = crate::frame::current();
                 if now != frame {
                     (frame, since, said) = (now, std::time::Instant::now(), 0);
-                    continue;
+                } else if origin_threshold_s != 0 {
+                    let s = since.elapsed().as_secs();
+                    if (said == 0 && s >= origin_threshold_s)
+                        || (said == 1 && s >= 3 * origin_threshold_s)
+                    {
+                        said += 1;
+                        say(&format!("no frame begun for {s} s (frame {frame})"));
+                        if said == 2 {
+                            stacks("still no frame");
+                        }
+                    }
                 }
-                let s = since.elapsed().as_secs();
-                if (said == 0 && s >= after_s()) || (said == 1 && s >= 3 * after_s()) {
-                    said += 1;
-                    say(&format!("no frame begun for {s} s (frame {frame})"));
-                    if said == 2 {
-                        stacks("still no frame");
+                // Frame origin progress does not imply a completed Present.
+                // One atomic read each 100 ms; no second watchdog thread.
+                if present_threshold_ms != 0 {
+                    let completed_at = LAST_HOST_PRESENT_MS.load(std::sync::atomic::Ordering::Acquire);
+                    if let Some(age_ms) = present.check(completed_at, now_ms(), present_threshold_ms) {
+                        let completed_frame = LAST_HOST_PRESENT_FRAME.load(Relaxed);
+                        say(&format!(
+                            "NEPTUNE_PRESENT_STALL no host Present returned for {age_ms} ms (last completed frame {completed_frame}; title origin frame {now})"
+                        ));
                     }
                 }
             }
@@ -393,5 +465,38 @@ pub(crate) fn say(why: &str) {
     tracing::warn!("{head}");
     for line in lines.iter().chain(&queues) {
         tracing::warn!("  stall: {line}");
+    }
+}
+
+/// Only the diagnostic gap state is tested here: no process or GPU is simulated.
+#[cfg(test)]
+mod present_watch_tests {
+    use super::PresentEpisode;
+
+    #[test]
+    fn no_report_before_a_completed_host_present() {
+        let mut state = PresentEpisode::default();
+        assert_eq!(state.check(0, 6_000, 500), None);
+        assert_eq!(state.check(1_000, 1_499, 500), None);
+        assert_eq!(state.check(1_000, 1_500, 500), Some(500));
+    }
+
+    #[test]
+    fn one_report_per_gap_then_rearm_on_new_present() {
+        let mut state = PresentEpisode::default();
+        assert_eq!(state.check(1_000, 1_500, 500), Some(500));
+        assert_eq!(state.check(1_000, 6_000, 500), None);
+        assert_eq!(state.check(6_100, 6_200, 500), None);
+        assert_eq!(state.check(6_100, 6_600, 500), Some(500));
+        assert_eq!(state.check(6_100, 7_000, 500), None);
+    }
+
+    #[test]
+    fn disabled_threshold_and_future_stamp_are_not_false_positives() {
+        let mut state = PresentEpisode::default();
+        assert_eq!(state.check(7_000, 3_000, 500), None);
+        assert_eq!(state.check(7_000, 20_000, 0), None);
+        assert_eq!(state.check(7_000, 7_499, 500), None);
+        assert_eq!(state.check(7_000, 7_500, 500), Some(500));
     }
 }
