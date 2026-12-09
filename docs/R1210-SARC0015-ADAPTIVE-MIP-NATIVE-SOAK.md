@@ -57,6 +57,20 @@ R1210 memory: sampled peak private **18,607,960,064 bytes** and minimum free phy
 
 The R1201 candidate unit evidence preceding launch: shader 2 tests pass; GPU 55 pass and 1 ignored; optimized native release built. **Tests and compilation do not prove pixel correctness.**
 
+## 10.55-second unsent-submission interval — isolated evidence, no root cause claim
+
+A postrun read-only temporal correlation found a much longer stall than the last rolling-window longest frame:
+
+- **2026-12-09T20:57:49.944011Z**, `larp_gpu::host`: **0.1 FPS / 10,551.3 ms/frame**, only **20.2 ms CPU preparing**, 7,797 draws/frame, **27 dropped without a host pipeline**, 25 PSOs compiling and 214 indirect executions dropped.
+- **2026-12-09T20:57:49.944457Z**, `larp_gpu::cardzones`, over **one frame**: GPU graphics execution **19.63 ms**, GPU compute execution **9.31 ms**. `between lists: a submission not yet sent` **10,495.729 ms** on graphics queue and **10,516.663 ms** on compute queue. These are *time without submitted queue work*, **not 10.5 seconds of GPU shader execution**.
+- **2026-12-09T20:57:39.392652Z** (earlier scene transition window): 9.1 FPS, 33 draws/frame, **81 missing-pipeline draws**, **703 PSOs compiling**, **539 indirect executions dropped**. The later 10.55s stall is temporally adjacent, not proven to be caused by the earlier missing PSOs.
+- **2026-12-09T20:57:34.270907Z** MIP-tap observed `missing/frame=201.90` around a near-empty 3-draw transition. `NEPTUNE_BLOB_QUEUE_TAP queue_now=0` at 20:57:47Z, but that log alone does not prove all PSOs have compiled or all asset streaming finished.
+- The rolling-window `longest_ms_rolling60` reached **10,551.41796875 ms** at 20:57:49 and later fell to **1,315.3558 ms** by the last report because the extreme stall left the rolling 60s history. Never describe the last rolling value as the whole-run maximum.
+
+**Source meaning was checked directly**, not guessed from the log label. `crates/larp-gpu/src/cardzones.rs` at R1200 candidate SHA-256 `df628e25dcc6f144600f903d22c596f95703c15faa6a661e284ca8c8c3423604`, lines **731–737** defines `unsent` as the interval between the previous list ending and the next submission being sent; lines **770–815** compute this from `spans.reach`, `s.sent.clock` and `s.start`. Line **871** prints `a submission not yet sent`. Exact owner-local stderr SHA-256 `aaccaebe18c68833cf393d50fbd42e19f8d021a2124400081d27d3783b631cde`.
+
+**Engineering consequence:** this particular 10.55s frame is dominated by a **host-submission availability gap**, not the graphics shader's execution time. Need isolate title loading, preloader/PSO waits, CPU command submission and fence/queue synchronization with frame-identity and wall-clock probes. No single caller or exact cause was established; it may be a loading transition rather than steady-state playable frame. Do not optimize GPU ALU or disable a graphics feature to hide this stall without separate evidence.
+
 ## Image correctness and separate alias-sharing hypothesis
 
 - The screenshot with magenta shore vegetation still needs a controlled same-camera/water/light readback; R1210's nighttime bicycle checkpoints do not establish whether that defect was repaired.
