@@ -124,3 +124,17 @@ R1070_COMPILER_LOG_SOURCE_PINS=PASS
 R1070_RELEASE_EXE_IDENTITY=DENIED_UNVERIFIED
 R1070_NATIVE_R1050_GPU_VALIDATION=NOT_RUN
 R1070_PRODUCTION_RELEASE=BLOCKED
+
+
+## R1071 independent control replay (added after both native runners exited)
+
+The R1001 default-wait control was independently re-verified with the same frozen-hash read-only acceptance method as R1060, not inferred from the application's own PASS text. Owner-local script SHA-256 859ea86865c45975b610914efd68438685b7109425a45bf81336a6a6e83f208b checked **31 of 31 PNG captures** and **14 of 14 Win32 census files**, original R960 runtime/game/SARC0015 files, stdout/stderr/state, native PID 10712, wall 578.646s and cooperative exit code 0. It independently parsed 110 frame summaries, 490 MIP windows, three exact compute PSO refusals and the last 60s FPS/low/stutter fields.
+
+R1071 independent audit exit0. Signed receipt ID 9aa4f19cc5efc1ba05332c6b, SHA-256 ceeecf3ecb7c1576840fea029efac1b3edde48ba052f728fe3c3368719d92564, Ed25519 signature independently verified valid. R1001 has no claim of input-caused player control, original game save read success, pixel parity or stable 30 FPS.
+
+R1071_R1001_575S_READONLY_ACCEPTANCE=PASS
+R1071_CAPTURE_HASH_PARITY=31/31
+R1071_MEMCENSUS_HASH_PARITY=14/14
+R1071_NATIVE_EXIT=0
+R1071_FPS_STABILITY=FAIL
+R1071_SCENE_MATCH_TO_R1010=UNVERIFIED
