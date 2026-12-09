@@ -391,6 +391,17 @@ pub(super) fn report() {
     let frame = frame();
     let mut s = stats();
     let s = &mut *s;
+    // Actual guest reading counts, separate from scripted pad state changes.
+    // Report before the existing counters are reset below.
+    #[cfg(feature = "mip-tap")]
+    tracing::info!(
+        frame,
+        slot0_reads = s.calls[0].total.iter().sum::<u64>(),
+        unspecified_device_reads = s.calls[DEVICES].total.iter().sum::<u64>(),
+        slot0_state_changes = s.made[0],
+        guest_pad_readings = s.age.count,
+        "NEPTUNE_TEST_GUEST_INPUT_READING_WITNESS"
+    );
     let frames = frame.saturating_sub(s.last_frame).max(1);
     s.last_frame = frame;
     let mut devices = String::new();
