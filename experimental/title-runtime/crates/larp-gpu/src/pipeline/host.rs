@@ -764,6 +764,8 @@ impl HostPipeline {
                 },
             )
         };
+        // Reuse the translated stage's DXIL directly for the content cache key.
+        let dxil = |i: usize| code_slice(stages.get(i).and_then(|&(s, _, quad)| translation(s, quad)));
         if compute.is_some() {
             let desc = D3D12_COMPUTE_PIPELINE_STATE_DESC {
                 // SAFETY: a borrowed pointer the description never releases.
@@ -771,7 +773,7 @@ impl HostPipeline {
                 CS: code(0),
                 ..Default::default()
             };
-            let name = super::blobs::name("compute", &root_blob, &[&code_bytes(&code(0))], "");
+            let name = super::blobs::name("compute", &root_blob, &[dxil(0)], "");
             // Before the host compiles it: a crash in the driver's compiler
             // leaves this line without the "made" line after it.
             tracing::trace!(?shaders, "host pipeline: creating");
@@ -838,7 +840,7 @@ impl HostPipeline {
             let name = super::blobs::name(
                 "mesh triangles",
                 &root_blob,
-                &[&code_bytes(&code(0)), &code_bytes(&code(1))],
+                &[dxil(0), dxil(1)],
                 &state,
             );
             // Before the host compiles it: a crash in the driver's compiler
@@ -925,13 +927,13 @@ impl HostPipeline {
             Some(gs) => super::blobs::name(
                 "graphics rectangles",
                 &root_blob,
-                &[&code_bytes(&code(0)), &code_bytes(&code(1)), &gs[..]],
+                &[dxil(0), dxil(1), &gs[..]],
                 &state,
             ),
             None => super::blobs::name(
                 "graphics",
                 &root_blob,
-                &[&code_bytes(&code(0)), &code_bytes(&code(1))],
+                &[dxil(0), dxil(1)],
                 &state,
             ),
         };
@@ -1238,13 +1240,38 @@ fn mesh_pipeline(
     }
 }
 
-/// The bytes of shader code (none for an absent stage).
-fn code_bytes(code: &D3D12_SHADER_BYTECODE) -> Vec<u8> {
-    if code.pShaderBytecode.is_null() {
-        return Vec::new();
+/// Stage code bytes borrowed from their existing translated storage.
+fn code_slice(t: Option<&Translated>) -> &[u8] {
+    t.map_or(&[], |t| &t.host.dxil[..])
+}
+
+#[cfg(test)]
+mod r934_zero_copy_key_tests {
+    use super::*;
+
+    #[test]
+    fn absent_stage_has_no_code() {
+        assert_eq!(code_slice(None), &[]);
     }
-    // SAFETY: a translation's own bytes, alive while its shader is.
-    unsafe { std::slice::from_raw_parts(code.pShaderBytecode.cast::<u8>(), code.BytecodeLength) }.to_vec()
+
+    #[test]
+    fn pipeline_cache_keys_are_identical_to_owned_paths() {
+        let root = b"r934-reference-root";
+        for len in [0, 1, 63, 64, 4096, 200 * 1024] {
+            let a: Vec<u8> = (0..len).map(|i| (i % 251) as u8).collect();
+            let b: Vec<u8> = (0..len / 3).map(|i| (i % 199) as u8).collect();
+            assert_eq!(
+                super::super::blobs::name("compute", root, &[&a.clone()], ""),
+                super::super::blobs::name("compute", root, &[&a[..]], ""),
+                "compute key changed at {len}"
+            );
+            assert_eq!(
+                super::super::blobs::name("mesh", root, &[&a.clone(), &b.clone()], "sample"),
+                super::super::blobs::name("mesh", root, &[&a[..], &b[..]], "sample"),
+                "mesh key changed at {len}"
+            );
+        }
+    }
 }
 
 fn root_signature(
