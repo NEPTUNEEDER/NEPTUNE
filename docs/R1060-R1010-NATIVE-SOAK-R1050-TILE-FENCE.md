@@ -96,3 +96,31 @@ NEPTUNE OPTIMIZATION DOCTRINE
 EXECUTE ONLY WHAT MUST BE EXECUTED
 CORRECTNESS BEFORE PERFORMANCE
 EVIDENCE BEFORE CLAIMS
+
+
+## R1001 completed native default-wait control and R1070 release-log boundary
+
+R1001 baseline control executed original R960 NEPTUNE.exe (SHA-256 335750962143e731336434f0c92921433a1766268caf8726c169d9d7d5396764) and original game + isolated SARC0015 source on the same RTX 4060, with default pipeline wait (not the R1009 first-frame wait policy). PID 10712 ran 578.646s, cooperative TIME_BOUND close exit code 0, 14 Win32 memory census samples, source original files unchanged and diagnostic soak PASS.
+
+End-of-run 60s frame summary from R1001 stderr (SHA-256 d27662e452fae550502509ba9d65d4b610bf88dfacafdb7c20c3c6bc2175e251):
+- FPS 19.9652, 1% low 6.41995, 0.1% low 2.34920.
+- 512 >=50ms rolling 60s stutters, 4,249 cumulative over 9,702 intervals.
+- MIP missing/frame P95 across reporting windows 33.69.
+- Host FPS reporting-window median 20.0.
+- The exact same three compute PSO refusals as R1010.
+
+Compare R1010: 578.351s, last rolling 60 FPS 18.4871, 1% low 2.1712, 0.1% low 0.8872, 485 rolling stutters, MIP report P95 35.69 and host reporting-window median 18.3. At the 300s capture R1001 actor was **riding** the bicycle while R1010 actor was **standing next to** it, with different camera and scene activity. This is **not a matched-scene A/B** and proves no performance regression or improvement. Both native title soaks PASS the timer, both FAIL stable FPS.
+
+R1052 subsequent isolated patched R1050 release cargo build was started once after the external R1001 game naturally exited. The connector returned an internal tool error AFTER launch, so there is no signed runner completion receipt. Its owner-local Cargo stderr SHA-256 84eb7891cd63edb0fcfe7b735a53f9d4869bbbe6210d24a050f1932bf1f0b8a3 contains a completed **release** profile in 1m28s; stdout is empty SHA-256 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855. Exact source hashes remained pinned.
+
+Crucial boundary: requesting the release EXE's filesystem identity through the connected Coding plane returned **DENIED: coding multiple hard links denied**. No alternate tool or path was used to read/bypass that denial. The executable bytes/hash, reproducible release artifact and hardware test are therefore UNVERIFIED even though the compiler reports release completion.
+
+R1070 owner-local independent read-only audit script SHA-256 4f8b4bf875c977822db3848b2e1d50c3cf444d38d3c6d03f249117efa145accd checks original R1050 host/make/lock sources and R1052 Cargo stdout/stderr plus completion and NEPTUNE binary naming in the log, without reading the denied EXE. Exit0, signed receipt f1080729d3f32773bca06928, SHA-256 4fdd58f6b456aeb9d35dd2ad57cb40492f23f767f32b46fa1712518b0f0b1f3b; Ed25519 independently verified valid. The two earlier R1070 verification attempts failed because of an erroneous expected hash and an overly strict logger substring; those were corrected against actual bytes and were **not** reported as PASS. Original runtime and game never mutated.
+
+R1001_NATIVE_SOAK=PASS
+R1001_SCENE_MATCH_WITH_R1010=FAIL
+R1070_RELEASE_COMPILER_LOG=OBSERVED_FINISHED
+R1070_COMPILER_LOG_SOURCE_PINS=PASS
+R1070_RELEASE_EXE_IDENTITY=DENIED_UNVERIFIED
+R1070_NATIVE_R1050_GPU_VALIDATION=NOT_RUN
+R1070_PRODUCTION_RELEASE=BLOCKED
