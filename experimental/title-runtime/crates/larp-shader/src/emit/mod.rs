@@ -396,7 +396,8 @@ pub fn quad_mask_ps(first: &[u8]) -> Result<HostShader, ShaderError> {
 fn translated_program(c: &Container) -> Result<NativeProgram, ShaderError> {
     let dxil = c
         .part(FourCC::DXIL)
-        .ok_or(ShaderError::Malformed("no DXIL part"))?;
+        .or_else(|| c.part(FourCC::ACCC))
+        .ok_or(ShaderError::Malformed("no DXIL or ACCC part"))?;
     crate::native_programs(dxil.data)?
         .into_iter()
         .find(|p| {

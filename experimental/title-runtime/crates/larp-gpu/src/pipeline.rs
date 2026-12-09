@@ -342,7 +342,7 @@ fn depth_first(container: &[u8]) -> bool {
     use larp_shader::{Container, FourCC, HwStage, native::StageIo};
     let Some(programs) = Container::parse(container)
         .ok()
-        .and_then(|c| larp_shader::native_programs(c.part(FourCC::DXIL)?.data).ok())
+        .and_then(|c| larp_shader::native_programs(c.part(FourCC::DXIL).or_else(|| c.part(FourCC::ACCC))?.data).ok())
     else {
         return false;
     };
@@ -389,7 +389,7 @@ pub(crate) fn quad_mask_stage(first: &Shader) -> Option<Arc<Shader>> {
 fn untranslated(container: &[u8], hash: &str, stage: &str) -> Option<Translated> {
     use larp_shader::{Container, FourCC};
     let c = Container::parse(container).ok()?;
-    let programs = larp_shader::native_programs(c.part(FourCC::DXIL)?.data).ok()?;
+    let programs = larp_shader::native_programs(c.part(FourCC::DXIL).or_else(|| c.part(FourCC::ACCC))?.data).ok()?;
     use larp_shader::HwStage;
     let native = programs.iter().find(|p| matches!(p.stage, HwStage::Vs | HwStage::Ps | HwStage::Ms | HwStage::Cs))?;
     let host = crate::shader_replace::without_translation(hash, stage, native)?;
@@ -403,7 +403,7 @@ fn translate(container: &[u8], quad_masked: bool) -> Result<Translated, String> 
     // The translation depends on it (a view index past a capped heap).
     crate::descriptor::host::probe_view_limit();
     let c = Container::parse(container).map_err(|e| e.to_string())?;
-    let programs = match c.part(FourCC::DXIL) {
+    let programs = match c.part(FourCC::DXIL).or_else(|| c.part(FourCC::ACCC)) {
         Some(part) => larp_shader::native_programs(part.data).map_err(|e| e.to_string())?,
         None => Vec::new(),
     };
@@ -453,7 +453,7 @@ fn of_builder(shaders: &[Arc<Shader>]) -> bool {
     let Ok(c) = Container::parse(&shader.container) else {
         return false;
     };
-    c.part(FourCC::DXIL)
+    c.part(FourCC::DXIL).or_else(|| c.part(FourCC::ACCC))
         .and_then(|part| larp_shader::native_programs(part.data).ok())
         .is_some_and(|programs| programs.iter().any(larp_shader::spill::is_spilled))
 }
