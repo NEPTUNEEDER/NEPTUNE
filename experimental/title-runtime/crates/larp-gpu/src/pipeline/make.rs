@@ -37,6 +37,23 @@ use std::time::{Duration, Instant};
 use super::Shader;
 use super::host::{GraphicsState, HostPipeline};
 
+// Skip an unused cached compute PSO during warmup only when explicitly enabled.
+// First-use compute dispatches keep the normal wait and execution semantics.
+fn skip_cached_warmup(never_asked: bool, computes: bool, lazy_compute: bool) -> bool {
+    never_asked && (!computes || lazy_compute)
+}
+
+fn lazy_cached_compute() -> bool {
+    static OPT_IN: OnceLock<bool> = OnceLock::new();
+    *OPT_IN.get_or_init(|| {
+        let on = std::env::var_os("NEPTUNE_LAZY_CACHED_COMPUTE").is_some_and(|v| v == "1");
+        if on {
+            tracing::info!("pipeline: lazy disk-cached compute warmup enabled (NEPTUNE_LAZY_CACHED_COMPUTE)");
+        }
+        on
+    })
+}
+
 /// What a host pipeline is made from, and the host pipeline once made.
 pub(crate) struct Pending {
     shaders: Vec<Arc<Shader>>,
@@ -144,7 +161,11 @@ impl Pending {
         // and released again, 102,687 in 43 to 47 s of the menu's hold
         // (two runs: 17 GB of blobs read). A draw asking for it
         // since makes it now; one asking later finds it released.
-        let warming = !self.computes() && self.asked.load(Ordering::Relaxed) == u64::MAX;
+        let warming = skip_cached_warmup(
+            self.asked.load(Ordering::Relaxed) == u64::MAX,
+            self.computes(),
+            lazy_cached_compute(),
+        );
         let (mut made, passed) = super::blobs::unless_on_disk(warming, host);
         if passed {
             let released = {
@@ -1599,6 +1620,18 @@ mod tests {
         assert_eq!(pso_stall_trace_interval(Some("250")), Some(250));
         assert_eq!(pso_stall_trace_interval(Some(" 1000 ")), Some(1000));
         assert_eq!(pso_stall_trace_interval(Some("60000")), Some(60000));
+    }
+
+    #[test]
+    fn r1360_cached_compute_skips_only_when_opted_in_and_never_requested() {
+        assert!(skip_cached_warmup(true, false, false));
+        assert!(skip_cached_warmup(true, false, true));
+        assert!(!skip_cached_warmup(false, false, false));
+        assert!(!skip_cached_warmup(false, false, true));
+        assert!(!skip_cached_warmup(true, true, false));
+        assert!(skip_cached_warmup(true, true, true));
+        assert!(!skip_cached_warmup(false, true, false));
+        assert!(!skip_cached_warmup(false, true, true));
     }
 
     #[test]
