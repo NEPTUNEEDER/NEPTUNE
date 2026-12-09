@@ -1597,8 +1597,10 @@ struct Store {
     /// Bytes dropped that the system may count still: submissions started
     /// and the frame at the drop, the bytes.
     going: VecDeque<(u64, u64, u64)>,
-    /// The frame of the last look at the card's memory ([`Store::trim`]).
-    looked: u64,
+    /// The frame whose DXGI figures supplied the cached ceiling.
+    looked: Option<u64>,
+    /// Upper bound for unused streamed mip textures at that frame.
+    limit: u64,
 }
 
 impl Store {
@@ -1684,23 +1686,24 @@ impl Store {
             return;
         }
         let frame = crate::frame::current();
-        if self.looked == frame {
+        if self.looked == Some(frame) {
+            // One frame can release many textures. Reuse the last DXGI
+            // figures but enforce the cache ceiling on every release.
+            self.trim_to_limit(frame);
             return;
         }
-        self.looked = frame;
-        let Some(f) = crate::cardmem::figures() else {
-            premise(KEPT_NO_BUDGET, || "the system reports no budget for the card's memory: nothing is kept".into());
-            while self.drop_oldest(frame).is_some() {}
-            return;
-        };
-        // Bound only unused textures. This is separate from pressure-based heap reclaim:
-        // fragmented heap free space must not hide an oversized mip cache.
-        let limit = kept_cache_limit_bytes(f.budget);
-        while self.kept_bytes > limit {
-            if self.drop_oldest(frame).is_none() { break }
-        }
+        self.looked = Some(frame);
         let finished = crate::host::finished();
         self.going.retain(|&(started, at, _)| finished < started || frame < at + GOING_FRAMES);
+        let Some(f) = crate::cardmem::figures() else {
+            premise(KEPT_NO_BUDGET, || "the system reports no budget for the card's memory: nothing is kept".into());
+            self.limit = 0;
+            self.trim_to_limit(frame);
+            return;
+        };
+        // Bound only unused textures, not active or in-flight resources.
+        self.limit = kept_cache_limit_bytes(f.budget);
+        self.trim_to_limit(frame);
         let going: u64 = self.going.iter().map(|g| g.2).sum();
         let asked = f.used.saturating_add(f.reserve()).saturating_sub(f.target());
         if asked == 0 {
@@ -1711,6 +1714,14 @@ impl Store {
         while free < asked {
             let Some(bytes) = self.drop_oldest(frame) else { break };
             free += bytes;
+        }
+    }
+
+    fn trim_to_limit(&mut self, frame: u64) {
+        while self.limit == 0 || self.kept_bytes > self.limit {
+            if self.drop_oldest(frame).is_none() {
+                break;
+            }
         }
     }
 
