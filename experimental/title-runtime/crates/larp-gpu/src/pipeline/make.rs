@@ -452,6 +452,48 @@ fn made_so_far() -> u64 {
 /// "host pipelines: all made" line).
 static SHORT: [AtomicU64; 2] = [const { AtomicU64::new(0) }; 2];
 
+/// A single opt-in tap for the PSO responsible for CPU stalls observed at
+/// Present. Logging happens AFTER the wait (never under DONE/QUEUE locks).
+fn pso_stall_trace_interval(raw: Option<&str>) -> Option<u64> {
+    let ms = raw?.trim().parse::<u64>().ok()?;
+    (250..=60_000).contains(&ms).then_some(ms)
+}
+
+fn pso_stall_trace_ms() -> Option<u64> {
+    static MS: OnceLock<Option<u64>> = OnceLock::new();
+    *MS.get_or_init(|| {
+        pso_stall_trace_interval(std::env::var("NEPTUNE_PSO_STALL_MS").ok().as_deref())
+    })
+}
+
+fn pso_stall_is_slow(threshold_ms: u64, took: Duration) -> bool {
+    took >= Duration::from_millis(threshold_ms)
+}
+
+fn pso_stall_tap(p: &Pending, frame: u64, route: &'static str, took: Duration, completed: bool) {
+    let Some(threshold_ms) = pso_stall_trace_ms() else { return };
+    if !pso_stall_is_slow(threshold_ms, took) {
+        return;
+    }
+    static EMITTED: AtomicU64 = AtomicU64::new(0);
+    let ordinal = EMITTED.fetch_add(1, Ordering::Relaxed);
+    if ordinal >= 128 {
+        return;
+    }
+    tracing::warn!(
+        target: "neptune_pso",
+        ordinal,
+        frame,
+        route,
+        waited_ms = took.as_millis() as u64,
+        threshold_ms,
+        completed,
+        pipeline = %p.key(),
+        shaders = ?p.shaders,
+        "NEPTUNE_PSO_STALL_ID"
+    );
+}
+
 /// Waits for `p` until it is made: on this thread if no worker has taken
 /// it, else until the worker is done. The watchdog is fed meanwhile
 /// ([`feeder`]).
@@ -487,7 +529,8 @@ fn wait_for(p: &Arc<Pending>, frame: u64) {
         }
     }
     let started = Instant::now();
-    if claim(p) {
+    let title_compiled = claim(p);
+    if title_compiled {
         let _noted = crate::stall::doing(crate::stall::Doing::PipelineMake, frame);
         make_here(p);
     } else {
@@ -519,6 +562,15 @@ fn wait_for(p: &Arc<Pending>, frame: u64) {
     } else {
         IN_WAIT.fetch_sub(1, Ordering::Relaxed);
     }
+    drop(episode);
+    // Observability only. Never log while holding the pipeline wait mutex.
+    pso_stall_tap(
+        p,
+        frame,
+        if title_compiled { "title_make" } else { "worker_wait" },
+        waited,
+        p.made.get().is_some(),
+    );
 }
 
 /// Ends the episode if no wait is under way and the last ended a second
@@ -761,13 +813,15 @@ fn wait_lasting(p: &Arc<Pending>, frame: u64) {
         return;
     }
     let started = Instant::now();
-    if !p.computes() && claim(p) {
+    let title_compiled = !p.computes() && claim(p);
+    if title_compiled {
         make_here(p);
     } else {
         bump(p);
         until_made(p, left);
     }
-    let waited = started.elapsed().min(left);
+    let elapsed = started.elapsed();
+    let waited = elapsed.min(left);
     {
         let mut spent = SPENT.lock().unwrap_or_else(|e| e.into_inner());
         if spent.frame == frame {
@@ -789,6 +843,13 @@ fn wait_lasting(p: &Arc<Pending>, frame: u64) {
     });
     KEPT[usize::from(!kept)].fetch_add(1, Ordering::Relaxed);
     KEPT_MS.fetch_add(waited.as_millis() as u64, Ordering::Relaxed);
+    pso_stall_tap(
+        p,
+        frame,
+        if title_compiled { "lasting_title_make" } else { "lasting_worker_wait" },
+        elapsed,
+        kept,
+    );
 }
 
 /// Waits past the frames' budgets ([`wait_lasting`]) that ended with the
@@ -1523,6 +1584,30 @@ mod tests {
         }
         assert!(r373_pending("compute", "unknown-compute").lasting());
         assert!(!r373_pending("pixel", "ordinary-world-shader").lasting());
+    }
+
+    #[test]
+    fn r1330_pso_stall_trace_rejects_absent_and_invalid_thresholds() {
+        assert_eq!(pso_stall_trace_interval(None), None);
+        assert_eq!(pso_stall_trace_interval(Some("")), None);
+        assert_eq!(pso_stall_trace_interval(Some("0")), None);
+        assert_eq!(pso_stall_trace_interval(Some("249")), None);
+        assert_eq!(pso_stall_trace_interval(Some("60001")), None);
+        assert_eq!(pso_stall_trace_interval(Some("-1")), None);
+        assert_eq!(pso_stall_trace_interval(Some("18446744073709551616")), None);
+        assert_eq!(pso_stall_trace_interval(Some("invalid")), None);
+        assert_eq!(pso_stall_trace_interval(Some("250")), Some(250));
+        assert_eq!(pso_stall_trace_interval(Some(" 1000 ")), Some(1000));
+        assert_eq!(pso_stall_trace_interval(Some("60000")), Some(60000));
+    }
+
+    #[test]
+    fn r1330_pso_stall_trace_only_marks_waits_at_or_above_threshold() {
+        assert!(!pso_stall_is_slow(1000, Duration::ZERO));
+        assert!(!pso_stall_is_slow(1000, Duration::from_millis(999)));
+        assert!(pso_stall_is_slow(1000, Duration::from_millis(1000)));
+        assert!(pso_stall_is_slow(1000, Duration::from_millis(1001)));
+        assert!(pso_stall_is_slow(250, Duration::from_millis(250)));
     }
 
     #[test]
