@@ -97,3 +97,19 @@ EXECUTE ONLY WHAT MUST BE EXECUTED
 CORRECTNESS BEFORE PERFORMANCE
 EVIDENCE BEFORE CLAIMS
 ```
+
+## R956 exact compute PSO refusal IDs (read-only follow-up)
+
+A separate hash-pinned, read-only local PowerShell scan of the **original** R948 stderr (`1a0273515054e2f751144f1b6a71a9c1f9436c9f48b008b2f63566c51a4e24f0`) found exactly three `host pipeline: refused` lines, at log lines 39–41 (`2026-12-09T16:16:12Z`), each with Windows `0x80070057`:
+
+```text
+compute eae3498e6553afa8
+compute 67353810417f6c19
+compute 4e9b58cc637d9272
+```
+
+In the private runtime source `crates/larp-gpu/src/pipeline/host.rs`, the compute branch constructs `D3D12_COMPUTE_PIPELINE_STATE_DESC` (lines 767–785); on failed `CreateComputePipelineState`, `tracing::warn!(..., "host pipeline: refused")` returns `None` (lines 787–793). This means these three PSOs are absent, but **does not prove all 68 missing-draw reporting windows are caused by them**; they can be a distinct coverage defect. Invalid translated DXIL, root-signature interface, cached PSO input or driver support have not been distinguished.
+
+R956 scanner source script SHA-256 `1ef32041fa2d1a86a4784be61b1275c6ecfc2fa346fb69d51ec0dca9780dbc80`; read-only exit code **0**, Ed25519 signed execution receipt `5585507b3485c92404bec445` and receipt SHA-256 `b1daa7ec0af0afc801228ddb673799a4caec22e67e4e732b80de900675398216`, verified valid.
+
+Next scoped shader action: trace each identifier to its exact guest shader and translated DXIL/root-signature inputs, reproduce the same API refusal with a minimal native test, then repair only the verified failure mechanism. Keep original resources and DXIL inputs hash-pinned.
