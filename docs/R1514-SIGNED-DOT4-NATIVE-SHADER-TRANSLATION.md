@@ -54,7 +54,41 @@ R1500 native timed run: PID 7952, 578.038s, exit 0, checksum verifier R1502 conf
 
 R1514 native run PID 18896, original GAME and isolated continuation SARC0015 v8, requested output 1920×1080, independently observed Win32 process started. At t~263s: shader translation warnings **16 → 9**. All eight original `v_dot4_i32_i8 is not supported` warnings disappeared. Shader hash `6a51068f7bb4f482` now fails later on a root descriptor at offset 0x34e8 rather than at the dot4 at 0x3488. Thus source coverage measurably increased but **shader output correctness remains unverified**. Remaining warnings: root/unbuilt descriptor, lane-mask-read-as-data, special operand, packed 16-bit operation and 16-bit image atomic.
 
-Pending long-soak terminal receipt and output screenshots will determine whether this candidate meets reliability and gameplay criteria. This report does not claim the native exit has been observed at the time of this write.
+**R1514 terminal run completed and independently verified**. The separate post-run verifier R1515 checked every screenshot, census and log hash. Native exit0 was observed. The substantive remaining failures are output parity, shader coverage, 1-to-1 presentation, frame pacing and input-to-actor causality.
+
+### R1514 final 575s native evidence
+
+| Witness | Observation |
+| --- | --- |
+| Game process | PID **18896**, launched with the original GAME, separate runtime and continued SARC0015 v8 |
+| Real wall time and exit | **578.353 s**, TIME_BOUND, SC_CLOSE accepted, native Win32 **exit 0** |
+| Post-run integrity | **37/37 PNG**, **14/14 Win32 memory census**, **2/2 raw logs** hash verified |
+| Scripted input | 4 steps confirmed, **actor-motion causality UNVERIFIED** |
+| World images | T420: character at doorway, T465: character walking near house, exterior plants and game HUD; live real 3D output was observed |
+| Confirmed failing shader compilation | 9 translation errors after change versus 16 baseline; unsupported `v_dot4_i32_i8`: **0** versus 8 |
+| Host heavy windows (>=3,000 draws) | 34 sampled windows, FPS P50 **13.9** |
+| Graphics GPU queue, t >= 400 s | 33 timestamped windows, P50 **40.67 ms**, P95 **49.83 ms** |
+| Compute GPU queue, t >= 400 s | P50 **4.53 ms** |
+| CPU prep | P95 **24.8 ms** across the run's 111 host reports; preloader contributes |
+| Last rolling 60s FPS | **17.4865** |
+| Last rolling 60s 1% / 0.1% low | **2.4653 / 1.1428 FPS** |
+| Stutters >=50ms | **1,911 total**, 561 in final rolling 60s |
+| GPU/PSO diagnostic | 84 PSO waits, 5 present stall reports, 8 host pipeline-drop windows |
+| Peak Win32 private bytes | **18,308,247,552** |
+| Minimum free physical RAM | **10,115,064 KiB** |
+| Last observed GPU resident resources | **5,593 MB** on-card, **1,719 MB** streamed textures |
+| MIP missing P50 / P95 | **UNAVAILABLE**, tap disabled |
+| Requested output | 1920×1080; actual Win32 window rectangle **1834×1032**, fullscreen 1:1 **UNVERIFIED** |
+
+The 30 FPS all-window median is **preloader-contaminated** and must NOT be advertised as gameplay. World graphics work at P50 40.67ms is **over** the 33.33ms per-frame budget for stable 30 FPS. R1500 and R1514 entered different world scenes at different times; **not** matched-scene causal A/B. Further output checks are required before accepting any rendering optimization.
+
+Evidence state SHA-256 `A4D27D54B068880E4559DBFBB00A0294761A088DF782D61524F85B195990861D`.
+Independent verifier `D:\Projects\NEPTUNE\integration\NEPTUNE-R1515-VERIFY-R1514-DOT4.ps1`, SHA-256 `B08EABF4CA92BB91FBF618ED65A837676651EC6A4FE4285F2CEE71208F496416`.
+Verified evidence JSON SHA-256 `90BBA6672978B18FB5295C48A96F174DC57FB1C6308B2D6F84B713388EE40234`.
+Owner-local gameplay receipt `D:\Projects\NEPTUNE\private-evidence\NEPTUNE-GAMEPLAY-RECEIPT-R1514-20261211.TXT`, SHA-256 `B07DBE84B92B6B76F9F0C251A974FB5F381C55D5357E23360F3D848EA6801135`; signed write receipt ID `424221a12a9b6054b10a7924`, Ed25519 signature verified. The signed write authenticates file provenance, **not** game rendering parity.
+
+**Verdict:** native process integrity/duration PASS; reduced unsupported dot4 translation warnings OBSERVED; complete shader translation FAIL (9 remaining); stable 30 FPS FAIL; render pixel parity UNVERIFIED; gameplay input causality UNVERIFIED; production release BLOCKED.
+
 
 ## Preservation and limits
 
