@@ -1,0 +1,453 @@
+diff --git a/apps/larp/src/run.rs b/apps/larp/src/run.rs
+index b0c1b43..1f6b609 100644
+--- a/apps/larp/src/run.rs
++++ b/apps/larp/src/run.rs
+@@ -129,6 +129,9 @@ pub fn run(
+     {
+         let prompts_env = std::env::var("LARP_PROMPTS").ok();
+         let env_lc = prompts_env.as_deref().map(|s| s.trim().to_ascii_lowercase());
++        // Auto-follow is opt-in and never overrides a forced Xbox/PS/keys policy.
++        let follow_device = matches!(env_lc.as_deref(), None | Some("auto"))
++            && std::env::var("NEPTUNE_PROMPTS_FOLLOW_DEVICE").ok().as_deref() == Some("1");
+         let style = match env_lc.as_deref() {
+             Some("xbox") => None,
+             Some("playstation" | "ps" | "dualsense") => Some(larp_game::prompts::Style::PlayStation),
+@@ -136,6 +139,7 @@ pub fn run(
+             _ if larp_hle::modules::gameinput::playstation_pad_present() => {
+                 Some(larp_game::prompts::Style::PlayStation)
+             }
++            _ if follow_device => Some(larp_game::prompts::Style::KeyCaps),
+             _ => None,
+         };
+         if let Some(style) = style {
+@@ -145,7 +149,12 @@ pub fn run(
+             };
+             if let Some(b) = build {
+                 match unsafe { larp_game::prompts::hook::install(&image, b.key_prompts, style) } {
+-                    Ok(()) => println!("prompts        {label}: hook placed"),
++                    Ok(()) => {
++                        if follow_device {
++                            larp_game::prompts::hook::enable_device_following();
++                        }
++                        println!("prompts        {label}: hook placed");
++                    },
+                     Err(refused) => println!("prompts        {label}: {refused}"),
+                 }
+             }
+diff --git a/crates/larp-game/src/prompts/hook.rs b/crates/larp-game/src/prompts/hook.rs
+index 0e99a9a..f5502d4 100644
+--- a/crates/larp-game/src/prompts/hook.rs
++++ b/crates/larp-game/src/prompts/hook.rs
+@@ -88,6 +88,54 @@ static TITLE: OnceLock<Title> = OnceLock::new();
+ /// What the icon movie is redrawn as, set once with the hook; key caps
+ /// until then.
+ static STYLE: OnceLock<Style> = OnceLock::new();
++/// Only automatic prompt selection may update the chosen style at runtime.
++static FOLLOW_DEVICE: AtomicBool = AtomicBool::new(false);
++/// 0 = key caps, 1 = stock Xbox icons, 2 = PlayStation icons.
++static ACTIVE_DEVICE_STYLE: AtomicU8 = AtomicU8::new(0);
++
++fn installed_style_index(style: Style) -> usize {
++    match style {
++        Style::KeyCaps => 0,
++        Style::PlayStation => 2,
++    }
++}
++
++fn device_style_index(host_pad: bool, playstation: bool) -> usize {
++    if !host_pad { 0 } else if playstation { 2 } else { 1 }
++}
++
++fn active_style_index() -> usize {
++    if FOLLOW_DEVICE.load(Ordering::Acquire) {
++        usize::from(ACTIVE_DEVICE_STYLE.load(Ordering::Acquire)).min(2)
++    } else {
++        STYLE.get().copied().map_or(0, installed_style_index)
++    }
++}
++
++/// Enable the opt-in automatic device policy before the title starts its threads.
++pub fn enable_device_following() {
++    if let Some(style) = STYLE.get().copied() {
++        ACTIVE_DEVICE_STYLE.store(installed_style_index(style) as u8, Ordering::Release);
++        FOLLOW_DEVICE.store(true, Ordering::Release);
++    }
++}
++
++pub fn follows_device() -> bool {
++    FOLLOW_DEVICE.load(Ordering::Acquire)
++}
++
++/// Called only on a real host input-source change. Already-issued movie
++/// pointers never change or become invalid; a later movie load chooses anew.
++pub fn set_active_device(host_pad: bool, playstation: bool) {
++    if !follows_device() {
++        return;
++    }
++    let new = device_style_index(host_pad, playstation) as u8;
++    let old = ACTIVE_DEVICE_STYLE.swap(new, Ordering::AcqRel);
++    if new != old {
++        tracing::info!(old, new, "prompts: active device style changed");
++    }
++}
+ 
+ /// Whether a movie has been answered with a copy yet, so that the first
+ /// answer is logged.
+@@ -123,8 +171,9 @@ fn warn_once(warning: Warning) {
+ 
+ /// A movie the store handed over and our redrawn copy of it.
+ struct Drawn {
+-    original: Box<[u8]>,
+-    redrawn: &'static [u8],
++    /// Original and all redrawn variants stay address-stable for the title's lifetime.
++    original: &'static [u8],
++    versions: [&'static [u8]; 3],
+ }
+ 
+ /// Where the store keeps a movie we have a redrawn copy of.
+@@ -132,7 +181,7 @@ struct Stored {
+     tag: String,
+     address: usize,
+     len: usize,
+-    redrawn: &'static [u8],
++    versions: [&'static [u8]; 3],
+ }
+ 
+ /// The redrawn movies, one per distinct original; icon movies that could
+@@ -316,17 +365,17 @@ unsafe fn copy_of(memory: &InMemory) -> Option<Box<[u8]>> {
+ /// The redrawn copy of `original`, drawn once for each distinct original.
+ /// `None` when it is not the icon movie or cannot be drawn; an icon movie
+ /// that cannot be drawn is remembered, and not tried again.
+-fn redrawn(original: Box<[u8]>) -> Option<&'static [u8]> {
++fn redrawn(original: Box<[u8]>) -> Option<[&'static [u8]; 3]> {
+     let drawn_before = |kept: &Kept| {
+         kept.drawn
+             .iter()
+-            .find(|drawn| drawn.original == original)
+-            .map(|drawn| drawn.redrawn)
++            .find(|drawn| drawn.original == original.as_ref())
++            .map(|drawn| drawn.versions)
+     };
+     {
+         let kept = kept();
+-        if let Some(redrawn) = drawn_before(&kept) {
+-            return Some(redrawn);
++        if let Some(versions) = drawn_before(&kept) {
++            return Some(versions);
+         }
+         if kept.refused.contains(&original) {
+             return None;
+@@ -337,42 +386,79 @@ fn redrawn(original: Box<[u8]>) -> Option<&'static [u8]> {
+             return None;
+         }
+     }
++
+     let fonts = OnceCell::new();
+     let glyph = |character| fonts.get_or_init(Fonts::open).glyph(character);
+     let style = STYLE.get().copied().unwrap_or(Style::KeyCaps);
+-    let warning = match style.redraw(&original, &glyph) {
+-        Ok(drawn) => {
+-            let drawn = drawn.into_boxed_slice();
++    let first = match style.redraw(&original, &glyph) {
++        Ok(bytes) => bytes,
++        Err(Refusal::NotIconMovie) => return None,
++        Err(Refusal::Unreadable) => {
+             let mut kept = kept();
+-            if let Some(redrawn) = drawn_before(&kept) {
+-                return Some(redrawn);
++            if kept.refused.len() < MOST_DRAWN && !kept.refused.contains(&original) {
++                kept.refused.push(original);
+             }
+-            let redrawn: &'static [u8] = Box::leak(drawn);
+-            kept.drawn.push(Drawn { original, redrawn });
+             drop(kept);
+-            match style {
+-                Style::KeyCaps => tracing::info!(
+-                    bytes = redrawn.len(),
+-                    "prompts: key caps drawn into the icon movie"
+-                ),
+-                Style::PlayStation => tracing::info!(
+-                    bytes = redrawn.len(),
+-                    "prompts: PlayStation symbols drawn into the icon movie"
+-                ),
++            warn_once(Warning::Unreadable);
++            return None;
++        }
++        Err(Refusal::NothingDrawn) => {
++            let mut kept = kept();
++            if kept.refused.len() < MOST_DRAWN && !kept.refused.contains(&original) {
++                kept.refused.push(original);
+             }
+-            return Some(redrawn);
++            drop(kept);
++            warn_once(Warning::NothingDrawn);
++            return None;
+         }
+-        Err(Refusal::NotIconMovie) => return None,
+-        Err(Refusal::Unreadable) => Warning::Unreadable,
+-        Err(Refusal::NothingDrawn) => Warning::NothingDrawn,
+     };
++
++    // Prepare the other style once. No repainting or freeing movie bytes on an
++    // input thread, and no title pointer mutation after startup.
++    let second = if follows_device() {
++        let other = match style {
++            Style::KeyCaps => Style::PlayStation,
++            Style::PlayStation => Style::KeyCaps,
++        };
++        match other.redraw(&original, &glyph) {
++            Ok(bytes) => Some(bytes),
++            Err(reason) => {
++                tracing::warn!(?reason, "prompts: alternate style unavailable; keep stock icons");
++                None
++            }
++        }
++    } else {
++        None
++    };
++
+     let mut kept = kept();
+-    if kept.refused.len() < MOST_DRAWN && !kept.refused.contains(&original) {
+-        kept.refused.push(original);
++    if let Some(versions) = drawn_before(&kept) {
++        return Some(versions);
++    }
++    if kept.drawn.len() >= MOST_DRAWN {
++        drop(kept);
++        warn_once(Warning::TooManyMovies);
++        return None;
+     }
++    // These allocations intentionally live until process exit: the UI runtime
++    // may hold any earlier movie address across subsequent device changes.
++    let stock: &'static [u8] = Box::leak(original);
++    let first: &'static [u8] = Box::leak(first.into_boxed_slice());
++    let other: &'static [u8] = second
++        .map(|bytes| Box::leak(bytes.into_boxed_slice()) as &'static [u8])
++        .unwrap_or(stock);
++    let versions = match style {
++        Style::KeyCaps => [first, stock, other],
++        Style::PlayStation => [other, stock, first],
++    };
++    kept.drawn.push(Drawn { original: stock, versions });
+     drop(kept);
+-    warn_once(warning);
+-    None
++
++    match style {
++        Style::KeyCaps => tracing::info!(bytes = first.len(), "prompts: key caps drawn into the icon movie"),
++        Style::PlayStation => tracing::info!(bytes = first.len(), "prompts: PlayStation symbols drawn into the icon movie"),
++    }
++    Some(versions)
+ }
+ 
+ /// Keeps a redrawn copy of the movie at `memory` when it is the icon movie,
+@@ -383,10 +469,10 @@ fn redrawn(original: Box<[u8]>) -> Option<&'static [u8]> {
+ /// `memory` names bytes the title holds readable for this call.
+ unsafe fn keep(memory: &InMemory) {
+     // SAFETY: forwarded from the caller.
+-    let redrawn = unsafe { copy_of(memory) }.and_then(redrawn);
++    let versions = unsafe { copy_of(memory) }.and_then(redrawn);
+     let mut kept = kept();
+     kept.stored.retain(|stored| stored.tag != memory.tag);
+-    let Some(redrawn) = redrawn else {
++    let Some(versions) = versions else {
+         return;
+     };
+     if kept.stored.len() >= MOST_STORED {
+@@ -396,7 +482,7 @@ unsafe fn keep(memory: &InMemory) {
+         tag: memory.tag.to_owned(),
+         address: memory.address,
+         len: memory.len,
+-        redrawn,
++        versions,
+     });
+ }
+ 
+@@ -408,7 +494,7 @@ fn served(memory: &InMemory) -> Option<&'static [u8]> {
+         .find(|stored| {
+             stored.tag == memory.tag && stored.address == memory.address && stored.len == memory.len
+         })
+-        .map(|stored| stored.redrawn)
++        .map(|stored| stored.versions[active_style_index()])
+ }
+ 
+ /// Answers a movie that loads the icon movie by name with our copy.
+@@ -427,17 +513,10 @@ fn serve(title: &Title, out: *mut UiString, name: UiString, memory: &InMemory) {
+     unsafe { (title.assign_string)(out, text.as_ptr()) };
+     let count = SERVE_COUNT.fetch_add(1, Ordering::Relaxed) + 1;
+     if trace_movie_load() && count <= 32 {
+-        tracing::info!(count, "prompts: icon movie load served");
++        tracing::info!(count, style = active_style_index(), "prompts: icon movie load served");
+     }
+     if !SERVED.swap(true, Ordering::Relaxed) {
+-        match STYLE.get().copied().unwrap_or(Style::KeyCaps) {
+-            Style::KeyCaps => {
+-                tracing::info!("prompts: the title loads the icon movie with key caps");
+-            }
+-            Style::PlayStation => {
+-                tracing::info!("prompts: the title loads the icon movie with PlayStation symbols");
+-            }
+-        }
++        tracing::info!(style = active_style_index(), "prompts: title icon movie style selected");
+     }
+ }
+ 
+@@ -639,8 +718,33 @@ mod tests {
+         )
+     }
+ 
++    #[test]
++    fn r1459_last_active_device_selects_one_of_three_immutable_movies() {
++        use super::device_style_index;
++        assert_eq!(device_style_index(false, false), 0);
++        assert_eq!(device_style_index(false, true), 0);
++        assert_eq!(device_style_index(true, false), 1);
++        assert_eq!(device_style_index(true, true), 2);
++    }
++
++    #[test]
++    fn r1459_movie_styles_keep_prior_pointers_valid() {
++        let key: &'static [u8] = Box::leak(vec![1, 2].into_boxed_slice());
++        let stock: &'static [u8] = Box::leak(vec![3, 4].into_boxed_slice());
++        let ps: &'static [u8] = Box::leak(vec![5, 6].into_boxed_slice());
++        let versions = [key, stock, ps];
++        let old_address = versions[0].as_ptr();
++        assert_eq!(versions[2], &[5, 6]);
++        assert_eq!(versions[1], &[3, 4]);
++        assert_eq!(versions[0].as_ptr(), old_address);
++        assert_eq!(versions[0], &[1, 2]);
++    }
++
+     #[test]
+     fn a_movie_loaded_by_name_is_answered_with_the_redrawn_copy_of_what_the_store_holds() {
++        // The actual icon movie must produce all three address-stable payloads.
++        super::FOLLOW_DEVICE.store(true, super::Ordering::Release);
++        super::ACTIVE_DEVICE_STYLE.store(0, super::Ordering::Release);
+         assert!(
+             TITLE
+                 .set(Title {
+@@ -664,6 +768,23 @@ mod tests {
+         let ours = InMemory::parse(&served[0]).unwrap();
+         assert_eq!(ours.tag, "darner:our.movie");
+         assert_ne!(ours.address, icons.as_ptr().addr());
++        let versions = {
++            let saved = super::kept();
++            saved.drawn.iter().find(|v| v.original == icons).unwrap().versions
++        };
++        assert_eq!(versions[1], icons);
++        assert_ne!(versions[0], versions[2], "KeyCaps and PlayStation must differ");
++        super::ACTIVE_DEVICE_STYLE.store(1, super::Ordering::Release);
++        let stock_answer = ask(3, &name, &one);
++        let stock = InMemory::parse(&stock_answer[0]).unwrap();
++        assert_eq!(stock.address, versions[1].as_ptr().addr());
++        super::ACTIVE_DEVICE_STYLE.store(2, super::Ordering::Release);
++        let ps_answer = ask(3, &name, &one);
++        let ps = InMemory::parse(&ps_answer[0]).unwrap();
++        assert_eq!(ps.address, versions[2].as_ptr().addr());
++        // Changing back must return the exact old pointer, not a mutable rewrite.
++        super::ACTIVE_DEVICE_STYLE.store(0, super::Ordering::Release);
++        assert_eq!(ask(3, &name, &one), served);
+         // Only a movie loaded by a movie is answered with the copy.
+         assert_eq!(ask(2, &name, &one), [""; 0]);
+ 
+@@ -680,5 +801,6 @@ mod tests {
+         assert_eq!(ask(0, &name, &replaced), [""; 0]);
+         assert_eq!(ask(3, &name, &one), [""; 0]);
+         assert_eq!(ask(3, &name, &two), served);
++        super::FOLLOW_DEVICE.store(false, super::Ordering::Release);
+     }
+ }
+diff --git a/crates/larp-hle/src/modules/gameinput.rs b/crates/larp-hle/src/modules/gameinput.rs
+index befa6ec..31b1b7a 100644
+--- a/crates/larp-hle/src/modules/gameinput.rs
++++ b/crates/larp-hle/src/modules/gameinput.rs
+@@ -126,6 +126,12 @@ fn pad_claims_input(packet_changed: bool, pad: &PadState) -> bool {
+     packet_changed && pad.pressed()
+ }
+ 
++/// The unified host-source transition also sees scripted and HID gamepads.
++/// A held, unchanged pad cannot steal control back from mouse/keyboard.
++fn source_pad_claims_input(before: Option<PadState>, next: Option<PadState>) -> bool {
++    before != next && next.is_some_and(|pad| pad.pressed())
++}
++
+ /// The most recently active host control source prefers a physical pad.
+ /// Mouse or keyboard activity clears this so switching back works.
+ static HOST_PAD_USED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+@@ -176,6 +182,9 @@ impl Packets {
+             self.down[slot] = down;
+         }
+         if pad_claims_input(changed, pad) && !HOST_PAD_USED.swap(true, Ordering::Relaxed) {
++            if larp_game::prompts::hook::follows_device() {
++                larp_game::prompts::hook::set_active_device(true, playstation::present());
++            }
+             tracing::debug!(slot, "input: active device changed to host pad");
+         }
+     }
+@@ -197,6 +206,17 @@ mod r1456_source_switch_tests {
+         assert!(!pad_claims_input(false, &held));
+         assert!(!pad_claims_input(true, &PadState::default()));
+     }
++
++    #[test]
++    fn r1460_scripted_or_hid_press_claims_only_on_a_real_transition() {
++        let idle = PadState::default();
++        let press = PadState { buttons: LEFT_STICK | RIGHT_STICK, ..idle };
++        assert!(source_pad_claims_input(None, Some(press)));
++        assert!(source_pad_claims_input(Some(idle), Some(press)));
++        assert!(!source_pad_claims_input(Some(press), Some(press)));
++        assert!(!source_pad_claims_input(Some(press), None));
++        assert!(!source_pad_claims_input(None, Some(idle)));
++    }
+ }
+ 
+ #[cfg(test)]
+@@ -633,6 +653,8 @@ struct Slot {
+     history: VecDeque<Ref>,
+     /// Last pad state made by the host poll, without a title-paced mouse look.
+     polled_pad: Option<PadState>,
++    /// Unmerged source pad state, before keyboard and mouse fallback.
++    source_pad: Option<PadState>,
+ }
+ 
+ struct State {
+@@ -833,12 +855,26 @@ impl State {
+         let now = now();
+         let mut events = std::mem::take(&mut self.pending);
+         let any_pad = pads.iter().any(Option::is_some);
+-        if mouse::mnk_activity(&keys) && HOST_PAD_USED.swap(false, Ordering::Relaxed) {
++        let mnk_active = mouse::mnk_activity(&keys);
++        // This is after Script::pad / HID / XInput have been merged into slots.
++        // Packets::read only sees physical XInput and misses the other sources.
++        let new_host_input = pads.iter().enumerate().any(|(slot, &pad)| {
++            source_pad_claims_input(self.slots[slot].source_pad, pad)
++        });
++        if new_host_input && !mnk_active && !HOST_PAD_USED.swap(true, Ordering::Relaxed) {
++            if larp_game::prompts::hook::follows_device() {
++                larp_game::prompts::hook::set_active_device(true, playstation::present());
++            }
++            tracing::debug!("input: active device changed to host source");
++        }
++        if mnk_active && HOST_PAD_USED.swap(false, Ordering::Relaxed) {
++            larp_game::prompts::hook::set_active_device(false, false);
+             tracing::debug!("input: active device changed to mouse and keyboard");
+         }
+         // The most recently active control source drives the stand-in pad.
+         let typed = if HOST_PAD_USED.load(Ordering::Relaxed) { PadState::default() } else { fallback(&keys) };
+         for (slot, pad) in pads.into_iter().enumerate() {
++            self.slots[slot].source_pad = pad;
+             // The keyboard also presses every connected pad: hosts list
+             // pads that press nothing (a keyboard's analog-joystick
+             // interface, a virtual copy of a pad), and with one listed the
+diff --git a/crates/larp-hle/src/modules/gameinput/mouse.rs b/crates/larp-hle/src/modules/gameinput/mouse.rs
+index 1f4fc56..de1431f 100644
+--- a/crates/larp-hle/src/modules/gameinput/mouse.rs
++++ b/crates/larp-hle/src/modules/gameinput/mouse.rs
+@@ -453,6 +453,7 @@ pub fn handle_window_message(
+             if !CAPTURED.load(Ordering::Relaxed) {
+                 set_capture(hwnd, true);
+                 super::HOST_PAD_USED.store(false, Ordering::Relaxed);
++                larp_game::prompts::hook::set_active_device(false, false);
+                 return true;
+             }
+             MOUSE_BUTTONS.fetch_or(MB_LEFT, Ordering::Relaxed);

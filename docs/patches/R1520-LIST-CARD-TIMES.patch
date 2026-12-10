@@ -1,0 +1,25 @@
+diff --git a/crates/larp-gpu/src/cardzones.rs b/crates/larp-gpu/src/cardzones.rs
+index a7fef86..b6815a9 100644
+--- a/crates/larp-gpu/src/cardzones.rs
++++ b/crates/larp-gpu/src/cardzones.rs
+@@ -123,8 +123,18 @@ pub(crate) fn draws_by_pipeline() -> bool {
+ 
+ /// Marks a list keeps: one timestamp each and one at the close. By
+ /// pipeline a list marks far more often than for the profiler's zones.
+-fn limit() -> usize {
+-    if times() { 4095 } else { 255 }
++fn limit() -> usize {
++    if !times() {
++        return 255;
++    }
++    static LIST_ONLY: OnceLock<bool> = OnceLock::new();
++    // Low-overhead command-list timing: list start + close only.
++    // NEPTUNE_CARD_LIST_ONLY=1 must be set before process startup.
++    if *LIST_ONLY.get_or_init(|| std::env::var("NEPTUNE_CARD_LIST_ONLY").is_ok_and(|v| v == "1")) {
++        1
++    } else {
++        4095
++    }
+ }
+ 
+ /// Marks not taken since the last report because their list was full.

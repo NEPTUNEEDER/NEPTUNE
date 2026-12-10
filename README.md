@@ -28,7 +28,7 @@ The public `main` branch provides **`neptune-pe`**, a bounded PE32+ reader and s
 | Player-controlled gameplay | unverified | unverified |
 | Production readiness | blocked | blocked |
 
-**Latest recorded experiment:** [R513 strict 936p native soak and R514 postmortem](docs/R513-NATIVE-936P-SOAK-AND-DEVICE-REMOVAL.md), 2026-12-07. The owner-local R506 runtime rendered real 3D scenes at verified **1664x936** and reached **577.721 s** of native execution, but exited with **0x887A0005 DXGI device removed** just after the 575 s cooperative close request; strict soak **FAIL**. In 93 high-draw timing windows FPS P50 was **24.9**, worst Present gap **9771.9 ms**, and 10 windows had >1000 ms gaps. R514 hash-pinned postmortem and negative controls **PASS** (not a game PASS). Stable 30 FPS **FAIL**, player-controlled gameplay **UNVERIFIED**, production release **BLOCKED**.
+**Latest recorded experiment:** [R961 Windows native wave32 / frame-pacing diagnostic long soak](docs/R961-WAVE32-FRAME-TRACE-NATIVE-SOAK.md), 2026-12-09. Owner-local original title executable and isolated **R960 NEPTUNE.exe** (SHA-256 `335750962143e731336434f0c92921433a1766268caf8726c169d9d7d5396764`) executed natively for **578.541s**, cooperative `TIME_BOUND` exit code **0**: **575-second diagnostic soak PASS**. The launcher connector returned an internal error after spawn; live Windows process and 32 checkpoint PNGs plus final state were independently observed, not a signed launcher completion. Signed R962 read-only audit checked **32/32 original PNGs, 14/14 Win32 censuses, 2/2 logs, 7/7 game/EXE/source pins**, and 112 frame-time summaries (receipt `bffa266bddf8432049b8bbe0` verified). Last **rolling 60s** from actual inter-present samples: **20.15 FPS, 1% low 4.30, 0.1% low 1.88, 454 stutters >=50ms**; cumulative **1,298 stutters** over 15,312 intervals. Heavy >=3,000 draws median **20.3 FPS** over 23 host reporting windows; **PSO refusals for the same three compute shader IDs persist** despite reference-sourced `Rule::LanePairs`; MIP missing/frame P95 **117.67**; visual prison/cinematic world scenes observed but **scene parity and input-to-character-motion are UNVERIFIED**. The known-good R942/R879 binaries and original title were preserved. Previous [R948 memory-guard native negative evidence](docs/R948-WIN32-LATE-MEMCENSUS-NEGATIVE-EVIDENCE.md) remains intact; wall-time scenes differ, so no matched-scene FPS optimization claim. Public change is documentation only; **STABLE_30_FPS=FAIL, RENDER_PARITY=UNVERIFIED, PRODUCTION_RELEASE=BLOCKED**.
 
 [R510 native memory guard, frame pacing and retained evidence](docs/R510-RESOURCE-GUARD-AND-STUTTER.md)
 
@@ -41,6 +41,22 @@ The public `main` branch provides **`neptune-pe`**, a bounded PE32+ reader and s
 5. **EVIDENCE** — exact hashes, native execution logs, negative controls and rollback
 
 Correctness before performance. Evidence before claims. Remove a layer before adding one.
+
+## NEPTUNE OPTIMIZATION DOCTRINE
+
+```text
+01 REDUCE WHAT MUST NOT EXIST
+02 REUSE WHAT ALREADY EXISTS
+03 RECYCLE WHAT IS NO LONGER USED
+
+EXECUTE ONLY WHAT MUST BE EXECUTED
+CORRECTNESS BEFORE PERFORMANCE
+EVIDENCE BEFORE CLAIMS
+```
+
+Prefer existing cache keys, allocations and fence-bound retirement over new subsystems. Base runtime resource budgets on observed hardware state and pressure; do not drop required textures or draws solely to increase the FPS counter.
+
+
 
 ## BUILD
 
